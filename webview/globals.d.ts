@@ -11,6 +11,7 @@ declare const agentTitle: typeof import("./terminals/title.js");
 declare const agentCanvasFont: typeof import("./terminals/canvas-font.js");
 declare const agentUsage: typeof import("./accounts/usage.js");
 declare const agentWorkspaces: typeof import("./accounts/workspaces.js");
+declare const agentSummary: typeof import("./accounts/summary.js");
 declare const agentList: typeof import("./terminals/list.js");
 declare const agentHover: typeof import("./terminals/hover.js");
 

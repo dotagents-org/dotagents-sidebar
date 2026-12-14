@@ -145,7 +145,7 @@ test("the account summary updates live usage without changing the session profil
     ResizeObserver: class { observe() {} },
     window: { dotagentsAvatar: { mount: (_, options) => faces.push(options) } },
   });
-  for (const file of ["accounts/usage", "terminals/list"]) {
+  for (const file of ["accounts/usage", "accounts/summary", "terminals/list"]) {
     vm.runInContext(fs.readFileSync(new URL(`../../webview/${file}.js`, import.meta.url), "utf8"), context);
   }
   const view = vm.runInContext("agentList", context).create({

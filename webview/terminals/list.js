@@ -1,5 +1,5 @@
-// The session list: open sessions, recent conversations, an optional account summary and
-// dragging the rows. The view owns what the rows show (the sessions, the active one, the accounts
+// The session list: open sessions, recent conversations, the account summary's place
+// (webview/accounts/summary.js draws it) and dragging the rows. The view owns what the rows show (the sessions, the active one, the accounts
 // tab) and what a click does, and hands them in; the list owns the rows and the drag in progress.
 //
 // A script that declares agentList, loaded before the view.
@@ -162,7 +162,7 @@ const agentList = (() => {
     // Update the labels in place so time passing never interrupts a click or a drag.
     setInterval(() => {
       const now = Date.now();
-      if (footer) updateAge(now);
+      summary?.tick(now);
       for (const age of document.querySelectorAll(".age")) age.textContent = agentRecent.age(Number(age.getAttribute("data-time")), now);
     }, 60000);
 
@@ -284,8 +284,6 @@ const agentList = (() => {
       label: "New Claude Code Session", path: "M8 3.5v9M3.5 8h9",
       message: { type: "command", command: "dotagentsSidebar.new" },
     });
-    const footer = accounts && document.createElement("section");
-    const accountRows = accounts && document.createElement("div");
     const accountHead = accounts && heading("Accounts", {
       label: "Refresh", path: "M12.6 8A4.6 4.6 0 1 1 8 3.4c1.5 0 2.8.7 3.7 1.8M12 2.6v2.8H9.2",
       message: { type: "accounts", message: { type: "action", action: "refresh", body: {} } },
@@ -299,49 +297,14 @@ const agentList = (() => {
     const recentRows = document.createElement("div");
     section.append(recentHead.head, recentRows);
     list.append(sessionsHead.head, sessionRows, section);
-    let generatedAt;
+    const summary = accounts && agentSummary.create({ ...accountHead, age: accountAge, icon: accounts.icon, openAccounts });
+    const footer = summary?.element;
     if (footer) {
-      footer.className = "account-summary";
-      footer.setAttribute("aria-label", "Accounts");
-      accountHead.head.style.setProperty("--mark", `url("${accounts.icon}")`);
-      accountRows.className = "account-rows";
-      footer.append(accountHead.head, accountRows);
       list.append(footer);
       // Keep scrollIntoView and keyboard navigation above the sticky rows.
       new ResizeObserver(() => {
         list.style.scrollPaddingBottom = `${footer.offsetHeight}px`;
       }).observe(footer);
-    }
-
-    function updateAge(now) {
-      const age = generatedAt ? agentUsage.span(now - generatedAt) : "";
-      accountAge.textContent = age;
-      accountHead.toggle.setAttribute("aria-label", age ? `Accounts, updated ${age} ago` : "Accounts");
-    }
-
-    function accountRow(profile, slots) {
-      const { name, color, avatar, working } = profile;
-      const { windows, worst, inUse } = agentUsage.summary(profile, slots);
-      const row = document.createElement("button");
-      row.className = "account-row";
-      row.title = [name, ...windows.map((w) => `${agentUsage.label(w)} ${w.pct}%`), inUse && "In use"].filter(Boolean).join(" · ");
-      row.setAttribute("aria-label", `Open Accounts, ${row.title}`);
-      row.addEventListener("click", openAccounts);
-      const face = document.createElement("canvas");
-      window.dotagentsAvatar.mount(face, { who: name, color, state: avatar || "asleep", working: !!working, size: 20 });
-      const who = span("profile-name", name);
-      who.style.setProperty("--profile-color", color?.toLowerCase() === "#376b80" ? "#497d92" : color);
-      const meters = span("windows");
-      for (const w of windows) {
-        const tone = agentUsage.level(w.pct);
-        const bar = span(`bar ${tone}`);
-        const fill = span("fill");
-        fill.style.width = `${w.pct}%`;
-        bar.append(fill);
-        meters.append(span("period", agentUsage.label(w)), bar, span(`pct ${tone}${w === worst ? " worst" : ""}`, `${w.pct}%`));
-      }
-      row.append(face, who, meters, span(inUse ? "slot in-use" : "slot"));
-      return row;
     }
 
     // A title change in an open session should not repaint every transcript's canvas.
@@ -389,10 +352,7 @@ const agentList = (() => {
     // Draw the rows for the state as it is now
     function render() {
       sessionsHead.toggle.setAttribute("aria-expanded", String(open.sessions));
-      if (footer) {
-        accountHead.toggle.setAttribute("aria-expanded", String(open.accounts));
-        accountRows.hidden = !open.accounts;
-      }
+      summary?.open(open.accounts);
       sessionRows.replaceChildren(...(open.sessions ? state().sessions.map(item) : []));
       section.hidden = !history;
       if (history) recent();
@@ -413,14 +373,7 @@ const agentList = (() => {
       },
       usage(data, onChange) {
         const { sides, slots } = data;
-        if (footer) {
-          const focus = Array.from(accountRows.children).indexOf(document.activeElement);
-          generatedAt = Date.parse(data.generatedAt);
-          updateAge(Date.now());
-          const buttons = data.profiles.map((profile) => accountRow(profile, slots));
-          accountRows.replaceChildren(...buttons);
-          if (focus >= 0) (buttons[focus] || accountHead.toggle).focus({ preventScroll: true });
-        }
+        summary?.update(data);
         const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
         const next = { sides, slots, profiles };
         if (JSON.stringify(next) === JSON.stringify(usage)) return;
