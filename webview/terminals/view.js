@@ -595,6 +595,14 @@
     };
     borders.set(path.join(""), border);
     border.size(node.ratio);
+    const sash = attachSash(el, node, group, path, border);
+    el.append(a, sash, b);
+    return el;
+  }
+
+  // The border between a split's halves, with its drag. The drag's own state lives in the closure of
+  // one pointerdown; what the view shares (stopResize, nextResize, resizes) stays outside
+  function attachSash(el, node, group, path, border) {
     const sash = document.createElement("div");
     sash.className = "sash";
     sash.addEventListener("pointerdown", (event) => {
@@ -643,8 +651,7 @@
       sash.addEventListener("pointercancel", cancel);
       sash.addEventListener("lostpointercapture", cancel);
     });
-    el.append(a, sash, b);
-    return el;
+    return sash;
   }
 
   // The view's title follows the tab: "Accounts" on the accounts tab, the active session's agent on
