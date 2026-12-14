@@ -36,6 +36,7 @@ function panel() {
     acquireVsCodeApi: () => ({ postMessage: (msg) => posted.push(msg) }),
     addEventListener: (name, listener) => { if (name === "message") message = listener; },
   });
+  vm.runInContext(source("webview/accounts/usage.js"), context);
   vm.runInContext(source("webview/accounts/panel.js"), context);
   return { host, context, posted, send: (data) => message({ data }), render: (data) => message({ data: { type: "usage", data, providers: accounts.panelProviders } }) };
 }

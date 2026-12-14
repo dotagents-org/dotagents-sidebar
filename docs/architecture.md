@@ -45,6 +45,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/links.js` | The file paths in a terminal line, as candidates for links; the extension says which exist and opens them |
 | `webview/terminals/title.js` | What an agent's window title says about its conversation: the status mark dropped, and for Codex the project part, the last one when it is the session's folder's name |
 | `webview/terminals/list.js` | The session list: open and recent rows, process dots from the host snapshot and lifecycle messages, the accounts row and dragging rows; the view hands in the state and what a click does |
+| `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time for the webview |
 | `webview/accounts/workspaces.js` | Draws running and recent conversations below the cards with the list's conversation button. Only expanded folders paint recent avatars. The view requests a snapshot on opening Accounts and on session changes, independently of usage updates |
 | `webview/accounts/` | The accounts tab: the panel (`panel.js`, `panel.css`) and the avatars, drawn live (`avatar.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |

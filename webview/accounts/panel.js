@@ -25,15 +25,7 @@
     const rest = p >= 100 ? 0 : p <= 0 ? BAR : BAR - used - 1;
     return el("span", { class: "bar" }, used ? el("span", { class: tone }, "━".repeat(used)) : null, used && rest ? " " : null, rest ? el("span", { class: "trk" }, "─".repeat(rest)) : null);
   }
-  const level = (pct) => (pct >= 90 ? "high" : pct >= 70 ? "warn" : "ok");
-  const label = (w) => (w.kind === "session" ? "5h" : w.kind === "week" ? "7d" : w.model || "model");
-  const span = (ms) => {
-    const m = Math.floor(ms / 60000);
-    if (m < 1) return "<1m";
-    if (m < 60) return `${m}m`;
-    const h = Math.floor(m / 60);
-    return h < 24 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`;
-  };
+  const { level, label, span } = agentUsage;
   const hhmm = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dayTime = (d) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${hhmm(d)}`;
 
