@@ -12,7 +12,7 @@ The host is named by workspace and protocol (`PROTOCOL` in `src/host/host.js`), 
 
 ## The accounts
 
-`src/accounts/accounts.js` talks to `dotagents start` (the address and token in `start.json`), shows the status bar and the switch, and gives the view what the accounts tab needs: the panel's folder, what the panel is told and when it changes, and its actions. The rules (the states, the projections, the switch itself) live in dotagents; the extension only shows them ([Accounts](accounts.md)).
+`src/accounts/server-client.js` is the client of `dotagents start` (the address and token in `start.json`, the authenticated call, the background start when none answers, the refusal of another `apiVersion`). `src/accounts/accounts.js` uses it, shows the status bar and the switch, and gives the view what the accounts tab needs: the panel's folder, what the panel is told and when it changes, and its actions. The rules (the states, the projections, the switch itself) live in dotagents; the extension only shows them ([Accounts](accounts.md)).
 
 ## Files
 
@@ -26,7 +26,8 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/sessions/session-hook.js` | The `SessionStart` hook each agent session starts with (the settings for Claude Code, the `-c` override for Codex, per platform) and the reading of the file it writes: the conversation the agent is in |
 | `src/sessions/codex-sessions.js` | Guesses the conversation a Codex session started when its hook told nothing: reads the rollouts in `$CODEX_HOME/sessions/` and gives each pending session the first one in its folder no other session took. Pure apart from the reading, so it is tested without VS Code |
 | `src/sessions/sessions.js` | The session list: add, split, close, rename, colors, restore, and each split's layout |
-| `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the server of `dotagents start`, the status bar, the switch, what the accounts tab is told |
+| `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the status bar, the switch, what the accounts tab is told |
+| `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |
 | `src/log.js` | The sidebar's logs, `sidebar.log` and `host.log`, in the format of the core's `docs/logs.md` (a copy of its writer) |
 | `src/accounts/providers.js` | The one table of the account providers (Claude, ChatGPT): name, tool, mark and status bar icon. `src/accounts/accounts.js` reads it and posts it to the panel with the usage; a provider the table lacks is skipped |
 | `webview/terminals/view.js`, `webview/terminals/view.css` | The webview: a terminal per session, the list, the title strip |

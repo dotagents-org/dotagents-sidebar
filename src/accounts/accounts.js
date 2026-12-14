@@ -11,9 +11,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-
-// The format of what `dotagents start` says (its docs/commands.md); another one is refused.
-const API_VERSION = 3;
+const { API_VERSION, STARTING, createServerClient, readServer, refusal, startCommand } = require("./server-client.js");
 
 // The same folder as dotagents' stateDir.
 function stateDir(env = process.env, home = os.homedir()) {
@@ -22,24 +20,6 @@ function stateDir(env = process.env, home = os.homedir()) {
 
 // dotagents is set up on this side when it has profiles: then the accounts tab shows.
 const hasAccounts = (dir) => fs.existsSync(path.join(dir, "profiles.json"));
-
-// The server's address: { port, token, pid }, or null when there is none to read.
-function readServer(dir) {
-  try {
-    const data = JSON.parse(fs.readFileSync(path.join(dir, "start.json"), "utf8"));
-    return typeof data?.port === "number" && typeof data?.token === "string" && typeof data?.pid === "number" ? data : null;
-  } catch {
-    return null;
-  }
-}
-
-// Why an answer can't be used, or "" when it can.
-function refusal(json) {
-  if (json?.apiVersion === API_VERSION) return json.error ? `dotagents: ${json.error}` : "";
-  return typeof json?.apiVersion === "number" && json.apiVersion > API_VERSION
-    ? "dotagents is newer than this extension: update dotagents-sidebar."
-    : "dotagents is older than this extension: run dotagents update, then end the dotagents start still running (its pid is in start.json in dotagents' state folder) and reload the window.";
-}
 
 const label = (w) => (w.kind === "session" ? "5h" : w.kind === "week" ? "7d" : w.model || "model");
 
@@ -162,18 +142,7 @@ function inEverySlot(data, { provider, profile }) {
   return sides.length > 0 && sides.every((side) => slots?.[side] === profile);
 }
 
-// How to start `dotagents start` on its own. On Windows, `dotagents` is a .cmd, and one started
-// from here would be tied to a console window: closing it, or VS Code, stops the server. So a
-// hidden PowerShell hands it to Start-Process, which runs it hidden and on its own. That PowerShell
-// is not detached: one started with no console exits at once, without running the command.
-/** @returns {[string, string[], import("node:child_process").SpawnOptions]} */
-function startCommand(platform) {
-  if (platform !== "win32") return ["dotagents", ["start"], { detached: true, stdio: "ignore" }];
-  return ["powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Start-Process -WindowStyle Hidden -FilePath dotagents.cmd -ArgumentList start"], { stdio: "ignore", windowsHide: true }];
-}
-
 const POLL_MS = 10_000;
-const STARTING = "Starting the dotagents server...";
 
 // The accounts in VS Code: the status bar, the switch command, and what the view's accounts tab
 // needs: the panel's folder (panelRoot), what the panel is told (message(), and onDidChange when it
@@ -182,44 +151,18 @@ function startAccounts(vscode, context) {
   const { spawn } = require("node:child_process");
   const dir = stateDir();
   if (!hasAccounts(dir)) return null;
+  const api = createServerClient({ dir, spawn });
 
   let data = null;
   let down = STARTING;
-  let startedAt = 0;
   const listeners = new Set();
-
-  // The running server, asked directly: start.json can outlive its server (a WSL shutdown), so
-  // only an answer counts. With none answering, one is started, at most once a minute.
-  async function api(method, route, body) {
-    const s = readServer(dir);
-    try {
-      if (!s) throw new Error("no server");
-      const res = await fetch(`http://127.0.0.1:${s.port}${route}`, {
-        method,
-        headers: { "x-dotagents-token": s.token, ...(body ? { "content-type": "application/json" } : {}) },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(method === "GET" ? 5_000 : 90_000),
-      });
-      if (res.status === 401 || res.status === 403) throw new Error("not this server");
-      return { ok: res.ok, json: await res.json().catch(() => ({})) };
-    } catch (err) {
-      if (Date.now() - startedAt > 60_000) {
-        startedAt = Date.now();
-        const [file, args, options] = startCommand(process.platform);
-        const child = spawn(file, args, options);
-        child.on("error", () => {});
-        child.unref();
-      }
-      throw new Error(STARTING, { cause: err });
-    }
-  }
 
   const message = () => (data ? { type: "usage", data: known(data), providers: panelProviders } : { type: "down", detail: down });
 
   async function act(action, body) {
     let result;
     try {
-      const { ok, json } = await api("POST", `/api/${action}`, body || {});
+      const { ok, json } = await api.call("POST", `/api/${action}`, body || {});
       // next: what to do after a switch, in the core's words (the switch command's last line)
       result = json.apiVersion !== API_VERSION ? { ok: false, detail: refusal(json) } : { ok, detail: json.detail || json.error || "", ...(json.next ? { next: json.next } : {}) };
     } catch (err) {
@@ -258,7 +201,7 @@ function startAccounts(vscode, context) {
 
   async function refresh() {
     try {
-      const { ok, json } = await api("GET", "/api/usage");
+      const { ok, json } = await api.call("GET", "/api/usage");
       const why = refusal(json);
       if (!ok || why) throw new Error(why || "no answer");
       data = json;
