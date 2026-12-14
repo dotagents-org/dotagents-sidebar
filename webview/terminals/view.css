@@ -525,6 +525,17 @@ body.moving .item {
     --list-width: 250px;
   }
 
+  /* The drag ghost is a child of the body. */
+  body {
+    container-type: inline-size;
+  }
+}
+
+#list {
+  container-type: inline-size;
+}
+
+@container (min-width: 180px) {
   .item:not(.fixed) {
     height: 48px;
     justify-content: flex-start;
