@@ -123,7 +123,9 @@ function listen(server, socketPath) {
 // log(level, source, message): where its events go; host.log when it runs on its own (src/log.js)
 /** @param {{ pty: Pty, socketPath: string, grace?: number, onExit?: () => void, log?: (level: string, source: string, message: any) => void }} options */
 async function createHost({ pty, socketPath, grace = GRACE, onExit = () => {}, log = () => {} }) {
-  const sessions = new Map(); // id -> { proc, screen, serializer, exitCode }
+  // id -> { proc, ended, screen, serializer, exitCode }: proc is the running agent's terminal; ended,
+  // the terminal of one that exited, still killed when its session closes (ConPTY holds on to it)
+  const sessions = new Map();
   const clients = new Set(); // { channel, queues, sent }: while snapshots are taken, its messages wait in the latest one's queue
   let timer;
   let closed = false;
@@ -141,9 +143,14 @@ async function createHost({ pty, socketPath, grace = GRACE, onExit = () => {}, l
     const session = sessions.get(id);
     if (!session) return;
     sessions.delete(id);
-    const { proc } = session;
+    const { proc, ended } = session;
     session.proc = undefined;
     if (proc) proc.kill();
+    try {
+      ended?.kill();
+    } catch {
+      // already gone
+    }
     session.screen.dispose();
   }
 
@@ -152,7 +159,7 @@ async function createHost({ pty, socketPath, grace = GRACE, onExit = () => {}, l
     const screen = new Terminal({ cols: msg.cols, rows: msg.rows, scrollback: msg.scrollback, allowProposedApi: true });
     const serializer = new SerializeAddon();
     screen.loadAddon(serializer);
-    const session = { proc: undefined, screen, serializer, exitCode: null };
+    const session = { proc: undefined, ended: undefined, screen, serializer, exitCode: null };
     sessions.set(msg.id, session);
     let proc;
     try {
@@ -171,6 +178,7 @@ async function createHost({ pty, socketPath, grace = GRACE, onExit = () => {}, l
     proc.onExit(({ exitCode }) => {
       if (session.proc !== proc) return;
       session.proc = undefined;
+      session.ended = proc;
       session.exitCode = exitCode;
       broadcast({ type: "exit", id: msg.id, exitCode });
     });
