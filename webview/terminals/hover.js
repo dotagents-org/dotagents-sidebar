@@ -28,16 +28,23 @@ const agentHover = (() => {
     shown = el;
     // To the left of the row, over the terminal. Without room there it goes below the row, or above
     // it, never over the row itself, so the row stays clickable.
+    card.style.maxHeight = "";
     const row = el.getBoundingClientRect();
     const { width, height } = card.getBoundingClientRect();
     let left = row.left - width - 6;
     let top = Math.min(Math.max(4, row.top), innerHeight - height - 4);
     if (left < 4) {
+      // Below or above, whichever has more room, the card cut to it when even that is short.
       left = Math.min(Math.max(4, row.left), innerWidth - width - 4);
-      top = row.bottom + 4 + height <= innerHeight - 4 ? row.bottom + 4 : row.top - 4 - height;
+      const below = innerHeight - 4 - (row.bottom + 4);
+      const above = row.top - 4 - 4;
+      const room = Math.max(below, above);
+      if (room < height) card.style.maxHeight = `${Math.max(0, room)}px`;
+      const shown = Math.min(height, Math.max(0, room));
+      top = below >= above ? row.bottom + 4 : row.top - 4 - shown;
     }
     card.style.left = `${Math.max(4, left)}px`;
-    card.style.top = `${Math.max(4, top)}px`;
+    card.style.top = `${top}px`;
   }
 
   document.addEventListener("pointerover", (event) => {

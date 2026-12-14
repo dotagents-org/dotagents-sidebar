@@ -768,6 +768,7 @@ body.moving .item {
   border-radius: 4px;
   box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
   font-size: 12px;
+  overflow-y: auto;
   pointer-events: auto;
 }
 
