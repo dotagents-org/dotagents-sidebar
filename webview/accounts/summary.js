@@ -23,7 +23,7 @@ const agentSummary = (() => {
     const face = document.createElement("canvas");
     window.dotagentsAvatar.mount(face, { who: name, color, state: avatar || "asleep", working: !!working, size: 20 });
     const who = span("profile-name", name);
-    who.style.setProperty("--profile-color", color?.toLowerCase() === "#376b80" ? "#497d92" : color);
+    if (color) who.style.setProperty("--profile-color", color);
     const meters = span("windows");
     for (const w of windows) {
       const tone = agentUsage.level(w.pct);

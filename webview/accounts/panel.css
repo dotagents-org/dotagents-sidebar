@@ -134,11 +134,8 @@ body:is(.vscode-dark, .vscode-high-contrast) :is(.panel, .account-summary) { --t
   white-space: nowrap;
   text-align: left;
   font-size: 12px;
-  color: var(--profile-color);
-}
-
-body:is(.vscode-light, .vscode-high-contrast-light) .profile-name {
-  color: color-mix(in srgb, var(--profile-color) 75%, black);
+  /* The same weight per theme as the account names in the session rows (view.css, body) */
+  color: color-mix(in srgb, var(--profile-color, var(--vscode-foreground)) var(--account-weight), var(--account-mix));
 }
 
 .account-row .windows {
