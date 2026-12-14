@@ -47,6 +47,7 @@ const agentSummary = (() => {
     rows.className = "account-rows";
     element.append(head, rows);
     let generatedAt;
+    let drawn;
 
     function tick(now) {
       const text = generatedAt ? agentUsage.span(now - generatedAt) : "";
@@ -64,6 +65,10 @@ const agentSummary = (() => {
       update(data) {
         generatedAt = Date.parse(data.generatedAt);
         tick(Date.now());
+        // A poll with the same numbers keeps the rows, and with them each avatar's animation.
+        const key = JSON.stringify([data.profiles, data.slots]);
+        if (key === drawn) return;
+        drawn = key;
         const focus = Array.from(rows.children).indexOf(document.activeElement);
         const buttons = data.profiles.map((profile) => row(profile, data.slots, openAccounts));
         rows.replaceChildren(...buttons);
