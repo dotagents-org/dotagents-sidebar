@@ -9,7 +9,6 @@ const require = createRequire(import.meta.url);
 const sessions = require("../src/sessions/sessions.js");
 const { AGENTS, command, conversationArgs, env, terminalCommand } = require("../src/sessions/agent.js");
 const sessionHook = require("../src/sessions/session-hook.js");
-const host = require("../src/host/host.js");
 
 // Load the real view with VS Code and logging replaced; keep its class private in production.
 function view(kind, { picks = [], config = {}, storage, folder = true, workspace = new Map() } = {}) {
@@ -48,7 +47,7 @@ function view(kind, { picks = [], config = {}, storage, folder = true, workspace
   const extension = new Module(file);
   const localRequire = createRequire(file);
   extension.require = (id) => id === "vscode" ? vscode : id === "./log.js" ? { writer: () => () => {} } : localRequire(id);
-  extension._compile(`${fs.readFileSync(file, "utf8")}\nmodule.exports.SidebarView = SidebarView;\nmodule.exports.hostKey = hostKey;`, file);
+  extension._compile(`${fs.readFileSync(file, "utf8")}\nmodule.exports.SidebarView = SidebarView;\nmodule.exports.hostOwner = hostOwner;`, file);
   const context = {
     extensionUri: "/ext",
     workspaceState: { get: (key) => (key === "sessions" ? undefined : workspace.get(key)), update: (key, value) => workspace.set(key, value) },
@@ -100,18 +99,13 @@ for (const kind of [undefined, "terminal"]) {
   });
 }
 
-test("the host client looks for the host by protocol, then by the extension's version, and passes the host's messages and loss to the view", () => {
+test("the host client greets dotagents' host as the workspace, and passes the host's messages and loss to the view", () => {
   const made = view();
-  const { view: sidebar, realHostClient: client, extension, vscode, messages } = made;
-  sidebar.context.extension = { packageJSON: { version: "9.8.7" } };
-  vscode.env.appRoot = "/vscode/app";
-  const key = extension.exports.hostKey(sidebar.windowId());
-  assert.match(key, /^p\d+-/);
-  assert.deepEqual(client.where(), {
-    socket: host.socketPath(key),
-    legacySocket: host.socketPath(key.replace(/^p\d+/, "9.8.7")),
-    appRoot: "/vscode/app",
-  });
+  const { view: sidebar, realHostClient: client, extension, messages } = made;
+  const where = client.where();
+  assert.equal(where.owner, extension.exports.hostOwner(sidebar.windowId()));
+  assert.match(where.owner, /^[0-9a-f]{16}$/);
+  assert.equal(typeof where.state, "string");
   const id = sidebar.state.active;
   sidebar.session(id);
   sidebar.terminal(id).started = true;
@@ -529,11 +523,11 @@ test("a Codex conversation saved before the hook counts as a guess: Codex's list
     sidebar.dispose();
   }));
 
-test("an empty window's host is found again after a reload by the id the window keeps, and is another window's own", () => {
+test("an empty window's sessions are found again after a reload by the id the window keeps, and is another window's own", () => {
   const workspace = new Map();
   const key = (made) => {
     made.vscode.workspace.workspaceFolders = undefined; // no folder
-    return made.extension.exports.hostKey(made.view.windowId());
+    return made.extension.exports.hostOwner(made.view.windowId());
   };
   const first = key(view(undefined, { workspace }));
   assert.equal(key(view(undefined, { workspace })), first);

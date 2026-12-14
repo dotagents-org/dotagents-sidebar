@@ -4,7 +4,6 @@ const os = require("os");
 const path = require("path");
 const vscode = require("vscode");
 const { writer } = require("./log.js");
-const host = require("./host/host.js");
 const { HostClient } = require("./host/host-client.js");
 const { AGENTS, agentOf, TERMINAL, terminalCommand, newConversation, command, conversationArgs, env } = require("./sessions/agent.js");
 const { sessionAction, openWorkspaceSession } = require("./sessions/actions.js");
@@ -16,7 +15,7 @@ const codexSessions = require("./sessions/codex-sessions.js");
 const keys = require("./shared/keys.js");
 const sessionHook = require("./sessions/session-hook.js");
 
-const { startAccounts } = require("./accounts/accounts.js");
+const { startAccounts, stateDir } = require("./accounts/accounts.js");
 const SKIP_SHELL = require("./skip-shell.json");
 const { contributes } = require("../package.json");
 
@@ -27,15 +26,14 @@ const TITLE_BUTTONS = ["dotagentsSidebar.new", "dotagentsSidebar.new.codex", "do
 // splits it, green restarts it
 const SESSION_BUTTONS = ["dotagentsSidebar.split", "dotagentsSidebar.restart"];
 
-// One host per workspace and protocol (src/host/host.js), not per version of the extension: an update
-// reaches the host the old version started, and its agents keep running. An empty window's is its
+// Whose sessions these are, for dotagents' host, which serves every window on this side: the
+// workspace, so a reload finds its agents and an update of the extension too. An empty window's is its
 // own, by the id it keeps across reloads (windowId), the one its hook files are named by too: a
 // reload finds its agents, and never starts a second set writing the same files
-function hostKey(windowId) {
+function hostOwner(windowId) {
   const workspace = vscode.workspace.workspaceFile || vscode.workspace.workspaceFolders?.[0]?.uri;
   const id = workspace ? workspace.toString() : `window-${windowId}`;
-  const hash = crypto.createHash("sha256").update(id).digest("hex").slice(0, 16);
-  return `p${host.PROTOCOL}-${hash}`;
+  return crypto.createHash("sha256").update(id).digest("hex").slice(0, 16);
 }
 
 // The workspace's name without what VS Code adds in a remote window (" [WSL: Ubuntu]")
@@ -296,14 +294,7 @@ class SidebarView {
     // Session id -> what the extension knows of its agent; the process and the screen live in the host
     this.terminals = new Map();
     this.hostClient = new HostClient({
-      where: () => {
-        const key = hostKey(this.windowId());
-        return {
-          socket: host.socketPath(key),
-          legacySocket: host.socketPath(key.replace(/^p\d+/, this.context.extension.packageJSON.version)),
-          appRoot: vscode.env.appRoot,
-        };
-      },
+      where: () => ({ owner: hostOwner(this.windowId()), state: stateDir() }),
       onMessage: (msg) => this.onHost(msg),
       onLost: () => this.onHostLost(),
       log: (text) => this.log?.info(text),
@@ -514,7 +505,9 @@ class SidebarView {
       this.context.workspaceState.update("sessions", this.state);
     }
     this.watchCodex(); // a Codex session found no conversation before the window reloaded
-    const answer = await this.hostClient.snapshot();
+    // As much history as VS Code's own terminal brings back after a reload
+    const history = vscode.workspace.getConfiguration("terminal.integrated").get("persistentSessionScrollback");
+    const answer = await this.hostClient.snapshot(Number.isInteger(history) && history >= 0 ? history : 100);
     const running = answer || {}; // none reached: nothing runs that the page could show
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)

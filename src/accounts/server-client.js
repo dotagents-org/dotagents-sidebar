@@ -58,7 +58,7 @@ function createServerClient({ dir, spawn }) {
           signal: AbortSignal.timeout(timeout),
         });
         if (res.status === 401 || res.status === 403) throw new Error("not this server");
-        return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
+        return { ok: res.ok, status: res.status, json: /** @type {any} */ (await res.json().catch(() => ({}))) };
       } catch (err) {
         if (Date.now() - startedAt > 60_000) {
           startedAt = Date.now();

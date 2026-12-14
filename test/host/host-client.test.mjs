@@ -7,18 +7,16 @@ import path from "node:path";
 import { after, test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const host = require("../../src/host/host.js");
-const { HostClient, hostCommands } = require("../../src/host/host-client.js");
+const { HostClient, PROTOCOL, startCommand } = require("../../src/host/host-client.js");
 
-// The real host on a temporary socket, with a pty that does nothing; everything is closed at the end
-const hosts = [];
+// A stand-in for dotagents' host, on a temporary socket, that speaks enough of the protocol: it
+// greets, answers snapshots and kills, and records what it gets. Everything is closed at the end.
 const servers = [];
 const clients = [];
 const folders = [];
 after(async () => {
   clients.forEach((c) => c.close());
-  await Promise.all(hosts.map((h) => h.close()));
-  servers.forEach((s) => s.close());
+  for (const s of servers) await s.close();
   folders.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true }));
 });
 
@@ -27,80 +25,101 @@ const tmp = () => {
   folders.push(dir);
   return dir;
 };
-const socketIn = (dir, name) => (process.platform === "win32" ? host.socketPath(`${path.basename(dir)}-${name}`) : path.join(dir, name));
+let pipes = 0;
+const socketIn = (dir) => (process.platform === "win32" ? `\\\\.\\pipe\\dotagents-client-test-${process.pid}-${pipes++}` : path.join(dir, "host.sock"));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const endpoint = (state, socket) => fs.writeFileSync(path.join(state, "host.json"), JSON.stringify({ socket, pid: 1, protocol: PROTOCOL, version: "test" }));
 
-async function startHost(socketPath) {
-  const procs = [];
-  const pty = {
-    spawn: () => {
-      const proc = { write() {}, resize() {}, kill() {}, onData: (f) => (proc.emit = f), onExit: (f) => proc.exits.push(f), exits: [] };
-      procs.push(proc);
-      return proc;
-    },
-  };
-  const h = await host.createHost({ pty, socketPath, grace: 60_000 });
-  hosts.push(h);
-  return Object.assign(h, { procs });
-}
-
-// A client pointed at the given sockets; its `where` never lets reach() get to spawn
-function make(sockets) {
+async function standIn(state, { protocol = PROTOCOL, sessions = {} } = {}) {
+  const socket = socketIn(state);
   const got = [];
-  const lost = [];
-  const client = new HostClient({ where: () => ({ appRoot: "/unused", ...sockets }), onMessage: (msg) => got.push(msg), onLost: () => lost.push(true) });
-  clients.push(client);
-  return { client, got, lost };
-}
-
-test("two sends at once share one connection to the host", async () => {
-  const socket = socketIn(tmp(), "count");
-  const lines = [];
+  const conns = new Set();
   let connections = 0;
+  let silent = false;
   const server = net.createServer((conn) => {
     connections++;
-    conn.on("data", (d) => lines.push(...String(d).split("\n").filter(Boolean).map((l) => JSON.parse(l))));
+    conns.add(conn);
+    conn.on("close", () => conns.delete(conn));
+    let buffer = "";
+    conn.on("data", (d) => {
+      buffer += d;
+      let end;
+      while ((end = buffer.indexOf("\n")) >= 0) {
+        const msg = JSON.parse(buffer.slice(0, end));
+        buffer = buffer.slice(end + 1);
+        got.push(msg);
+        const reply = (m) => conn.write(JSON.stringify(m) + "\n");
+        if (msg.type === "hello") reply(msg.protocol === protocol ? { type: "hello", protocol, version: "test", capabilities: [] } : { type: "refused", protocol, version: "test", reason: "no" });
+        if (msg.type === "snapshot" && !silent) reply({ type: "snapshot", sessions });
+        if (msg.type === "kill") reply({ type: "stopped", id: msg.id });
+      }
+    });
   });
-  servers.push(server);
   await new Promise((resolve) => server.listen(socket, resolve));
-  const { client } = make({ socket, legacySocket: socket });
-  await Promise.all([client.send({ type: "input", id: "a", data: "1" }), client.send({ type: "input", id: "b", data: "2" })]);
-  await wait(50);
-  assert.equal(connections, 1);
-  assert.deepEqual(lines.map((l) => l.id), ["a", "b"]);
+  endpoint(state, socket);
+  const handle = {
+    got,
+    socket,
+    connections: () => connections,
+    silence: () => (silent = true),
+    say: (m) => conns.forEach((c) => c.write(JSON.stringify(m) + "\n")),
+    close: () => new Promise((resolve) => (conns.forEach((c) => c.destroy()), server.close(resolve))),
+  };
+  servers.push(handle);
+  return handle;
+}
+
+// A client for the window "w1" whose dotagents state is `state`; it never starts a host unless told how
+function make(state, { start = () => [process.execPath, ["-e", "process.exit(1)"], { stdio: "ignore" }] } = {}) {
+  const got = [];
+  const lost = [];
+  const logged = [];
+  const client = new HostClient({ where: () => ({ owner: "w1", state }), onMessage: (msg) => got.push(msg), onLost: () => lost.push(true), log: (t) => logged.push(t), start });
+  clients.push(client);
+  return { client, got, lost, logged };
+}
+
+test("the client finds the host in host.json and greets it as its window, in its protocol", async () => {
+  const state = tmp();
+  const host = await standIn(state);
+  const { client } = make(state);
+  await client.send({ type: "input", id: "s1", data: "x" });
+  await wait(30);
+  assert.deepEqual(host.got[0], { type: "hello", protocol: PROTOCOL, owner: "w1" });
+  assert.deepEqual(host.got[1], { type: "input", id: "s1", data: "x" });
 });
 
-test("snapshot returns the host's sessions, and a snapshot reply is not passed to onMessage", async () => {
-  const socket = socketIn(tmp(), "s");
-  await startHost(socket);
-  const { client, got } = make({ socket, legacySocket: socket });
-  assert.deepEqual(await client.snapshot(), {});
-  await client.send({ type: "create", id: "s1", file: "bash", args: [], cwd: "/", env: {}, cols: 80, rows: 24, scrollback: 0 });
-  const running = await client.snapshot();
-  assert.deepEqual(Object.keys(running), ["s1"]);
+test("two sends at once share one connection to the host", async () => {
+  const state = tmp();
+  const host = await standIn(state);
+  const { client } = make(state);
+  await Promise.all([client.send({ type: "input", id: "a", data: "1" }), client.send({ type: "input", id: "b", data: "2" })]);
+  await wait(50);
+  assert.equal(host.connections(), 1);
+  assert.deepEqual(host.got.filter((m) => m.type === "input").map((m) => m.id), ["a", "b"]);
+});
+
+test("snapshot asks for the end of the history, returns the host's sessions, and its reply is not passed to onMessage", async () => {
+  const state = tmp();
+  const host = await standIn(state, { sessions: { s1: { screen: "x", running: true } } });
+  const { client, got } = make(state);
+  assert.deepEqual(Object.keys(await client.snapshot(100)), ["s1"]);
+  assert.deepEqual(host.got.at(-1), { type: "snapshot", scrollback: 100 });
   assert.equal(got.some((m) => m.type === "snapshot"), false);
 });
 
-test("kill acknowledges only the selected process exit, even after its screen is gone", async () => {
-  const socket = socketIn(tmp(), "kill");
-  const server = await startHost(socket);
-  const { client } = make({ socket, legacySocket: socket });
-  await client.send({ type: "create", id: "s1", file: "bash", args: [], cwd: "/", env: {}, cols: 80, rows: 24, scrollback: 0 });
-  let stopped = false;
-  const pending = client.waitForStop("s1").then(() => { stopped = true; });
+test("kill acknowledges the stop the host reports", async () => {
+  const state = tmp();
+  await standIn(state);
+  const { client } = make(state);
+  const pending = client.waitForStop("s1");
   await client.send({ type: "kill", id: "s1" });
-  await client.send({ type: "kill", id: "other" });
-  assert.deepEqual(await client.snapshot(), {});
-  assert.equal(stopped, false);
-  server.procs[0].exits.forEach((exit) => exit({ exitCode: 0 }));
-  await client.snapshot();
-  assert.equal(stopped, true);
   await pending;
 });
 
 test("a missing stop acknowledgement delays deletion for at most five seconds", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { client } = make({});
+  const { client } = make(tmp());
   let stopped = false;
   const pending = client.waitForStop("s1").then(() => { stopped = true; });
   t.mock.timers.tick(4999);
@@ -111,27 +130,24 @@ test("a missing stop acknowledgement delays deletion for at most five seconds", 
 });
 
 test("a message that is not a snapshot reaches onMessage", async () => {
-  const socket = socketIn(tmp(), "m");
-  const server = await startHost(socket);
-  const { client, got } = make({ socket, legacySocket: socket });
-  await client.send({ type: "create", id: "s1", file: "bash", args: [], cwd: "/", env: {}, cols: 80, rows: 24, scrollback: 0 });
-  for (let i = 0; i < 100 && !server.procs.length; i++) await wait(10);
-  server.procs[0].emit("hello");
+  const state = tmp();
+  const host = await standIn(state);
+  const { client, got } = make(state);
+  await client.connect();
+  host.say({ type: "output", id: "s1", data: "hello" });
   for (let i = 0; i < 100 && !got.length; i++) await wait(10);
   assert.deepEqual(got, [{ type: "output", id: "s1", data: "hello" }]);
 });
 
 test("losing the host calls onLost once and resolves a pending snapshot with null", async () => {
-  const socket = socketIn(tmp(), "l");
-  const server = await startHost(socket);
-  const { client, lost } = make({ socket, legacySocket: socket });
+  const state = tmp();
+  const host = await standIn(state);
+  host.silence(); // a reply that never comes: the pending snapshot is resolved by the loss
+  const { client, lost } = make(state);
   await client.connect();
-  // A reply that never comes: the pending snapshot is resolved by the loss, not by the host
-  const channel = await client.connect();
-  channel.send = () => {};
   const pending = client.snapshot();
   await wait(20);
-  await server.close();
+  await host.close();
   assert.equal(await pending, null);
   await wait(20);
   assert.equal(lost.length, 1);
@@ -139,52 +155,62 @@ test("losing the host calls onLost once and resolves a pending snapshot with nul
 });
 
 test("after close, losing the host does not call onLost", async () => {
-  const socket = socketIn(tmp(), "c");
-  const server = await startHost(socket);
-  const { client, lost } = make({ socket, legacySocket: socket });
+  const state = tmp();
+  const host = await standIn(state);
+  const { client, lost } = make(state);
   await client.connect();
   client.close();
-  await server.close();
+  await host.close();
   await wait(50);
   assert.deepEqual(lost, []);
 });
 
-test("with no host on the socket, the client falls back to the one on the legacy socket", async () => {
-  const dir = tmp();
-  const legacySocket = socketIn(dir, "legacy");
-  await startHost(legacySocket);
-  const { client } = make({ socket: socketIn(dir, "missing"), legacySocket });
-  await client.send({ type: "create", id: "s1", file: "bash", args: [], cwd: "/", env: {}, cols: 80, rows: 24, scrollback: 0 });
-  assert.deepEqual(Object.keys(await client.snapshot()), ["s1"]);
+test("a host of another protocol is refused with what to do, and none is started", async () => {
+  const state = tmp();
+  await standIn(state, { protocol: PROTOCOL - 1 });
+  let started = 0;
+  const { client, lost } = make(state, { start: () => (started++, [process.execPath, ["-e", ""], { stdio: "ignore" }]) });
+  await assert.rejects(client.send({ type: "input", id: "s1", data: "x" }), /dotagents is older than this extension: run dotagents update/);
+  assert.equal(started, 0);
+  await wait(30);
+  assert.deepEqual(lost, [], "a connection refused at the greeting is not a lost host");
 });
 
-// A stand-in host: answers on the socket and exits when its client leaves, so nothing outlives the test
-const standIn = (socket) => [process.execPath, ["-e", "require('net').createServer((c) => c.on('close', () => process.exit(0))).listen(process.argv[1])", socket], { detached: true, stdio: "ignore" }];
-
-test("with no host running, the first command that answers starts it; one that ends gives way at once", async () => {
-  const socket = socketIn(tmp(), "start");
-  const tried = [];
-  const logged = [];
-  const commands = () => [
-    { name: "old dotagents", command: [process.execPath, ["-e", "process.exit(2)"], { stdio: "ignore" }] },
-    { name: "missing", command: ["no-such-dotagents-command", [], { stdio: "ignore" }] },
-    { name: "stand-in", command: standIn(socket) },
-  ].map((c) => (tried.push(c.name), c));
-  const client = new HostClient({ where: () => ({ socket, legacySocket: socketIn(tmp(), "none"), appRoot: "/unused" }), onMessage() {}, onLost() {}, log: (t) => logged.push(t), commands });
-  clients.push(client);
-  const t0 = Date.now();
+test("with no host answering, the client starts dotagents host and greets it once it is up", async () => {
+  const state = tmp();
+  const socket = socketIn(state);
+  endpoint(state, socket); // left behind by a host that is gone
+  // The stand-in for `dotagents host`: listens, writes host.json, greets, and exits when its client leaves
+  const script = `
+    const net = require("net"), fs = require("fs"), path = require("path");
+    const [socket, state, protocol] = process.argv.slice(1);
+    net.createServer((c) => {
+      c.on("data", (d) => { for (const line of String(d).split("\\n").filter(Boolean)) if (JSON.parse(line).type === "hello") c.write(JSON.stringify({ type: "hello", protocol: Number(protocol), version: "t", capabilities: [] }) + "\\n"); });
+      c.on("close", () => process.exit(0));
+    }).listen(socket, () => fs.writeFileSync(path.join(state, "host.json"), JSON.stringify({ socket, pid: process.pid, protocol: Number(protocol), version: "t" })));`;
+  const { client, logged } = make(state, { start: () => [process.execPath, ["-e", script, socket, state, String(PROTOCOL)], { detached: true, stdio: "ignore" }] });
   await client.connect();
-  assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
-  assert.deepEqual(tried, ["old dotagents", "missing", "stand-in"]);
-  assert.deepEqual(logged, [`old dotagents did not start on ${socket}`, `missing did not start on ${socket}`, `started stand-in on ${socket}`]);
+  assert.deepEqual(logged, ["started dotagents host for w1"]);
 });
 
-test("dotagents host comes first, and the extension's own host after it", () => {
-  const unix = hostCommands({ socket: "/run/s.sock", appRoot: "/app" }, "linux");
-  assert.deepEqual(unix.map((c) => c.name), ["dotagents host", "the extension's host"]);
-  assert.deepEqual(unix[0].command.slice(0, 2), ["dotagents", ["host", "/run/s.sock"]]);
-  assert.equal(unix[1].command[1][2], "/app");
-  const win = hostCommands({ socket: "\\\\.\\pipe\\dotagents-sidebar-a b-p1-x", appRoot: "C:\\app" }, "win32");
-  assert.equal(win[0].command[0], "powershell.exe");
-  assert.ok(win[0].command[1].at(-1).endsWith(`-FilePath dotagents.cmd -ArgumentList 'host','"\\\\.\\pipe\\dotagents-sidebar-a b-p1-x"'`));
+test("without dotagents on the PATH, the client says to install it, at once", async () => {
+  const { client } = make(tmp(), { start: () => ["no-such-dotagents-command", ["host"], { stdio: "ignore" }] });
+  const t0 = Date.now();
+  await assert.rejects(client.connect(), /isn't installed on this side of the machine/);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+});
+
+test("a dotagents that ends without a host (one too old to have it) is told apart at once", async () => {
+  const { client } = make(tmp(), { start: () => [process.execPath, ["-e", "process.exit(2)"], { stdio: "ignore" }] });
+  const t0 = Date.now();
+  await assert.rejects(client.connect(), /dotagents host did not start: run dotagents update/);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+});
+
+test("dotagents host is started on its own: detached here, through a hidden Start-Process on Windows", () => {
+  assert.deepEqual(startCommand("linux").slice(0, 2), ["dotagents", ["host"]]);
+  assert.equal(startCommand("linux")[2].detached, true);
+  const [file, args] = startCommand("win32");
+  assert.equal(file, "powershell.exe");
+  assert.match(args.at(-1), /^Start-Process -WindowStyle Hidden -FilePath dotagents\.cmd -ArgumentList host$/);
 });

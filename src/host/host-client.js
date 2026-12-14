@@ -1,46 +1,108 @@
+const fs = require("fs");
+const net = require("net");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
-const host = require("./host.js");
 
-// How to start a host on `socket`, in the order to try. dotagents' own first (`dotagents host`, ADR
-// 0009: the core runs the agents), then the copy in this extension (host.js), for a machine without
-// dotagents or with one too old to have the command. Both speak the same messages on the same socket.
-// On Windows `dotagents` is a .cmd, which a hidden PowerShell hands to Start-Process so no console
-// window holds it, as `dotagents start` is started (src/accounts/server-client.js).
-/** @typedef {[string, string[], import("node:child_process").SpawnOptions]} Command */
-/** @returns {{ name: string, command: Command }[]} */
-function hostCommands({ socket, appRoot }, platform = process.platform) {
-  const quoted = `'"${socket.replace(/'/g, "''")}"'`;
-  /** @type {Command} */
-  const dotagents =
-    platform === "win32"
-      ? ["powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", `Start-Process -WindowStyle Hidden -FilePath dotagents.cmd -ArgumentList 'host',${quoted}`], { stdio: "ignore", windowsHide: true, cwd: os.homedir() }]
-      : ["dotagents", ["host", socket], { detached: true, stdio: "ignore", cwd: os.homedir() }];
-  // Detached, so it outlives the extension; ELECTRON_RUN_AS_NODE makes VS Code's own executable run it
-  // as plain Node on the desktop
-  /** @type {Command} */
-  const own = [process.execPath, [path.join(__dirname, "host.js"), socket, appRoot], { detached: true, stdio: "ignore", cwd: os.homedir(), env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } }];
-  return [
-    { name: "dotagents host", command: dotagents },
-    { name: "the extension's host", command: own },
-  ];
+// The extension's side of the agents' host, which dotagents runs (`dotagents host`, ADR 0009: the core
+// runs the agents, the sidebar draws them). One host serves every window on this side; each window greets
+// it as its owner and sees only its own sessions. This finds the host through the file it leaves
+// (<state>/host.json), starts it when none answers, sends to it, and asks for snapshots. What the host's
+// messages mean is the owner's: it passes onMessage and onLost. The messages are the core's
+// docs/host-protocol.md.
+
+// The protocol this extension speaks; the host refuses another one instead of misreading it
+const PROTOCOL = 2;
+
+// How long a host has to answer the greeting, and to start
+const GREET_MS = 3000;
+const START_MS = 10_000;
+
+// Lines of JSON over a socket
+function channel(socket, onMessage, onClose) {
+  let buffer = "";
+  socket.setEncoding("utf8");
+  socket.on("data", (chunk) => {
+    buffer += chunk;
+    let end;
+    while ((end = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, end);
+      buffer = buffer.slice(end + 1);
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (msg && typeof msg === "object" && typeof msg.type === "string") onMessage(msg);
+    }
+  });
+  socket.on("error", () => {}); // a closed peer; "close" follows
+  socket.on("close", () => onClose && onClose());
+  return {
+    send: (msg) => {
+      if (!socket.destroyed) socket.write(JSON.stringify(msg) + "\n");
+    },
+    close: () => socket.end(),
+    destroy: () => socket.destroy(),
+  };
 }
 
-// The extension's side of the connection to the agents' host: reaching it, or starting it when it
-// isn't running, sending to it, and asking for a snapshot. What the host's messages mean is the
-// owner's: it passes onMessage and onLost. `where()` says, when the host is first needed, the socket to
-// use, the socket an earlier version named it by, and VS Code's appRoot for the extension's host.
+/** @returns {Promise<ReturnType<typeof channel>>} */
+function connect(socketPath, onMessage, onClose) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(socketPath);
+    socket.once("error", reject);
+    socket.once("connect", () => {
+      socket.off("error", reject);
+      resolve(channel(socket, onMessage, onClose));
+    });
+  });
+}
+
+// The running host's socket, from the file it leaves; none when there is no file or it can't be read
+function readEndpoint(state) {
+  try {
+    const endpoint = JSON.parse(fs.readFileSync(path.join(state, "host.json"), "utf8"));
+    return typeof endpoint?.socket === "string" ? endpoint : null;
+  } catch {
+    return null;
+  }
+}
+
+// How to start `dotagents host` on its own. On Windows `dotagents` is a .cmd, which a hidden
+// PowerShell hands to Start-Process so no console window holds it, as `dotagents start` is started
+// (src/accounts/server-client.js).
+/** @returns {[string, string[], import("node:child_process").SpawnOptions]} */
+function startCommand(platform = process.platform) {
+  if (platform === "win32") return ["powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Start-Process -WindowStyle Hidden -FilePath dotagents.cmd -ArgumentList host"], { stdio: "ignore", windowsHide: true, cwd: os.homedir() }];
+  return ["dotagents", ["host"], { detached: true, stdio: "ignore", cwd: os.homedir() }];
+}
+
+// A host that answers but speaks another protocol: what to do about it, not worth retrying
+class Refused extends Error {}
+
+function refusal(theirs) {
+  return theirs < PROTOCOL
+    ? "dotagents is older than this extension: run dotagents update, then end the dotagents host still running (its pid is in host.json in dotagents' state folder) and reload the window."
+    : "dotagents is newer than this extension: update dotagents-sidebar.";
+}
+
+const MISSING = "The sessions run in dotagents, which isn't installed on this side of the machine: install it (https://github.com/dotagents-org/dotagents-core), then reload the window.";
+const NOT_STARTED = "dotagents host did not start: run dotagents update (an older dotagents has no host), then reload the window. dotagents logs says why it failed.";
+
 class HostClient {
-  /** @param {{ where: () => any, onMessage: (msg: any) => void, onLost: () => void, log?: (text: string) => void, commands?: typeof hostCommands }} options */
-  constructor({ where, onMessage, onLost, log = (_text) => {}, commands = hostCommands }) {
+  /** @param {{ where: () => { owner: string, state: string }, onMessage: (msg: any) => void, onLost: () => void, log?: (text: string) => void, start?: () => [string, string[], import("node:child_process").SpawnOptions] }} options */
+  constructor({ where, onMessage, onLost, log = (_text) => {}, start = () => startCommand() }) {
     this.where = where;
     this.onMessage = onMessage;
     this.onLost = onLost;
     this.log = log;
-    this.commands = commands;
+    this.start = start;
     this.stops = new Map();
     this.snapshots = []; // the replies the host still owes, in order
+    this.greeting = undefined; // the greeting being answered: { resolve, reject }
+    this.link = undefined; // the greeted connection
     this.ready = undefined;
     this.closed = false;
   }
@@ -56,48 +118,69 @@ class HostClient {
     return this.ready;
   }
 
+  // The host in host.json, greeted; a host that is gone, or a file left behind, counts as none
+  async greet() {
+    const { owner, state } = this.where();
+    const endpoint = readEndpoint(state);
+    if (!endpoint) throw new Error("no host");
+    /** @type {any} */
+    let link;
+    link = await connect(
+      endpoint.socket,
+      (msg) => this.receive(msg),
+      () => this.lost(link),
+    );
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("the host did not answer")), GREET_MS);
+        this.greeting = {
+          resolve: (msg) => (clearTimeout(timer), resolve(msg)),
+          reject: (err) => (clearTimeout(timer), reject(err)),
+        };
+        link.send({ type: "hello", protocol: PROTOCOL, owner });
+      });
+    } catch (err) {
+      link.destroy();
+      throw err;
+    } finally {
+      this.greeting = undefined;
+    }
+    this.link = link;
+    return link;
+  }
+
   async reach() {
-    const { socket, legacySocket, appRoot } = this.where();
-    const connect = (socketPath) =>
-      host.connect(
-        socketPath,
-        (msg) => this.receive(msg),
-        () => this.lost()
-      );
     try {
-      return await connect(socket);
-    } catch {
-      // not running yet
+      return await this.greet();
+    } catch (err) {
+      if (err instanceof Refused) throw err;
     }
-    // A host started before the socket was named by protocol (an earlier version) was named by version
-    try {
-      return await connect(legacySocket);
-    } catch {
-      // none either
-    }
-    // A command that isn't there, or ends before the socket answers (a dotagents without `host`),
-    // gives way to the next one at once. On Windows the PowerShell ends at once by design, so there
-    // only the wait tells.
-    for (const { name, command } of this.commands({ socket, appRoot })) {
-      const [file, args, options] = command;
-      let ended = false;
-      const child = spawn(file, args, options);
-      child.on("error", () => (ended = true));
-      if (file !== "powershell.exe") child.on("exit", () => (ended = true));
-      child.unref();
-      for (let i = 0; i < 50 && !ended; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        try {
-          const channel = await connect(socket);
-          this.log(`started ${name} on ${socket}`);
-          return channel;
-        } catch {
-          // still starting
-        }
+    // None answers: start one. A command that isn't there, or that ends before the host answers, is
+    // told apart where it can be; on Windows the PowerShell ends at once by design, so only the wait tells.
+    const [file, args, options] = this.start();
+    let ended = false;
+    let missing = false;
+    const child = spawn(file, args, options);
+    child.on("error", (err) => {
+      ended = true;
+      missing = /** @type {NodeJS.ErrnoException} */ (err).code === "ENOENT";
+    });
+    if (file !== "powershell.exe") child.on("exit", () => (ended = true));
+    child.unref();
+    // One more try after it ends: a host that found another one running ends at once, and that one answers
+    for (let waited = 0, last = false; waited < START_MS && !last; waited += 100) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      last = ended;
+      try {
+        const link = await this.greet();
+        this.log(`started dotagents host for ${this.where().owner}`);
+        return link;
+      } catch (err) {
+        if (err instanceof Refused) throw err;
       }
-      this.log(`${name} did not start on ${socket}`);
     }
-    throw new Error("The agents' host did not start.");
+    this.log(`dotagents host did not start${missing ? ": dotagents is not on the PATH" : ""}`);
+    throw new Error(missing ? MISSING : NOT_STARTED);
   }
 
   // Rejects when the host can't be reached
@@ -105,21 +188,22 @@ class HostClient {
     (await this.connect()).send(msg);
   }
 
-  // What the host is running, by session id; null when it can't be reached, or is lost before it answers
-  async snapshot() {
+  // What the host is running for this window, by session id, each screen with at most `scrollback`
+  // lines of history; null when it can't be reached, or is lost before it answers
+  async snapshot(scrollback) {
     try {
-      const channel = await this.connect();
+      const link = await this.connect();
       return await new Promise((resolve) => {
         this.snapshots.push(resolve);
-        channel.send({ type: "snapshot" });
+        link.send(scrollback === undefined ? { type: "snapshot" } : { type: "snapshot", scrollback });
       });
     } catch {
       return null;
     }
   }
 
-  // Register before close sends kill. Older hosts never send "stopped", so after five seconds
-  // the core checks whether the process is still running before deleting the conversation.
+  // Register before close sends kill. A host that never says "stopped" leaves deletion waiting at most
+  // five seconds, after which the core checks whether the process still runs.
   waitForStop(id) {
     return new Promise((resolve) => {
       const done = () => {
@@ -133,14 +217,18 @@ class HostClient {
   }
 
   receive(msg) {
-    if (msg.type === "snapshot") this.snapshots.shift()?.(msg.sessions);
+    if (msg.type === "hello") this.greeting?.resolve(msg);
+    else if (msg.type === "refused") this.greeting?.reject(new Refused(refusal(msg.protocol)));
+    else if (msg.type === "snapshot") this.snapshots.shift()?.(msg.sessions);
     else if (msg.type === "stopped") this.stops.get(msg.id)?.();
     else this.onMessage(msg);
   }
 
-  // The host stopped (killed, or the machine is low on memory): the agents stopped with it
-  lost() {
-    if (this.closed) return;
+  // The host stopped (killed, or the machine is low on memory): the agents stopped with it. A
+  // connection that never got past the greeting was never the window's, so its end means nothing.
+  lost(link) {
+    if (this.closed || !link || link !== this.link) return;
+    this.link = undefined;
     this.ready = undefined;
     for (const resolve of this.snapshots) resolve(null);
     this.snapshots = [];
@@ -150,8 +238,8 @@ class HostClient {
   // Let go of the host, which keeps the agents running
   close() {
     this.closed = true;
-    this.ready?.then((channel) => channel.close()).catch(() => {});
+    this.ready?.then((link) => link.close()).catch(() => {});
   }
 }
 
-module.exports = { HostClient, hostCommands };
+module.exports = { HostClient, PROTOCOL, connect, startCommand };
