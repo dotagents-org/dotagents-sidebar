@@ -26,11 +26,16 @@ function historyOf(records, peer = undefined) {
     .sort((a, b) => b.time - a.time);
 }
 
-async function readHistory(client, folder, peer) {
-  const { ok, json, status } = await client.call("GET", `/api/sessions?under=${encodeURIComponent(folder)}`, undefined, { timeout: 90_000 });
+async function readRecords(client, query) {
+  const { ok, json, status } = await client.call("GET", `/api/sessions?${query}`, undefined, { timeout: 90_000 });
   if (status === 404 || (ok && refusal(json) && !json.error)) return null;
   if (!ok || refusal(json) || !Array.isArray(json.sessions)) throw new Error("Could not list sessions");
-  return historyOf(json.sessions, peer);
+  return json.sessions;
+}
+
+async function readHistory(client, folder, peer) {
+  const records = await readRecords(client, `under=${encodeURIComponent(folder)}`);
+  return records && historyOf(records, peer);
 }
 
 // A pending Codex process may still claim a rollout in its launch folder.
@@ -61,4 +66,4 @@ function resume(state, history, conversation, folder) {
   return sessions.remember(next, next.active, { conversation, guessed: false, title: row.title, resumeCwd: row.cwd });
 }
 
-module.exports = { historyOf, readHistory, excludePending, resume };
+module.exports = { historyOf, readRecords, readHistory, excludePending, resume };
