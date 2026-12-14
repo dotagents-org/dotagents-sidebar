@@ -30,7 +30,9 @@ const socketIn = (dir) => (process.platform === "win32" ? `\\\\.\\pipe\\dotagent
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const endpoint = (state, socket) => fs.writeFileSync(path.join(state, "host.json"), JSON.stringify({ socket, pid: 1, protocol: PROTOCOL, version: "test" }));
 
-async function standIn(state, { protocol = PROTOCOL, sessions = {} } = {}) {
+// `answers` stands in for a host that greets in another protocol; `behind`, for output sent in the same
+// write as a snapshot; `hangUp`, for a host that closes on a greeting.
+async function standIn(state, { protocol = PROTOCOL, answers = protocol, sessions = {}, behind, hangUp } = {}) {
   const socket = socketIn(state);
   const got = [];
   const conns = new Set();
@@ -49,8 +51,9 @@ async function standIn(state, { protocol = PROTOCOL, sessions = {} } = {}) {
         buffer = buffer.slice(end + 1);
         got.push(msg);
         const reply = (m) => conn.write(JSON.stringify(m) + "\n");
-        if (msg.type === "hello") reply(msg.protocol === protocol ? { type: "hello", protocol, version: "test", capabilities: [] } : { type: "refused", protocol, version: "test", reason: "no" });
-        if (msg.type === "snapshot" && !silent) reply({ type: "snapshot", sessions });
+        if (msg.type === "hello" && hangUp) conn.destroy();
+        else if (msg.type === "hello") reply(msg.protocol === protocol ? { type: "hello", protocol: answers, version: "test", capabilities: [] } : { type: "refused", protocol, version: "test", reason: "no" });
+        if (msg.type === "snapshot" && !silent) conn.write([{ type: "snapshot", sessions }, ...(behind ? [behind] : [])].map((m) => JSON.stringify(m) + "\n").join(""));
         if (msg.type === "kill") reply({ type: "stopped", id: msg.id });
       }
     });
@@ -106,6 +109,32 @@ test("snapshot asks for the end of the history, returns the host's sessions, and
   assert.deepEqual(Object.keys(await client.snapshot(100)), ["s1"]);
   assert.deepEqual(host.got.at(-1), { type: "snapshot", scrollback: 100 });
   assert.equal(got.some((m) => m.type === "snapshot"), false);
+});
+
+test("output that comes right behind a snapshot reaches onMessage after whoever asked has drawn it", async () => {
+  const state = tmp();
+  await standIn(state, { sessions: { s1: { screen: "x", running: true } }, behind: { type: "output", id: "s1", data: "after" } });
+  const { client, got } = make(state);
+  await client.snapshot();
+  got.push("drawn"); // what the extension does right after the snapshot: the page draws the screens
+  for (let i = 0; i < 100 && got.length < 2; i++) await wait(10);
+  assert.deepEqual(got, ["drawn", { type: "output", id: "s1", data: "after" }]);
+});
+
+test("a host that greets back in another protocol is refused too", async () => {
+  const state = tmp();
+  await standIn(state, { answers: PROTOCOL + 1 });
+  const { client } = make(state);
+  await assert.rejects(client.connect(), /dotagents is newer than this extension/);
+});
+
+test("a host that closes the connection while greeting is given up at once, not after the greeting's wait", async () => {
+  const state = tmp();
+  await standIn(state, { hangUp: true });
+  const { client } = make(state);
+  const t0 = Date.now();
+  await assert.rejects(client.connect(), /did not start/);
+  assert.ok(Date.now() - t0 < 2500, `took ${Date.now() - t0} ms`);
 });
 
 test("kill acknowledges the stop the host reports", async () => {

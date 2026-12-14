@@ -101,6 +101,7 @@ class HostClient {
     this.start = start;
     this.stops = new Map();
     this.snapshots = []; // the replies the host still owes, in order
+    this.held = undefined; // messages that came right after a snapshot, until whoever asked for it has drawn it
     this.greeting = undefined; // the greeting being answered: { resolve, reject }
     this.link = undefined; // the greeted connection
     this.ready = undefined;
@@ -134,6 +135,7 @@ class HostClient {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("the host did not answer")), GREET_MS);
         this.greeting = {
+          link,
           resolve: (msg) => (clearTimeout(timer), resolve(msg)),
           reject: (err) => (clearTimeout(timer), reject(err)),
         };
@@ -161,6 +163,7 @@ class HostClient {
     let ended = false;
     let missing = false;
     const child = spawn(file, args, options);
+    const deadline = Date.now() + START_MS; // greetings that wait count too
     child.on("error", (err) => {
       ended = true;
       missing = /** @type {NodeJS.ErrnoException} */ (err).code === "ENOENT";
@@ -168,7 +171,7 @@ class HostClient {
     if (file !== "powershell.exe") child.on("exit", () => (ended = true));
     child.unref();
     // One more try after it ends: a host that found another one running ends at once, and that one answers
-    for (let waited = 0, last = false; waited < START_MS && !last; waited += 100) {
+    for (let last = false; Date.now() < deadline && !last; ) {
       await new Promise((resolve) => setTimeout(resolve, 100));
       last = ended;
       try {
@@ -217,16 +220,32 @@ class HostClient {
   }
 
   receive(msg) {
-    if (msg.type === "hello") this.greeting?.resolve(msg);
-    else if (msg.type === "refused") this.greeting?.reject(new Refused(refusal(msg.protocol)));
-    else if (msg.type === "snapshot") this.snapshots.shift()?.(msg.sessions);
-    else if (msg.type === "stopped") this.stops.get(msg.id)?.();
+    if (msg.type === "hello") {
+      if (msg.protocol === PROTOCOL) this.greeting?.resolve(msg);
+      else this.greeting?.reject(new Refused(refusal(msg.protocol)));
+    } else if (msg.type === "refused") this.greeting?.reject(new Refused(refusal(msg.protocol)));
+    else if (msg.type === "snapshot") {
+      // The host sends what came after a snapshot right behind it, often in the same read. Whoever asked
+      // draws the snapshot in the microtasks after this; the messages behind it wait until then, in order,
+      // so a page never gets output for a screen it hasn't drawn yet.
+      if (!this.held) {
+        this.held = [];
+        setImmediate(() => {
+          const held = this.held || [];
+          this.held = undefined;
+          for (const m of held) this.onMessage(m);
+        });
+      }
+      this.snapshots.shift()?.(msg.sessions);
+    } else if (msg.type === "stopped") this.stops.get(msg.id)?.();
+    else if (this.held) this.held.push(msg);
     else this.onMessage(msg);
   }
 
   // The host stopped (killed, or the machine is low on memory): the agents stopped with it. A
   // connection that never got past the greeting was never the window's, so its end means nothing.
   lost(link) {
+    if (link && this.greeting?.link === link) this.greeting.reject(new Error("the host closed the connection"));
     if (this.closed || !link || link !== this.link) return;
     this.link = undefined;
     this.ready = undefined;
