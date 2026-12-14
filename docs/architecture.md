@@ -31,7 +31,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |
 | `src/log.js` | The sidebar's logs, `sidebar.log` and `host.log`, in the format of the core's `docs/logs.md` (a copy of its writer) |
 | `src/accounts/providers.js` | The one table of the account providers (Claude, ChatGPT): name, tool, mark and status bar icon. `src/accounts/accounts.js` reads it and posts it to the panel with the usage; a provider the table lacks is skipped |
-| `webview/terminals/view.js`, `webview/terminals/view.css` | The webview: a terminal per session, the list, the title strip |
+| `webview/terminals/view.js`, `webview/terminals/view.css` | The webview: a terminal per session, the splits, the title strip |
 | `src/shared/drag.js` | What dragging a session in the list does, worked out as the terminal panel's tabs do it |
 | `src/shared/layout.js` | How a split's panes share the view: a tree of halves side by side or one over the other, with their ratios, as herdr lays out its panes |
 | `src/shared/keys.js` | Which keys go to VS Code, worked out from the keybindings |
@@ -39,6 +39,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/cwd.js` | The folder a terminal reports (OSC 7, OSC 9;9) and the path its title shows |
 | `webview/terminals/links.js` | The file paths in a terminal line, as candidates for links; the extension says which exist and opens them |
 | `webview/terminals/title.js` | What an agent's window title says about its conversation: the status mark dropped, and for Codex the project part, the last one when it is the session's folder's name |
+| `webview/terminals/list.js` | The session list: the rows, the accounts row and dragging rows; the view hands in the state and what a click does |
 | `webview/accounts/` | The accounts tab: the panel (`panel.js`, `panel.css`) and the avatars, drawn live (`avatar.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |
 | `scripts/avatars/generate.mjs` | The avatars as still pictures and strips, for documents (`assets/avatars/`); the same rules as `avatar.js` |

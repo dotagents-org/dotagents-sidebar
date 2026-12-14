@@ -363,160 +363,6 @@
     settle = setTimeout(layoutAll, 100);
   }
 
-  // Dragging in the list. Pointer events rather than the browser's drag and drop, so it works the
-  // same in every webview, scrolls the list near its edges and is cancelled by Escape. What a drop
-  // does is src/shared/drag.js, as the terminal panel's tabs do it: a session's whole group goes next
-  // to the group of the row under the pointer (inside its own group, the session is reordered),
-  // and below the last row it goes to the end. With Shift the session joins the group of the row
-  // instead, or, below the last row, leaves its group. A line (or a box, for joining) shows where it
-  // would land
-  const DRAG_FROM = 5; // px the pointer travels before a press is a drag, not a click
-  let drag = null; // { id, x, y, last, active, shift, ghost, message, timer }
-  const unmark = () => {
-    for (const el of list.querySelectorAll(".drop-before, .drop-after, .drop-into, .dragging")) {
-      el.classList.remove("drop-before", "drop-after", "drop-into", "dragging");
-    }
-  };
-  function track(event, shift) {
-    drag.shift = shift;
-    drag.last = event;
-    drag.ghost.style.transform = `translate(${event.clientX - 22}px, ${event.clientY - 14}px)`;
-    unmark();
-    let found = null; // what a drop here does
-    let target = null;
-    const box = list.getBoundingClientRect();
-    if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) {
-      const row = /** @type {HTMLElement | null} */ (document.elementFromPoint(event.clientX, event.clientY)?.closest(".item"));
-      if (!row) found = agentDrag.planEnd(state.sessions, drag.id, shift); // below the last session: the end
-      else if (row.dataset.session) {
-        target = row.dataset.session; // (the accounts tab takes nothing)
-        found = agentDrag.plan(state.sessions, drag.id, target, shift);
-      }
-    }
-    // Joining and leaving a split take the session alone; a drop moves its group, or just it inside its own group
-    const moving = shift ? [drag.id] : agentDrag.moving(state.sessions, drag.id, target);
-    for (const id of moving) list.querySelector(`.item[data-session="${id}"]`)?.classList.add("dragging");
-    drag.message = found ? found.message : null;
-    if (found) list.querySelector(`.item[data-session="${found.mark.id}"]`)?.classList.add(`drop-${found.mark.where}`);
-  }
-  function finish() {
-    window.removeEventListener("pointermove", onDragMove);
-    window.removeEventListener("pointerup", onDragEnd);
-    window.removeEventListener("pointercancel", onDragCancel);
-    window.removeEventListener("keydown", onDragKey, true);
-    window.removeEventListener("keyup", onDragKey, true);
-    clearInterval(drag.timer);
-    drag.ghost?.remove();
-    document.body.classList.remove("moving");
-    unmark();
-    drag = null;
-  }
-  // The click that ends a drag is not a click on a session
-  function swallowClick() {
-    const stop = (event) => {
-      event.stopPropagation();
-      event.preventDefault();
-    };
-    window.addEventListener("click", stop, { capture: true, once: true });
-    setTimeout(() => window.removeEventListener("click", stop, true), 0);
-  }
-  function onDragMove(event) {
-    if (!drag || event.pointerId !== drag.pointer) return;
-    if (!drag.active) {
-      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_FROM) return;
-      drag.active = true;
-      // The pointer keeps reporting when it leaves the view, so the release is never missed
-      try {
-        list.setPointerCapture(event.pointerId);
-      } catch {}
-      drag.ghost = list.querySelector(`.item[data-session="${drag.id}"]`).cloneNode(true);
-      drag.ghost.classList.add("ghost");
-      document.body.append(drag.ghost);
-      document.body.classList.add("moving");
-      // The list scrolls while the pointer is near its top or bottom edge
-      drag.timer = setInterval(() => {
-        const box = list.getBoundingClientRect();
-        const y = drag.last.clientY;
-        if (y < box.top + 24) list.scrollTop -= 10;
-        else if (y > box.bottom - 24) list.scrollTop += 10;
-        else return;
-        track(drag.last, drag.shift);
-      }, 30);
-    }
-    track(event, event.shiftKey);
-  }
-  function onDragEnd(event) {
-    if (!drag || event.pointerId !== drag.pointer) return;
-    const { active, message } = drag;
-    finish();
-    if (!active) return;
-    swallowClick();
-    if (message) vscode.postMessage(message);
-  }
-  function onDragCancel() {
-    if (!drag) return;
-    const { active } = drag;
-    finish();
-    if (active) swallowClick();
-  }
-  // Escape gives the drag up (the terminal doesn't get it); Shift going down or up switches between
-  // moving and joining
-  function onDragKey(event) {
-    if (!drag?.active) return;
-    if (event.key === "Escape" && event.type === "keydown") {
-      event.preventDefault();
-      event.stopPropagation();
-      onDragCancel();
-    } else if (event.key === "Shift") track(drag.last, event.type === "keydown");
-  }
-  list.addEventListener("pointerdown", (event) => {
-    const row = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest(".item[data-session]"));
-    if (event.button !== 0 || !row || drag) return;
-    drag = { id: row.dataset.session, pointer: event.pointerId, x: event.clientX, y: event.clientY, last: event, active: false, shift: false };
-    window.addEventListener("pointermove", onDragMove);
-    window.addEventListener("pointerup", onDragEnd);
-    window.addEventListener("pointercancel", onDragCancel);
-    window.addEventListener("keydown", onDragKey, true);
-    window.addEventListener("keyup", onDragKey, true);
-  });
-
-  function item(session) {
-    const el = document.createElement("div");
-    el.className = "item";
-    el.dataset.session = session.id;
-    el.classList.toggle("active", !showAccounts && session.id === state.active);
-    // Sessions that show together are joined by a line, as the terminal panel's tabs join a split:
-    // a corner on the first, a branch on those between, a corner on the last. It follows the run of
-    // neighbors in the list, so a session moved away from its group stands alone
-    const at = state.sessions.findIndex((s) => s.id === session.id);
-    const joinedBefore = state.sessions[at - 1]?.group === session.group;
-    const joinedAfter = state.sessions[at + 1]?.group === session.group;
-    if (joinedBefore || joinedAfter) el.classList.add("grouped", !joinedBefore ? "group-first" : !joinedAfter ? "group-last" : "group-middle");
-    const name = label(session);
-    el.title = name ? `${name} (${kind(session).name})` : kind(session).name;
-    // The session's commands, in VS Code's own context menu
-    el.dataset.vscodeContext = JSON.stringify({
-      webviewSection: "session",
-      sessionId: session.id,
-      preventDefaultContextMenuItems: true,
-    });
-    el.addEventListener("click", () => {
-      if (showAccounts) {
-        showAccounts = false;
-        render();
-      }
-      vscode.postMessage({ type: "activate", id: session.id });
-      if (session.id === state.active) focus(); // another one takes it when the new state comes in
-    });
-
-    const icon = document.createElement("span");
-    icon.className = "icon";
-    icon.style.maskImage = `url("${kind(session).icon}")`;
-    icon.style.backgroundColor = theme[session.color] || theme.foreground;
-    el.append(icon);
-    return el;
-  }
-
   // What a session runs: the agent, or a terminal
   function kind(session) {
     return session.kind === "terminal" ? settings.terminal : agents[session.provider === "codex" ? "codex" : "claude"];
@@ -526,6 +372,30 @@
   function label(session) {
     return session.name !== kind(session).name ? session.name : session.title || "";
   }
+
+  // The session list. The view keeps what it shows (state, the accounts tab) and what a click does
+  const sessionList = agentList.create({
+    element: list,
+    state: () => state,
+    accountsShown: () => showAccounts,
+    accounts,
+    theme,
+    kind,
+    label,
+    activate(session) {
+      if (showAccounts) {
+        showAccounts = false;
+        render();
+      }
+      vscode.postMessage({ type: "activate", id: session.id });
+      if (session.id === state.active) focus(); // another one takes it when the new state comes in
+    },
+    openAccounts() {
+      showAccounts = true;
+      render();
+    },
+    post: (message) => vscode.postMessage(message),
+  });
 
   // The active session, like a terminal tab: the agent's mark in the session's color, the workspace
   // (dimmer) and the session's own name, when it has one other than the agent's. The agent's name is
@@ -641,7 +511,7 @@
     accountsPane?.classList.toggle("hidden", !showAccounts);
     if (showAccounts) loadAccounts();
     panes.classList.toggle("empty", !showAccounts && !state.sessions.length);
-    list.replaceChildren(...(accounts ? [accountsItem()] : []), ...state.sessions.map(item));
+    sessionList.render();
     title(active);
     viewTitle(active);
     // While a border is dragged, a state that comes in (a title, a folder) waits for the drag to
@@ -785,24 +655,6 @@
     if (text === shownTitle) return;
     shownTitle = text;
     vscode.postMessage({ type: "view", title: text });
-  }
-
-  // The accounts tab: the mark, always first, never closed or split
-  function accountsItem() {
-    const el = document.createElement("div");
-    el.className = "item fixed";
-    el.classList.toggle("active", showAccounts);
-    el.title = "Accounts";
-    el.addEventListener("click", () => {
-      showAccounts = true;
-      render();
-    });
-    const icon = document.createElement("span");
-    icon.className = "icon";
-    icon.style.maskImage = `url("${accounts.icon}")`;
-    icon.style.backgroundColor = theme.foreground;
-    el.append(icon);
-    return el;
   }
 
   function focus() {
