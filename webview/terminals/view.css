@@ -32,6 +32,12 @@ body {
   --account-mix: white;
 }
 
+/* The terminal sets its own spacing from terminal.integrated.letterSpacing; the list's tighter
+   Geist Mono spacing stays out of it. */
+.xterm {
+  letter-spacing: normal;
+}
+
 body:is(.vscode-light, .vscode-high-contrast-light) {
   --account-weight: 75%;
   --account-mix: black;
