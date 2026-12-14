@@ -6,7 +6,8 @@ import agentRecent from "../../src/shared/recent.js";
 
 function element() {
   return {
-    children: [], style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} },
+    children: [], style: { setProperty() {} }, dataset: {}, classList: { toggle() {}, add() {}, remove() {} },
+    get lastElementChild() { return this.children.at(-1); },
     get childElementCount() { return this.children.length; },
     prepend(...nodes) { this.children.unshift(...nodes); },
     append(...nodes) { this.children.push(...nodes); },
@@ -120,4 +121,37 @@ test("Accounts paints running rows immediately and remembers each folder's Recen
   assert.deepEqual(messages, [{ type: "openWorkspaceSession", folder: "/one", conversation: "b", provider: "codex", side: "WSL" }]);
   draw([]);
   assert.equal(root.children.length, 0);
+});
+
+test("the account summary updates live usage without changing the session profile or opening the panel", () => {
+  const list = element();
+  const faces = [];
+  let opened = 0;
+  const context = vm.createContext({
+    document: { createElement: element }, agentRecent, setInterval() {},
+    ResizeObserver: class { observe() {} },
+    window: { dotagentsAvatar: { mount: (_, options) => faces.push(options) } },
+  });
+  for (const file of ["accounts/usage", "terminals/list"]) {
+    vm.runInContext(fs.readFileSync(new URL(`../../webview/${file}.js`, import.meta.url), "utf8"), context);
+  }
+  const view = vm.runInContext("agentList", context).create({
+    element: list, state: () => ({ sessions: [] }), accounts: { icon: "accounts.svg" },
+    accountsShown: () => false, openAccounts: () => opened++,
+  });
+  const profile = { name: "work", color: "#123456", avatar: "ok", windows: [{ kind: "session", pct: 12 }] };
+  view.usage({ profiles: [profile] });
+  const footer = list.children.at(-1);
+  assert.match(footer.children[1].title, /5h 12%/);
+  profile.avatar = "warn";
+  profile.working = true;
+  profile.windows[0].pct = 80;
+  view.usage({ profiles: [profile] });
+  assert.match(footer.children[1].title, /5h 80%/);
+  assert.equal(faces.at(-1).state, "warn");
+  assert.equal(faces.at(-1).working, true);
+  assert.equal(opened, 0);
+  footer.children[0].click();
+  footer.children[1].click();
+  assert.equal(opened, 2);
 });

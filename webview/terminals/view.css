@@ -374,6 +374,8 @@ body > .sash:is(:hover, .active)::after {
 /* The narrow list keeps the agent marks and the split connectors. */
 #list {
   flex: none;
+  display: flex;
+  flex-direction: column;
   width: var(--list-width);
   background: var(--vscode-editor-background, color-mix(in srgb, var(--vscode-sideBar-background) 97%, var(--vscode-foreground)));
   overflow-y: auto;
@@ -466,11 +468,15 @@ body > .sash:is(:hover, .active)::after {
   }
 }
 
+#list > * {
+  flex: none;
+}
+
 /* Room below the last session to drop on, even when the list is full and scrolls */
 #list::after {
   content: "";
-  display: block;
-  height: 28px;
+  flex: 1 0 28px;
+  order: 1;
 }
 
 .item {
@@ -513,13 +519,6 @@ body > .sash:is(:hover, .active)::after {
 
 .item.active .session-name {
   font-weight: 600;
-}
-
-/* The accounts tab, fixed above the sessions */
-.item.fixed {
-  box-sizing: border-box;
-  height: var(--strip);
-  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
 }
 
 /* The accounts panel, scrolling in its pane */
@@ -637,13 +636,13 @@ body.moving .item {
 }
 
 @container (min-width: 180px) {
-  .item:not(.fixed) {
+  .item {
     height: 42px;
     justify-content: flex-start;
     gap: 9px;
   }
 
-  :is(#list, #workspaces, .ghost) .item:not(.fixed) {
+  :is(#list, #workspaces, .ghost) .item {
     padding: 0 9px;
     box-sizing: border-box;
   }

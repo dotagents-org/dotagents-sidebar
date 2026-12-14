@@ -325,7 +325,7 @@ class SidebarView {
     this.accounts = undefined; // the accounts (src/accounts/accounts.js), when dotagents is set up here
   }
 
-  // With dotagents set up on this side, the accounts are a fixed tab, the first in the list:
+  // With dotagents set up on this side, the account summary opens the panel.
   // src/accounts/accounts.js talks to the server, this view draws the panel and passes the messages both ways.
   connectAccounts() {
     const api = startAccounts(vscode, this.context);
@@ -923,7 +923,7 @@ class SidebarView {
       return { command: name, title, light: String(uri(icon.light)), dark: String(uri(icon.dark)) };
     });
     const panel = (name) => String(webview.asWebviewUri(vscode.Uri.joinPath(this.accounts.api.panelRoot, name)));
-    // The list shares the avatar script. The panel itself waits until its tab opens.
+    // The list shares the usage and avatar scripts. The panel itself waits until its tab opens.
     const accounts = this.accounts ? { icon: String(uri("media", "accounts.svg")), scripts: [panel("panel.js")], nonce } : null;
     const settings = JSON.stringify({ ...terminalSettings(), agents, terminal, buttons, workspace: workspaceName(), home: os.homedir(), keys: this.keys, accounts }).replace(/</g, "\\u003c");
     return `<!doctype html>

@@ -82,7 +82,7 @@
     a.ink = inkFor(who, a.color);
     canvas.width = canvas.height = Math.round(size * (devicePixelRatio || 1));
     canvas.style.width = canvas.style.height = `${size}px`;
-    avatars.add(a);
+    if (!reduced.matches) avatars.add(a);
     paint(a, now);
     if (!running && !reduced.matches) {
       running = true;

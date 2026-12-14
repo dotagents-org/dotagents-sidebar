@@ -2,7 +2,7 @@
 
 ## The webview
 
-VS Code's API only lets extensions put terminals in the terminal panel or the editor, not in a sidebar, so the view is a webview that draws its own terminals with [xterm.js](https://xtermjs.org), the library the integrated terminal uses. The accounts tab is part of the same page: its panel loads the first time the tab opens, its avatar script also draws still faces for the session list, and its styles stay inside its `.panel`.
+VS Code's API only lets extensions put terminals in the terminal panel or the editor, not in a sidebar, so the view is a webview that draws its own terminals with [xterm.js](https://xtermjs.org), the library the integrated terminal uses. The accounts panel loads on the same page the first time it opens. Its avatar script draws still faces for sessions and live ones for the sticky summary. The summary uses the existing usage message even before the panel opens.
 
 ## The host
 
@@ -44,8 +44,8 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/cwd.js` | The folder a terminal reports (OSC 7, OSC 9;9) and the path its title shows |
 | `webview/terminals/links.js` | The file paths in a terminal line, as candidates for links; the extension says which exist and opens them |
 | `webview/terminals/title.js` | What an agent's window title says about its conversation: the status mark dropped, and for Codex the project part, the last one when it is the session's folder's name |
-| `webview/terminals/list.js` | The session list: counted sections for open and recent rows, process dots from the host snapshot and lifecycle messages, the accounts row and dragging rows; the view hands in the state and what a click does |
-| `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time for the webview |
+| `webview/terminals/list.js` | The session list: counted sections for open and recent rows, process dots from the host snapshot and lifecycle messages, the sticky account summary and dragging rows; the view hands in the state and what a click does |
+| `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time and selects the summary windows and active slots |
 | `webview/accounts/workspaces.js` | Draws running and recent conversations below the cards with the list's conversation button. Only expanded folders paint recent avatars. The view requests a snapshot on opening Accounts and on session changes, independently of usage updates |
 | `webview/accounts/` | The accounts tab: the panel (`panel.js`, `panel.css`) and the avatars, drawn live (`avatar.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |

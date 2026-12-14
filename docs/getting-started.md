@@ -18,7 +18,7 @@ In a remote window (WSL, SSH, dev containers), install it while connected, so it
 
 ## The first session
 
-Open the secondary sidebar (**View: Toggle Secondary Side Bar Visibility**) and pick the **dotagents: Sidebar** view. The title strip has buttons for Claude Code, Codex and your shell. New sessions start in the first workspace folder, or your home folder when no folder is open. The view opens a Claude Code session when there are no saved sessions. With dotagents set up, **Accounts** is the first tab in the list.
+Open the secondary sidebar (**View: Toggle Secondary Side Bar Visibility**) and pick the **dotagents: Sidebar** view. The title strip has buttons for Claude Code, Codex and your shell. New sessions start in the first workspace folder, or your home folder when no folder is open. The view opens a Claude Code session when there are no saved sessions. With dotagents set up, choose **Accounts** at the foot of the list to open the panel.
 
 ## Updates
 

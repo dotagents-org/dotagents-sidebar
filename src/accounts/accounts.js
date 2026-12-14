@@ -1,6 +1,5 @@
 // The accounts of dotagents (Claude and ChatGPT), when it is installed: the current account of each
-// provider and its usage in the status bar, a click to switch, and the panel (every account) as
-// the view's first tab. Everything
+// provider and its usage in the status bar, a click to switch, and a summary and panel in the view. Everything
 // comes from `dotagents start` on the side the window runs on (in WSL for a WSL window), found
 // through <state>/start.json; with none answering, one is started in the background. The rules
 // (states, projections, the switch) live in dotagents; this file only shows them.

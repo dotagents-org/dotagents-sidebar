@@ -1,4 +1,4 @@
-// The session list: a row per session (and the accounts tab, first, when that extension is there), and
+// The session list: open sessions, recent conversations, an optional account summary and
 // dragging the rows. The view owns what the rows show (the sessions, the active one, the accounts
 // tab) and what a click does, and hands them in; the list owns the rows and the drag in progress.
 //
@@ -41,10 +41,11 @@ const agentList = (() => {
       let target = null;
       const box = list.getBoundingClientRect();
       if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) {
-        const row = /** @type {HTMLElement | null} */ (document.elementFromPoint(event.clientX, event.clientY)?.closest(".item"));
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const row = /** @type {HTMLElement | null} */ (hit?.closest(".item, .sessions-head, .account-summary"));
         if (!row || row.closest(".history")) found = agentDrag.planEnd(sessions, drag.id, shift); // below the last session: the end
         else if (row.dataset.session) {
-          target = row.dataset.session; // (the accounts tab takes nothing)
+          target = row.dataset.session;
           found = agentDrag.plan(sessions, drag.id, target, shift);
         }
       }
@@ -101,7 +102,7 @@ const agentList = (() => {
           const box = list.getBoundingClientRect();
           const y = drag.last.clientY;
           if (y < box.top + 24) list.scrollTop -= 10;
-          else if (y > box.bottom - 24) list.scrollTop += 10;
+          else if (y > box.bottom - (footer?.offsetHeight || 0) - 24) list.scrollTop += 10;
           else return;
           track(drag.last, drag.shift);
         }, 30);
@@ -161,6 +162,7 @@ const agentList = (() => {
     // Update the labels in place so time passing never interrupts a click or a drag.
     setInterval(() => {
       const now = Date.now();
+      if (footer) updateAge(now);
       for (const age of document.querySelectorAll(".age")) age.textContent = agentRecent.age(Number(age.getAttribute("data-time")), now);
     }, 60000);
 
@@ -229,19 +231,50 @@ const agentList = (() => {
       return el;
     }
 
-    // The accounts tab: the mark, always first, never closed or split
-    function accountsItem() {
-      const el = document.createElement("div");
-      el.className = "item fixed";
-      el.classList.toggle("active", accountsShown());
-      el.title = "Accounts";
-      el.addEventListener("click", openAccounts);
-      const icon = document.createElement("span");
-      icon.className = "icon";
-      icon.style.maskImage = `url("${accounts.icon}")`;
-      icon.style.backgroundColor = theme.foreground;
-      el.append(icon);
-      return el;
+    const footer = accounts && document.createElement("section");
+    const accountHead = accounts && heading("Accounts", "", true);
+    let generatedAt;
+    if (footer) {
+      footer.className = "account-summary";
+      footer.setAttribute("aria-label", "Accounts");
+      accountHead.style.setProperty("--mark", `url("${accounts.icon}")`);
+      accountHead.addEventListener("click", openAccounts);
+      footer.append(accountHead);
+      // Keep scrollIntoView and keyboard navigation above the sticky rows.
+      new ResizeObserver(() => {
+        list.style.scrollPaddingBottom = `${footer.offsetHeight}px`;
+      }).observe(footer);
+    }
+
+    function updateAge(now) {
+      const age = generatedAt ? agentUsage.span(now - generatedAt) : "";
+      accountHead.lastElementChild.textContent = age;
+      accountHead.setAttribute("aria-label", age ? `Accounts, updated ${age} ago` : "Accounts");
+    }
+
+    function accountRow(profile, slots) {
+      const { name, color, avatar, working } = profile;
+      const { windows, worst, inUse } = agentUsage.summary(profile, slots);
+      const row = document.createElement("button");
+      row.className = "account-row";
+      row.title = [name, ...windows.map((w) => `${agentUsage.label(w)} ${w.pct}%`), inUse && "In use"].filter(Boolean).join(" · ");
+      row.setAttribute("aria-label", `Open Accounts, ${row.title}`);
+      row.addEventListener("click", openAccounts);
+      const face = document.createElement("canvas");
+      window.dotagentsAvatar.mount(face, { who: name, color, state: avatar || "asleep", working: !!working, size: 20 });
+      const who = span("profile-name", name);
+      who.style.setProperty("--profile-color", color?.toLowerCase() === "#376b80" ? "#497d92" : color);
+      const meters = span("windows");
+      for (const w of windows) {
+        const tone = agentUsage.level(w.pct);
+        const bar = span(`bar ${tone}`);
+        const fill = span("fill");
+        fill.style.width = `${w.pct}%`;
+        bar.append(fill);
+        meters.append(span("period", agentUsage.label(w)), bar, span(`pct ${tone}${w === worst ? " worst" : ""}`, `${w.pct}%`));
+      }
+      row.append(face, who, meters, span(inUse ? "slot in-use" : "slot"));
+      return row;
     }
 
     // A title change in an open session should not repaint every transcript's canvas.
@@ -314,7 +347,10 @@ const agentList = (() => {
     function render() {
       const toggleFocused = list.querySelector(".recent-toggle") === document.activeElement;
       const { sessions } = state();
-      list.replaceChildren(...(accounts ? [accountsItem()] : []), heading("Sessions", sessions.length), ...sessions.map(item), ...(history ? [recent()] : []));
+      const focused = /** @type {HTMLButtonElement | null} */ (footer?.querySelector("button:focus"));
+      if (footer) accountHead.setAttribute("aria-pressed", String(accountsShown()));
+      list.replaceChildren(heading("Sessions", sessions.length), ...sessions.map(item), ...(history ? [recent()] : []), ...(footer ? [footer] : []));
+      focused?.focus({ preventScroll: true });
       if (toggleFocused) list.querySelector(".recent-toggle")?.focus({ preventScroll: true });
     }
 
@@ -331,6 +367,14 @@ const agentList = (() => {
       },
       usage(data, onChange) {
         const { sides, slots } = data;
+        if (footer) {
+          const focus = Array.from(footer.children).indexOf(document.activeElement);
+          generatedAt = Date.parse(data.generatedAt);
+          updateAge(Date.now());
+          const buttons = [accountHead, ...data.profiles.map((profile) => accountRow(profile, slots))];
+          footer.replaceChildren(...buttons);
+          if (focus >= 0) (buttons[focus] || accountHead).focus({ preventScroll: true });
+        }
         const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
         const next = { sides, slots, profiles };
         if (JSON.stringify(next) === JSON.stringify(usage)) return;

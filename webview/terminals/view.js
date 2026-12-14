@@ -108,7 +108,7 @@
     };
   }
 
-  // The dotagents accounts panel, a fixed tab first in the list, when that extension is installed:
+  // The dotagents accounts panel, opened from the foot of the list when configured:
   // its scripts load the first time the tab opens, into #accounts. A webview gets one acquireVsCodeApi, so the
   // panel gets this page's, its messages marked as the accounts'; the answers come back as they are
   // (usage, result, down). The list also reads the profiles in usage.

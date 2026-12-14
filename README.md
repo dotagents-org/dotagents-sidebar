@@ -28,7 +28,7 @@
 
 The official Claude Code and Codex extensions put the agent in a chat panel or a terminal tab. This extension gives each one a view of its own in the secondary sidebar, laid out like VS Code's terminal panel: the agent's terminal on the left, the session list on the right. The agents keep working while the window reloads.
 
-With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the view also shows your Claude and ChatGPT accounts: their usage and state in the first tab, the current one in the status bar, and the switch. Without dotagents you get the sessions only.
+With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the view also shows your Claude and ChatGPT accounts: their usage at the foot of the session list, the current one in the status bar, and the switch. Without dotagents you get the sessions only.
 
 ## Features
 
@@ -46,7 +46,8 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the vi
 
 **Your Claude and ChatGPT accounts, with dotagents**
 
-- **The accounts tab.** Every account with its plan, its 5-hour, weekly and per-model windows, the projection to the reset, and a switch that applies to both sides of the machine and then says what to do with the sessions already open.
+- **Accounts.** Select the heading or any account at the foot of the list to open the panel. The summary shows 5h and 7d usage and a dot for accounts in use. Below 180px it shows the higher percentage under each avatar.
+- **The accounts panel.** Every account with its plan, its 5-hour, weekly and per-model windows, the projection to the reset, and a switch that applies to both sides of the machine and then says what to do with the sessions already open.
 - **Sessions by workspace.** Below the accounts, each folder shows its running sessions and a collapsed Recent list. Hover over the folder name for the full path. The current workspace comes first, then other folders by latest activity. A click here selects an open conversation or resumes it as in Recent. A click in another folder opens or focuses its window and leaves this one open. Select the session there yourself. The list refreshes when you open Accounts and when sessions change while it is visible. An older core leaves it out.
 - **Avatars that show the state.** Each account has its own color and shape. The eyes and the corner dot give its state, and it hops while a session works.
 - **The status bar.** One group per provider, with its current account and usage; a click opens the switch.
