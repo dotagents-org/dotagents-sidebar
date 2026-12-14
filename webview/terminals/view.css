@@ -408,62 +408,99 @@ body > .sash:is(:hover, .active)::after {
   border-left-color: var(--vscode-progressBar-background);
 }
 
-#list .section-head {
+.section-head {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   box-sizing: border-box;
-  height: 26px;
-  margin: 0;
-  padding: 0 10px 0 14px;
-  border: 0;
-  font-size: 12px;
+  height: 30px;
+  padding: 0 6px;
+  border-block: 1px solid var(--vscode-panel-border);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  background: var(--vscode-sideBarSectionHeader-background, color-mix(in srgb, var(--vscode-sideBar-background) 93%, var(--vscode-foreground)));
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
 }
 
-#list button.section-head {
+.section-head:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.sessions-head {
+  --mark: url("../../media/dotagents-sidebar-line.svg");
+  border-top: 0;
+}
+
+.recent-head { --mark: url("../../media/recent.svg"); }
+
+#list .section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
   cursor: pointer;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-#list button.section-head:hover {
-  background: var(--vscode-list-hoverBackground);
+/* Extend the toggle across the age and arrow. The action sits above it. */
+.section-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .section-icon {
-  width: 14px;
-  height: 14px;
-  background: currentColor;
-  mask: var(--mark) center / contain no-repeat;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--vscode-foreground);
+  mask: var(--mark) center / 13px no-repeat;
+  opacity: 0.9;
 }
 
-.sessions-head { --mark: url("../../media/dotagents-sidebar-line.svg"); }
-.recent-head { --mark: url("../../media/recent.svg"); }
-
-.section-head .chevron {
-  width: 10px;
-  margin-left: -12px;
-  font-size: 10px;
-  color: var(--vscode-descriptionForeground);
+#list .section-action {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
 }
 
-.section-head .count {
-  margin-left: auto;
+#list .section-head:is(:hover, :focus-within) .section-action { opacity: 1; }
+#list .section-action:hover { background: var(--vscode-toolbar-hoverBackground); }
+
+.account-age {
+  margin-left: 4px;
   font-weight: 400;
   letter-spacing: normal;
-  text-transform: none;
   color: var(--vscode-descriptionForeground);
 }
 
-@container (width < 180px) {
-  #list .section-head {
-    justify-content: center;
-    padding: 0;
-  }
+.section-head .chevron {
+  flex: none;
+  margin-left: 2px;
+  color: var(--vscode-descriptionForeground);
+  transition: transform 0.12s;
+}
 
-  .section-head :not(.section-icon) {
+.section-head svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.section-toggle[aria-expanded="true"] ~ .chevron { transform: rotate(90deg); }
+
+@container (width < 180px) {
+  #list .section-toggle { justify-content: center; }
+
+  #list .section-head :is(.section-name, .section-action, .account-age, .chevron) {
     display: none;
   }
 }

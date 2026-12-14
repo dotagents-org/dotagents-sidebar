@@ -155,6 +155,12 @@ const PAGE_MESSAGES = {
     if (msg.width !== null && !validListWidth(msg.width)) return;
     this.context.workspaceState.update("listWidth", msg.width ?? undefined);
   },
+  sessionsOpen(msg) {
+    if (typeof msg.open === "boolean") this.context.workspaceState.update("sessionsOpen", msg.open);
+  },
+  accountsOpen(msg) {
+    if (typeof msg.open === "boolean") this.context.workspaceState.update("accountsOpen", msg.open);
+  },
   recentOpen(msg) {
     if (typeof msg.open !== "boolean") return;
     this.context.workspaceState.update("recentOpen", msg.open);
@@ -529,7 +535,9 @@ class SidebarView {
     const live = Object.keys(running).filter((id) => running[id].running);
     const saved = this.context.workspaceState.get("listWidth");
     const listWidth = validListWidth(saved) ? saved : undefined;
-    this.post({ type: "init", listWidth, state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
+    const sessionsOpen = this.context.workspaceState.get("sessionsOpen") !== false;
+    const accountsOpen = this.context.workspaceState.get("accountsOpen") !== false;
+    this.post({ type: "init", listWidth, sessionsOpen, accountsOpen, state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
   }
 
   start(id, fresh = false) {

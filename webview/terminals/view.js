@@ -749,7 +749,7 @@
     init(msg) {
       preferredWidth = msg.listWidth;
       sizeList(preferredWidth);
-      sessionList.restore(msg.live);
+      sessionList.restore(msg.live, msg.sessionsOpen, msg.accountsOpen);
       initialized = true;
       state = msg.state;
       picking = !!msg.picking;

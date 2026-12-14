@@ -114,11 +114,9 @@ body:is(.vscode-dark, .vscode-high-contrast) :is(.panel, .account-summary) { --t
   max-height: 50%;
   overflow-y: auto;
   background: var(--vscode-sideBar-background);
-  border-top: 1px solid var(--vscode-panel-border);
-  padding-bottom: 6px;
 }
 
-#list .accounts-head[aria-pressed="true"] { border-left: 2px solid currentColor; }
+.account-rows { padding-bottom: 6px; }
 
 #list .account-row {
   display: flex;

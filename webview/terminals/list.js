@@ -10,7 +10,7 @@ const agentList = (() => {
   // accounts: { icon } when the tab exists, else falsy. theme: the colors by name, and foreground.
   // kind(session), label(session): what the session runs and its name.
   // activate(session): a row was clicked. openAccounts(): the accounts row was clicked.
-  // post(message): to the extension, for the drop of a drag.
+  // post(message): to the extension, for list actions.
   function create({ element: list, state, accountsShown, accounts, theme, kind, label, activate, openAccounts, post }) {
     // Dragging in the list. Pointer events rather than the browser's drag and drop, so it works the
     // same in every webview, scrolls the list near its edges and is cancelled by Escape. What a drop
@@ -231,15 +231,68 @@ const agentList = (() => {
       return el;
     }
 
+    const accountAge = span("account-age");
+    const open = { sessions: true, recent: false, accounts: true };
+
+    function heading(name, action = null) {
+      const key = name.toLowerCase();
+      const head = document.createElement("div");
+      head.className = `section-head ${key}-head`;
+      const toggle = document.createElement("button");
+      toggle.className = "section-toggle";
+      toggle.title = name;
+      toggle.setAttribute("aria-label", name);
+      toggle.addEventListener("click", () => {
+        open[key] = !open[key];
+        if (!open.recent) recentItems.clear();
+        post({ type: key + "Open", open: open[key] });
+        refresh();
+      });
+      toggle.append(span("section-icon"), span("section-name", name));
+      head.append(toggle);
+      if (action) {
+        const button = document.createElement("button");
+        button.className = "section-action";
+        button.title = action.label;
+        button.setAttribute("aria-label", action.label);
+        button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${action.path}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        button.addEventListener("click", () => post(action.message));
+        head.append(button);
+      }
+      if (key === "accounts") head.append(accountAge);
+      const arrow = span("chevron");
+      arrow.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      head.append(arrow);
+      return { head, toggle };
+    }
+
+    const sessionsHead = heading("Sessions", {
+      label: "New Claude Code Session", path: "M8 3.5v9M3.5 8h9",
+      message: { type: "command", command: "dotagentsSidebar.new" },
+    });
     const footer = accounts && document.createElement("section");
-    const accountHead = accounts && heading("Accounts", "", true);
+    const accountRows = accounts && document.createElement("div");
+    const accountHead = accounts && heading("Accounts", {
+      label: "Refresh", path: "M12.6 8A4.6 4.6 0 1 1 8 3.4c1.5 0 2.8.7 3.7 1.8M12 2.6v2.8H9.2",
+      message: { type: "accounts", message: { type: "action", action: "refresh", body: {} } },
+    });
+    // Keep the headings mounted so a redraw preserves keyboard focus and the arrow transition.
+    const sessionRows = document.createElement("div");
+    const recentHead = heading("Recent");
+    const section = document.createElement("div");
+    section.className = "history";
+    section.hidden = true;
+    const recentRows = document.createElement("div");
+    section.append(recentHead.head, recentRows);
+    list.append(sessionsHead.head, sessionRows, section);
     let generatedAt;
     if (footer) {
       footer.className = "account-summary";
       footer.setAttribute("aria-label", "Accounts");
-      accountHead.style.setProperty("--mark", `url("${accounts.icon}")`);
-      accountHead.addEventListener("click", openAccounts);
-      footer.append(accountHead);
+      accountHead.head.style.setProperty("--mark", `url("${accounts.icon}")`);
+      accountRows.className = "account-rows";
+      footer.append(accountHead.head, accountRows);
+      list.append(footer);
       // Keep scrollIntoView and keyboard navigation above the sticky rows.
       new ResizeObserver(() => {
         list.style.scrollPaddingBottom = `${footer.offsetHeight}px`;
@@ -248,8 +301,8 @@ const agentList = (() => {
 
     function updateAge(now) {
       const age = generatedAt ? agentUsage.span(now - generatedAt) : "";
-      accountHead.lastElementChild.textContent = age;
-      accountHead.setAttribute("aria-label", age ? `Accounts, updated ${age} ago` : "Accounts");
+      accountAge.textContent = age;
+      accountHead.toggle.setAttribute("aria-label", age ? `Accounts, updated ${age} ago` : "Accounts");
     }
 
     function accountRow(profile, slots) {
@@ -280,7 +333,6 @@ const agentList = (() => {
     // A title change in an open session should not repaint every transcript's canvas.
     const recentItems = new Map();
     let history = null;
-    let expanded = false;
     let failed = false;
 
     function conversationButton(row, click) {
@@ -293,38 +345,17 @@ const agentList = (() => {
       return el;
     }
 
-    function heading(name, value, interactive = false) {
-      const head = document.createElement(interactive ? "button" : "h2");
-      head.className = "section-head " + name.toLowerCase() + "-head";
-      head.title = name;
-      head.setAttribute("aria-label", `${name} ${value}`);
-      head.append(span("section-icon"), span("section-name", name), span("count", String(value)));
-      return head;
-    }
-
     function recent() {
-      const section = document.createElement("div");
-      const rows = agentRecent.available(history, state().sessions);
-      const toggle = heading("Recent", rows.length, true);
-      toggle.classList.add("recent-toggle");
-      if (working.size) toggle.setAttribute("aria-busy", "true");
-      if (failed) toggle.title = "Could not read recent sessions. Reopen to retry.";
-      else if (working.size) toggle.title = "Recent · Working…";
-      if (failed || working.size) toggle.setAttribute("aria-label", toggle.title);
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.prepend(span("chevron", failed ? "!" : expanded ? "▾" : "▸"));
-      toggle.addEventListener("click", () => {
-        expanded = !expanded;
-        if (!expanded) recentItems.clear();
-        post({ type: "recentOpen", open: expanded });
-        render();
-      });
-      section.className = "history";
-      section.append(toggle);
-      if (expanded) {
-        for (const row of rows) {
+      const { toggle } = recentHead;
+      toggle.setAttribute("aria-busy", String(working.size > 0));
+      toggle.title = failed ? "Could not read recent sessions. Reopen to retry." : working.size ? "Recent · Working…" : "Recent";
+      toggle.setAttribute("aria-label", toggle.title);
+      toggle.setAttribute("aria-expanded", String(open.recent));
+      recentRows.replaceChildren();
+      if (open.recent) {
+        for (const row of agentRecent.available(history, state().sessions)) {
           if (recentItems.has(row)) {
-            section.append(recentItems.get(row));
+            recentRows.append(recentItems.get(row));
             continue;
           }
           const el = conversationButton(row, () => post({ type: "resumeRecent", conversation: row.id }));
@@ -337,27 +368,29 @@ const agentList = (() => {
             preventDefaultContextMenuItems: true,
           });
           recentItems.set(row, el);
-          section.append(el);
+          recentRows.append(el);
         }
       }
-      return section;
     }
 
     // Draw the rows for the state as it is now
     function render() {
-      const toggleFocused = list.querySelector(".recent-toggle") === document.activeElement;
-      const { sessions } = state();
-      const focused = /** @type {HTMLButtonElement | null} */ (footer?.querySelector("button:focus"));
-      if (footer) accountHead.setAttribute("aria-pressed", String(accountsShown()));
-      list.replaceChildren(heading("Sessions", sessions.length), ...sessions.map(item), ...(history ? [recent()] : []), ...(footer ? [footer] : []));
-      focused?.focus({ preventScroll: true });
-      if (toggleFocused) list.querySelector(".recent-toggle")?.focus({ preventScroll: true });
+      sessionsHead.toggle.setAttribute("aria-expanded", String(open.sessions));
+      if (footer) {
+        accountHead.toggle.setAttribute("aria-expanded", String(open.accounts));
+        accountRows.hidden = !open.accounts;
+      }
+      sessionRows.replaceChildren(...(open.sessions ? state().sessions.map(item) : []));
+      section.hidden = !history;
+      if (history) recent();
     }
 
     return {
       render,
       conversationButton,
-      restore(ids) {
+      restore(ids, sessionsOpen = true, accountsOpen = true) {
+        open.sessions = sessionsOpen;
+        open.accounts = accountsOpen;
         live = new Set(ids);
       },
       running(id, running) {
@@ -368,12 +401,12 @@ const agentList = (() => {
       usage(data, onChange) {
         const { sides, slots } = data;
         if (footer) {
-          const focus = Array.from(footer.children).indexOf(document.activeElement);
+          const focus = Array.from(accountRows.children).indexOf(document.activeElement);
           generatedAt = Date.parse(data.generatedAt);
           updateAge(Date.now());
-          const buttons = [accountHead, ...data.profiles.map((profile) => accountRow(profile, slots))];
-          footer.replaceChildren(...buttons);
-          if (focus >= 0) (buttons[focus] || accountHead).focus({ preventScroll: true });
+          const buttons = data.profiles.map((profile) => accountRow(profile, slots));
+          accountRows.replaceChildren(...buttons);
+          if (focus >= 0) (buttons[focus] || accountHead.toggle).focus({ preventScroll: true });
         }
         const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
         const next = { sides, slots, profiles };
@@ -388,12 +421,12 @@ const agentList = (() => {
         recentItems.clear();
         refresh();
       },
-      history(rows, open, error) {
+      history(rows, recentOpen, error) {
         recentItems.clear();
         records = new Map(agentRecent.available(rows || [], []).map((row) => [row.id, row]));
         failed = error;
         history = rows;
-        expanded = open;
+        open.recent = recentOpen;
         refresh();
       },
     };

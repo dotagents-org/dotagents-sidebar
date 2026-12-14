@@ -6,7 +6,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
-- **Accounts at the foot of the session list.** Live avatars, 5h and 7d usage and a dot for accounts in use replace the first tab. Select the heading or any row to open the full panel.
+- **Accounts at the foot of the session list.** Live avatars, 5h and 7d usage and a dot for accounts in use replace the first tab. Select any row to open the full panel.
 - **Resizable session list.** Drag its left edge to set a width for this workspace. Double-click to restore automatic sizing.
 - **Sessions by workspace in Accounts.** See running sessions and expand Recent for each folder below the account cards. Select or resume a session here, or open another workspace in its own window.
 - **Archive Session and Delete Session.** Right-click an open or recent session to save a Markdown copy in the workspace or permanently delete the conversation after confirmation. Deletion waits for the agent to stop and suggests retrying from Recent if it is still running.
@@ -28,7 +28,8 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Changed
 
-- **Explorer layout.** Sessions and Recent show counts and give titles the full row. The list and account cards use compact spacing and Geist Mono.
+- **Collapsible headings.** Sessions, Recent and Accounts remember their state per workspace. The headings drop the counts and show an arrow on the right. Hover or focus Sessions to start Claude Code or Accounts to refresh usage.
+- **Explorer layout.** Sessions and Recent give titles the full row. The list and account cards use compact spacing and Geist Mono.
 - **Session rows.** Wide sidebars show two lines for each open or recent session, with its name, age, agent and account. Below 600px the list switches back to agent icons. A green dot means running and a gray one means ended. With the taller rows, switching sessions scrolls the active row into view.
 - **A missing Codex points to its install page,** as a missing Claude Code does, instead of `npm install -g @openai/codex`.
 - **The seat on each card.** An account card says its plan and seat (`Team Standard`, `Team Premium`, `Business`), also with one provider, where there is no group header, so two seats of one plan are told apart. Refusing a core older than API 3, the view says to end the `dotagents start` it left running too.

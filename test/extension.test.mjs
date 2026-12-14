@@ -577,6 +577,27 @@ test("a window with no folder keeps its agents' hook files apart from another su
     assert.notEqual(await fileOf(view(undefined, { storage, folder: false })), first, "another window");
   }));
 
+test("Sessions and Accounts start open and keep independent boolean choices per workspace", async () => {
+  const workspace = new Map();
+  async function reload() {
+    const next = view(undefined, { workspace });
+    await next.view.replay();
+    const init = next.messages.find((m) => m.type === "init");
+    return [init.sessionsOpen, init.accountsOpen];
+  }
+  assert.deepEqual(await reload(), [true, true]);
+  const first = view(undefined, { workspace });
+  for (const type of ["sessionsOpen", "accountsOpen"]) {
+    first.view.onMessage({ type, open: false });
+    for (const open of ["true", 1, {}, null, undefined]) first.view.onMessage({ type, open });
+  }
+  assert.deepEqual(await reload(), [false, false]);
+  first.view.onMessage({ type: "sessionsOpen", open: true });
+  assert.deepEqual(await reload(), [true, false]);
+  workspace.set("accountsOpen", "false");
+  assert.deepEqual(await reload(), [true, true]);
+});
+
 test("the list width survives a reload in its workspace until reset", async () => {
   const workspace = new Map();
   const first = view(undefined, { workspace });
