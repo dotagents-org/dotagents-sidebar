@@ -400,10 +400,10 @@ class SidebarView {
     this.view.webview.html = this.html(this.view.webview);
   }
 
-  update(state) {
+  update(state, showSession = false) {
     this.state = state;
     this.context.workspaceState.update("sessions", state);
-    this.post({ type: "state", state });
+    this.post({ type: "state", state, showSession });
   }
 
   session(id) {

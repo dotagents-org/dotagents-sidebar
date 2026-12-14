@@ -734,7 +734,7 @@
       // would start it again
       if (!initialized) return;
       // Another session made active (a click, a new one) leaves the accounts tab
-      if (msg.state.active !== state.active) showAccounts = false;
+      if (msg.showSession || msg.state.active !== state.active) showAccounts = false;
       state = msg.state;
       render();
     },
