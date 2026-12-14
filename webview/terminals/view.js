@@ -158,6 +158,29 @@
     });
     const fit = new FitAddon.FitAddon();
     term.loadAddon(fit);
+    attachLinks(term);
+    term.open(el);
+    term.registerLinkProvider(linkProvider(term, session));
+    attachRenderer(term);
+    attachKeys(term, session);
+    term.onData((data) => vscode.postMessage({ type: "input", id: session.id, data }));
+    attachRightClick(term, el);
+    attachTitle(term, session);
+    attachCwd(term, session);
+    // Typing in a pane of a split makes its session the active one
+    el.addEventListener("focusin", () => {
+      if (state.active !== session.id) vscode.postMessage({ type: "activate", id: session.id });
+    });
+
+    // The selection's version: a Copy from the menu clears it only if it hasn't changed since
+    const terminal = { el, term, fit, last: "", selection: 0 };
+    term.onSelectionChange(() => terminal.selection++);
+    attachMouse(terminal);
+    new ResizeObserver(resizing).observe(el);
+    return terminal;
+  }
+
+  function attachLinks(term) {
     // Webviews can't open links themselves; the extension opens them in the browser
     term.loadAddon(new WebLinksAddon.WebLinksAddon((_event, uri) => vscode.postMessage({ type: "open", uri })));
     // Links an agent marks itself (OSC 8): web pages in the browser, files in the editor
@@ -171,21 +194,29 @@
         }
       },
     };
-    term.open(el);
-    term.registerLinkProvider(linkProvider(term, session));
+  }
 
-    // WebGL by default: it draws block and box characters to fill the cell exactly, where the DOM
-    // renderer leaves hairlines between rows. Falls back to DOM without WebGL
-    if (settings.renderer !== "dom") {
-      try {
-        const webgl = new WebglAddon.WebglAddon();
-        webgl.onContextLoss(() => webgl.dispose());
-        term.loadAddon(webgl);
-      } catch {
-        // no WebGL: xterm keeps its DOM renderer
-      }
+  // WebGL by default: it draws block and box characters to fill the cell exactly, where the DOM
+  // renderer leaves hairlines between rows. Falls back to DOM without WebGL
+  function attachRenderer(term) {
+    if (settings.renderer === "dom") return;
+    try {
+      const webgl = new WebglAddon.WebglAddon();
+      webgl.onContextLoss(() => webgl.dispose());
+      term.loadAddon(webgl);
+    } catch {
+      // no WebGL: xterm keeps its DOM renderer
     }
+  }
 
+  // The selection to the clipboard, cleared as the integrated terminal does
+  function copySelection(term) {
+    if (!term.hasSelection()) return;
+    navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+    term.clearSelection();
+  }
+
+  function attachKeys(term, session) {
     term.attachCustomKeyEventHandler((event) => {
       // A key left to VS Code is not handled here: it bubbles out of the page, and VS Code runs
       // its shortcut, as the integrated terminal does for terminal.integrated.commandsToSkipShell
@@ -194,7 +225,7 @@
       const key = event.key.toLowerCase();
       // Ctrl+C copies when there is a selection, otherwise it goes to the agent; Ctrl+Shift+C copies
       if (event.ctrlKey && key === "c" && (event.shiftKey || term.hasSelection())) {
-        copy();
+        copySelection(term);
         return false;
       }
       // Ctrl+V and Ctrl+Shift+V paste through the browser's paste event, as the integrated terminal
@@ -209,26 +240,25 @@
       }
       return true;
     });
-    term.onData((data) => vscode.postMessage({ type: "input", id: session.id, data }));
-    // The selection to the clipboard, cleared as the integrated terminal does
-    function copy() {
-      if (!term.hasSelection()) return;
-      navigator.clipboard.writeText(term.getSelection()).catch(() => {});
-      term.clearSelection();
-    }
-    // A right click, as dotagentsSidebar.rightClickBehavior says (the extension works it out):
-    // copyPaste and paste are handled here; with menu, or with Shift, VS Code opens the pane's menu
+  }
+
+  // A right click, as dotagentsSidebar.rightClickBehavior says (the extension works it out):
+  // copyPaste and paste are handled here; with menu, or with Shift, VS Code opens the pane's menu
+  function attachRightClick(term, el) {
     el.addEventListener("contextmenu", (event) => {
       const behavior = settings.rightClickBehavior;
       if (event.shiftKey || (behavior !== "copyPaste" && behavior !== "paste")) return;
       event.preventDefault();
       event.stopPropagation();
-      if (behavior === "copyPaste" && term.hasSelection()) return copy();
+      if (behavior === "copyPaste" && term.hasSelection()) return copySelection(term);
       navigator.clipboard.readText().then((text) => text && term.paste(text), () => {});
     });
-    // The agent's window title names its conversation (Claude Code: "✳ fix login"; Codex: "⠋ fix
-    // login | project", see title.js). Without the status mark in front, and only when it says more
-    // than the agent's or the workspace's name
+  }
+
+  // The agent's window title names its conversation (Claude Code: "✳ fix login"; Codex: "⠋ fix
+  // login | project", see title.js). Without the status mark in front, and only when it says more
+  // than the agent's or the workspace's name
+  function attachTitle(term, session) {
     let lastTitle;
     term.onTitleChange((raw) => {
       // The session as it is now: its folder may be known only after the terminal opened
@@ -240,30 +270,27 @@
       lastTitle = title;
       vscode.postMessage({ type: "title", id: session.id, title });
     });
-    // A terminal's shell says which folder it is in (OSC 7, or OSC 9;9 on Windows); the title shows it
-    if (session.kind === "terminal") {
-      for (const ident of [7, 9]) {
-        term.parser.registerOscHandler(ident, (data) => {
-          const path = agentCwd.fromOsc(ident, data);
-          if (path) vscode.postMessage({ type: "cwd", id: session.id, cwd: path });
-          return !!path;
-        });
-      }
-    }
-    // Typing in a pane of a split makes its session the active one
-    el.addEventListener("focusin", () => {
-      if (state.active !== session.id) vscode.postMessage({ type: "activate", id: session.id });
-    });
+  }
 
-    // The selection's version: a Copy from the menu clears it only if it hasn't changed since
-    const terminal = { el, term, fit, last: "", selection: 0 };
-    term.onSelectionChange(() => terminal.selection++);
-    // A right click belongs to the pane (copy, paste or its menu): its press and release don't
-    // reach the terminal, where they would go to an agent that reads the mouse or open a link. The
-    // contextmenu event, which VS Code opens the menu on, still comes. A left press starts a new
-    // selection, so a Copy still on its way no longer clears it
+  // A terminal's shell says which folder it is in (OSC 7, or OSC 9;9 on Windows); the title shows it
+  function attachCwd(term, session) {
+    if (session.kind !== "terminal") return;
+    for (const ident of [7, 9]) {
+      term.parser.registerOscHandler(ident, (data) => {
+        const path = agentCwd.fromOsc(ident, data);
+        if (path) vscode.postMessage({ type: "cwd", id: session.id, cwd: path });
+        return !!path;
+      });
+    }
+  }
+
+  // A right click belongs to the pane (copy, paste or its menu): its press and release don't
+  // reach the terminal, where they would go to an agent that reads the mouse or open a link. The
+  // contextmenu event, which VS Code opens the menu on, still comes. A left press starts a new
+  // selection, so a Copy still on its way no longer clears it
+  function attachMouse(terminal) {
     for (const type of ["mousedown", "mouseup", "auxclick"]) {
-      el.addEventListener(
+      terminal.el.addEventListener(
         type,
         (/** @type {MouseEvent} */ event) => {
           if (event.button === 2) event.stopPropagation();
@@ -272,8 +299,6 @@
         true
       );
     }
-    new ResizeObserver(resizing).observe(el);
-    return terminal;
   }
 
   const MIN_PANE = 64; // px, either way: below it a pane is not fitted
