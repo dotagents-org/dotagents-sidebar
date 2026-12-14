@@ -105,7 +105,7 @@ class HostClient {
     (await this.connect()).send(msg);
   }
 
-  // What the host is running, by session id; none when it can't be reached
+  // What the host is running, by session id; null when it can't be reached, or is lost before it answers
   async snapshot() {
     try {
       const channel = await this.connect();
@@ -114,7 +114,7 @@ class HostClient {
         channel.send({ type: "snapshot" });
       });
     } catch {
-      return {};
+      return null;
     }
   }
 
@@ -142,7 +142,7 @@ class HostClient {
   lost() {
     if (this.closed) return;
     this.ready = undefined;
-    for (const resolve of this.snapshots) resolve({});
+    for (const resolve of this.snapshots) resolve(null);
     this.snapshots = [];
     this.onLost();
   }

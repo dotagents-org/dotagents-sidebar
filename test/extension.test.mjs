@@ -609,6 +609,11 @@ test("a replay leaves another window's sessions on the same folder alone, and st
   first.view.close(id);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(workspace.get("orphans"), [id]);
+  // A host still out of reach: nothing to stop yet, and the closed session is still owed its kill
+  const away = view(undefined, { workspace });
+  away.view.hostClient.snapshot = async () => null;
+  await away.view.replay();
+  assert.deepEqual(workspace.get("orphans"), [id]);
   const next = view(undefined, { workspace });
   next.view.hostClient.snapshot = async () => ({ [id]: { running: true, screen: "" }, "other-window": { running: true, screen: "" } });
   await next.view.replay();

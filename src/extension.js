@@ -514,14 +514,15 @@ class SidebarView {
       this.context.workspaceState.update("sessions", this.state);
     }
     this.watchCodex(); // a Codex session found no conversation before the window reloaded
-    const running = await this.hostClient.snapshot();
+    const answer = await this.hostClient.snapshot();
+    const running = answer || {}; // none reached: nothing runs that the page could show
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)
     // A session this window closed while the host was out of reach is stopped now. Any other one the
     // host runs that this window doesn't know is another window's, on the same folder: left alone.
     const orphans = this.context.workspaceState.get("orphans");
     const closed = new Set(Array.isArray(orphans) ? orphans : []);
-    if (closed.size) this.context.workspaceState.update("orphans", undefined);
+    if (answer && closed.size) this.context.workspaceState.update("orphans", undefined); // kept for a host that answers
     for (const [id, s] of Object.entries(running)) {
       if (!this.session(id)) {
         if (closed.has(id)) this.send({ type: "kill", id });

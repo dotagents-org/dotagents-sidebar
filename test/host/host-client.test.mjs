@@ -121,7 +121,7 @@ test("a message that is not a snapshot reaches onMessage", async () => {
   assert.deepEqual(got, [{ type: "output", id: "s1", data: "hello" }]);
 });
 
-test("losing the host calls onLost once and resolves a pending snapshot with nothing", async () => {
+test("losing the host calls onLost once and resolves a pending snapshot with null", async () => {
   const socket = socketIn(tmp(), "l");
   const server = await startHost(socket);
   const { client, lost } = make({ socket, legacySocket: socket });
@@ -132,7 +132,7 @@ test("losing the host calls onLost once and resolves a pending snapshot with not
   const pending = client.snapshot();
   await wait(20);
   await server.close();
-  assert.deepEqual(await pending, {});
+  assert.equal(await pending, null);
   await wait(20);
   assert.equal(lost.length, 1);
   assert.equal(client.ready, undefined); // the next send reaches for a host again
