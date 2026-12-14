@@ -2,7 +2,7 @@
 
 ## The webview
 
-VS Code's API only lets extensions put terminals in the terminal panel or the editor, not in a sidebar, so the view is a webview that draws its own terminals with [xterm.js](https://xtermjs.org), the library the integrated terminal uses. The accounts tab is part of the same page: its scripts load the first time the tab opens, so nothing of it runs while only the sessions are in use, and its styles stay inside its `.panel`.
+VS Code's API only lets extensions put terminals in the terminal panel or the editor, not in a sidebar, so the view is a webview that draws its own terminals with [xterm.js](https://xtermjs.org), the library the integrated terminal uses. The accounts tab is part of the same page: its panel loads the first time the tab opens, its avatar script also draws still faces for the session list, and its styles stay inside its `.panel`.
 
 ## The host
 
@@ -27,7 +27,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/sessions/session-hook.js` | The `SessionStart` hook each agent session starts with (the settings for Claude Code, the `-c` override for Codex, per platform) and the reading of the file it writes: the conversation the agent is in |
 | `src/sessions/codex-sessions.js` | Guesses the conversation a Codex session started when its hook told nothing: reads the rollouts in `$CODEX_HOME/sessions/` and gives each pending session the first one in its folder no other session took. Pure apart from the reading, so it is tested without VS Code |
 | `src/sessions/history.js` | Reads workspace conversations through the accounts client, sorts them by last activity and resumes a conversation selected from that snapshot |
-| `src/shared/recent.js` | Filters out open and duplicate conversations and formats elapsed time for the list |
+| `src/shared/recent.js` | Filters out open and duplicate conversations, formats elapsed time and matches transcript labels to usage profiles, falling back to the local slot for open agents |
 | `src/sessions/sessions.js` | The session list: add, split, close, rename, colors, restore, and each split's layout |
 | `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the status bar, the switch, what the accounts tab is told |
 | `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |
@@ -41,7 +41,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/cwd.js` | The folder a terminal reports (OSC 7, OSC 9;9) and the path its title shows |
 | `webview/terminals/links.js` | The file paths in a terminal line, as candidates for links; the extension says which exist and opens them |
 | `webview/terminals/title.js` | What an agent's window title says about its conversation: the status mark dropped, and for Codex the project part, the last one when it is the session's folder's name |
-| `webview/terminals/list.js` | The session list: the rows, the accounts row and dragging rows; the view hands in the state and what a click does |
+| `webview/terminals/list.js` | The session list: open and recent rows, process dots from the host snapshot and lifecycle messages, the accounts row and dragging rows; the view hands in the state and what a click does |
 | `webview/accounts/` | The accounts tab: the panel (`panel.js`, `panel.css`) and the avatars, drawn live (`avatar.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |
 | `scripts/avatars/generate.mjs` | The avatars as still pictures and strips, for documents (`assets/avatars/`); the same rules as `avatar.js` |

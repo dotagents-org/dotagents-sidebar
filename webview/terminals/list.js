@@ -21,6 +21,11 @@ const agentList = (() => {
     // would land
     const DRAG_FROM = 5; // px the pointer travels before a press is a drag, not a click
     let drag = null; // { id, x, y, last, active, shift, ghost, message, timer }
+    let refreshPending = false;
+    function refresh() {
+      refreshPending = !!drag;
+      if (!drag) render();
+    }
     const unmark = () => {
       for (const el of list.querySelectorAll(".drop-before, .drop-after, .drop-into, .dragging")) {
         el.classList.remove("drop-before", "drop-after", "drop-into", "dragging");
@@ -37,7 +42,7 @@ const agentList = (() => {
       const box = list.getBoundingClientRect();
       if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) {
         const row = /** @type {HTMLElement | null} */ (document.elementFromPoint(event.clientX, event.clientY)?.closest(".item"));
-        if (!row) found = agentDrag.planEnd(sessions, drag.id, shift); // below the last session: the end
+        if (!row || row.closest(".history")) found = agentDrag.planEnd(sessions, drag.id, shift); // below the last session: the end
         else if (row.dataset.session) {
           target = row.dataset.session; // (the accounts tab takes nothing)
           found = agentDrag.plan(sessions, drag.id, target, shift);
@@ -60,6 +65,8 @@ const agentList = (() => {
       document.body.classList.remove("moving");
       unmark();
       drag = null;
+      // The browser sends click after pointerup, so keep the original target until then.
+      if (refreshPending) setTimeout(refresh, 0);
     }
     // The click that ends a drag is not a click on a session
     function swallowClick() {
@@ -71,15 +78,18 @@ const agentList = (() => {
       setTimeout(() => window.removeEventListener("click", stop, true), 0);
     }
     function onDragMove(event) {
-      if (!drag || event.pointerId !== drag.pointer) return;
+      if (!drag?.id || event.pointerId !== drag.pointer) return;
       if (!drag.active) {
         if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_FROM) return;
+        const session = state().sessions.find((s) => s.id === drag.id);
+        if (!session) return onDragCancel();
         drag.active = true;
         // The pointer keeps reporting when it leaves the view, so the release is never missed
         try {
           list.setPointerCapture(event.pointerId);
         } catch {}
-        drag.ghost = list.querySelector(`.item[data-session="${drag.id}"]`).cloneNode(true);
+        // A cloned canvas loses its pixels, so draw the avatar again for the drag.
+        drag.ghost = item(session);
         drag.ghost.classList.add("ghost");
         document.body.append(drag.ghost);
         document.body.classList.add("moving");
@@ -120,7 +130,10 @@ const agentList = (() => {
       } else if (event.key === "Shift") track(drag.last, event.type === "keydown");
     }
     list.addEventListener("pointerdown", (event) => {
-      const row = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest(".item[data-session]"));
+      const row = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest(".item"));
+      // A press whose pointerup was lost outside the webview never became a drag: drop it, or it would
+      // hold the deferred renders and every later press
+      if (drag && !drag.active) finish();
       if (event.button !== 0 || !row || drag) return;
       drag = { id: row.dataset.session, pointer: event.pointerId, x: event.clientX, y: event.clientY, last: event, active: false, shift: false };
       window.addEventListener("pointermove", onDragMove);
@@ -129,6 +142,54 @@ const agentList = (() => {
       window.addEventListener("keydown", onDragKey, true);
       window.addEventListener("keyup", onDragKey, true);
     });
+
+    let live = new Set();
+    let usage;
+    let records = new Map();
+
+    function span(className, text = "") {
+      const node = document.createElement("span");
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    // Update the labels in place so time passing never interrupts a click or a drag.
+    setInterval(() => {
+      const now = Date.now();
+      for (const age of list.querySelectorAll(".age")) age.textContent = agentRecent.age(Number(age.dataset.time), now);
+    }, 60000);
+
+    function describe(el, session, record, open) {
+      const agent = kind(session);
+      const name = (open && label(session)) || record?.title || agent.name;
+      const time = session.startedAt || record?.time;
+      const running = open ? live.has(session.id) : record.running;
+      const account = agentRecent.account(session, record, usage, open);
+      const avatar = span("session-avatar");
+      const icon = span("icon");
+      icon.style.maskImage = `url("${agent.icon}")`;
+      icon.style.backgroundColor = theme[session.color] || account.color || theme.foreground;
+      avatar.append(icon);
+      if (account.color) {
+        const face = document.createElement("canvas");
+        window.dotagentsAvatar.still(face, account.who, account.color, 34);
+        avatar.append(face);
+        avatar.classList.add("profile");
+      }
+      avatar.append(span(running ? "dot running" : "dot"));
+      const text = span("session-text");
+      const first = span("session-line");
+      const age = span("age", agentRecent.age(time, Date.now()));
+      age.dataset.time = String(time || 0);
+      first.append(span("session-name", name), age);
+      const second = span("session-line detail");
+      const source = [account.name, record?.remote].filter(Boolean).join(" · ");
+      second.append(span("agent", agent.name), span("account", source));
+      text.append(first, second);
+      el.title = [name, name !== agent.name && agent.name, source, running ? "Running" : "Ended"].filter(Boolean).join(" · ");
+      el.append(avatar, text);
+    }
 
     function item(session) {
       const { sessions, active } = state();
@@ -143,8 +204,7 @@ const agentList = (() => {
       const joinedBefore = sessions[at - 1]?.group === session.group;
       const joinedAfter = sessions[at + 1]?.group === session.group;
       if (joinedBefore || joinedAfter) el.classList.add("grouped", !joinedBefore ? "group-first" : !joinedAfter ? "group-last" : "group-middle");
-      const name = label(session);
-      el.title = name ? `${name} (${kind(session).name})` : kind(session).name;
+      describe(el, session, records.get(session.conversation), true);
       // The session's commands, in VS Code's own context menu
       el.dataset.vscodeContext = JSON.stringify({
         webviewSection: "session",
@@ -153,11 +213,6 @@ const agentList = (() => {
       });
       el.addEventListener("click", () => activate(session));
 
-      const icon = document.createElement("span");
-      icon.className = "icon";
-      icon.style.maskImage = `url("${kind(session).icon}")`;
-      icon.style.backgroundColor = theme[session.color] || theme.foreground;
-      el.append(icon);
       return el;
     }
 
@@ -176,6 +231,8 @@ const agentList = (() => {
       return el;
     }
 
+    // A title change in an open session should not repaint every transcript's canvas.
+    const recentItems = new Map();
     let history = null;
     let expanded = false;
     let failed = false;
@@ -190,22 +247,25 @@ const agentList = (() => {
       toggle.textContent = failed ? "!" : expanded ? "▾" : "▸";
       toggle.addEventListener("click", () => {
         expanded = !expanded;
+        if (!expanded) recentItems.clear();
         post({ type: "recentOpen", open: expanded });
         render();
       });
+      section.className = "history";
+      toggle.append(span("session-text", failed ? "Recent · Reopen to retry" : "Recent"));
       section.append(toggle);
       if (expanded) {
         for (const row of agentRecent.available(history, state().sessions)) {
+          if (recentItems.has(row)) {
+            section.append(recentItems.get(row));
+            continue;
+          }
           const el = document.createElement("button");
           el.className = "item recent";
-          el.title = [row.title, agentRecent.age(row.time, Date.now()), kind(row).name, ...row.accounts, row.remote].filter(Boolean).join(" · ");
+          describe(el, row, row, false);
           el.setAttribute("aria-label", el.title);
           el.addEventListener("click", () => post({ type: "resumeRecent", conversation: row.id }));
-          const icon = document.createElement("span");
-          icon.className = "icon";
-          icon.style.maskImage = `url("${kind(row).icon}")`;
-          icon.style.backgroundColor = theme.foreground;
-          el.append(icon);
+          recentItems.set(row, el);
           section.append(el);
         }
       }
@@ -214,16 +274,37 @@ const agentList = (() => {
 
     // Draw the rows for the state as it is now
     function render() {
+      const toggleFocused = list.querySelector(".recent-toggle") === document.activeElement;
       list.replaceChildren(...(accounts ? [accountsItem()] : []), ...state().sessions.map(item), ...(history ? [recent()] : []));
+      if (toggleFocused) list.querySelector(".recent-toggle")?.focus({ preventScroll: true });
     }
 
     return {
       render,
+      restore(ids) {
+        live = new Set(ids);
+      },
+      running(id, running) {
+        if (running) live.add(id);
+        else live.delete(id);
+        refresh();
+      },
+      usage(data) {
+        const { sides, slots } = data;
+        const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
+        const next = { sides, slots, profiles };
+        if (JSON.stringify(next) === JSON.stringify(usage)) return;
+        usage = next;
+        recentItems.clear();
+        refresh();
+      },
       history(rows, open, error) {
+        recentItems.clear();
+        records = new Map(agentRecent.available(rows || [], []).map((row) => [row.id, row]));
         failed = error;
         history = rows;
         expanded = open;
-        render();
+        refresh();
       },
     };
   }

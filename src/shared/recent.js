@@ -18,6 +18,16 @@ const agentRecent = (() => {
     return `${Math.floor(minutes / 1440)} d`;
   }
 
-  return { available, age };
+  // A transcript names its own accounts. Only an open agent without one can use the local slot.
+  function account(session, record, usage, open) {
+    if (session.kind === "terminal") return { name: "" };
+    const provider = session.provider === "codex" ? "chatgpt" : "claude";
+    const slot = usage?.slots?.[provider]?.[usage.sides[0]];
+    const names = record?.accounts?.length ? record.accounts : open && slot ? [slot] : [];
+    const profile = usage?.profiles.find((p) => (p.provider || "claude") === provider && p.name === names[0]);
+    return { name: names.join(", "), color: profile?.color, who: profile?.name };
+  }
+
+  return { available, age, account };
 })();
 if (typeof module === "object") module.exports = { ...agentRecent };

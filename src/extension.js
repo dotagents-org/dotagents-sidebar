@@ -144,6 +144,7 @@ const notice = (text) => `\r\n\x1b[2m[${text}]\x1b[0m\r\n`;
 const PAGE_MESSAGES = {
   ready() {
     this.replay();
+    if (this.accounts) this.post(this.accounts.api.message());
     this.refreshHistory();
   },
   recentOpen(msg) {
@@ -429,6 +430,7 @@ class SidebarView {
         break;
       case "exit":
         this.exited(msg.id, msg.exitCode);
+        if (this.terminals.get(msg.id)?.exited) this.post({ type: "stopped", id: msg.id });
         break;
     }
   }
@@ -438,6 +440,7 @@ class SidebarView {
     for (const [id, terminal] of this.terminals) {
       if (terminal.exited || !terminal.started) continue;
       terminal.exited = true;
+      this.post({ type: "stopped", id });
       this.post({ type: "output", id, data: notice("The agents' host stopped. Press Enter to resume the session.") });
     }
   }
@@ -470,7 +473,8 @@ class SidebarView {
       screens[id] = s.screen;
       if (s.cols && s.rows) sizes[id] = { cols: s.cols, rows: s.rows };
     }
-    this.post({ type: "init", state: this.state, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
+    const live = Object.keys(running).filter((id) => running[id].running);
+    this.post({ type: "init", state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
   }
 
   start(id, fresh = false) {
@@ -557,7 +561,7 @@ class SidebarView {
 
   startTerminal(id, terminal) {
     Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
-    this.update(sessions.remember(this.state, id, { cwd: cwd() })); // until the shell says where it is
+    this.update(sessions.remember(this.state, id, { cwd: cwd(), startedAt: terminal.startedAt })); // until the shell says where it is
     const { file, args } = terminalCommand(process.platform, process.env);
     this.createProcess(id, terminal, file, args);
   }
@@ -864,9 +868,8 @@ class SidebarView {
       return { command: name, title, light: String(uri(icon.light)), dark: String(uri(icon.dark)) };
     });
     const panel = (name) => String(webview.asWebviewUri(vscode.Uri.joinPath(this.accounts.api.panelRoot, name)));
-    // The panel's scripts load only when its tab first opens (webview/terminals/view.js), so nothing of it runs
-    // while the agents are in use
-    const accounts = this.accounts ? { icon: String(uri("media", "accounts.svg")), scripts: [panel("avatar.js"), panel("panel.js")], nonce } : null;
+    // The list shares the avatar script. The panel itself waits until its tab opens.
+    const accounts = this.accounts ? { icon: String(uri("media", "accounts.svg")), scripts: [panel("panel.js")], nonce } : null;
     const settings = JSON.stringify({ ...terminalSettings(), agents, terminal, buttons, workspace: workspaceName(), home: os.homedir(), keys: this.keys, accounts }).replace(/</g, "\\u003c");
     return `<!doctype html>
 <html>
@@ -896,6 +899,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <script nonce="${nonce}" src="${uri("src", "shared", "recent.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "drag.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
+${accounts ? `<script nonce="${nonce}" src="${panel("avatar.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "view.js")}"></script>
 </body>

@@ -111,7 +111,7 @@
   // The dotagents accounts panel, a fixed tab first in the list, when that extension is installed:
   // its scripts load the first time the tab opens, into #accounts. A webview gets one acquireVsCodeApi, so the
   // panel gets this page's, its messages marked as the accounts'; the answers come back as they are
-  // (usage, result, down), types this page doesn't use.
+  // (usage, result, down). The list also reads the profiles in usage.
   const accounts = settings.accounts;
   const accountsPane = document.getElementById("accounts");
   let showAccounts = false;
@@ -125,7 +125,7 @@
     for (const src of accounts.scripts) {
       const script = document.createElement("script");
       script.nonce = accounts.nonce;
-      script.async = false; // in order: the providers, avatars, then panel
+      script.async = false;
       script.src = src;
       document.body.append(script);
     }
@@ -512,6 +512,7 @@
     if (showAccounts) loadAccounts();
     panes.classList.toggle("empty", !showAccounts && !state.sessions.length);
     sessionList.render();
+    if (!showAccounts && state.active && state.active !== shownLast) list.querySelector(".item.active")?.scrollIntoView({ block: "nearest" });
     title(active);
     viewTitle(active);
     // While a border is dragged, a state that comes in (a title, a folder) waits for the drag to
@@ -687,7 +688,14 @@
 
   // What the extension sends, by message type. A type with no handler is ignored
   const EXTENSION_MESSAGES = {
+    usage(msg) {
+      sessionList.usage(msg.data);
+    },
+    stopped(msg) {
+      sessionList.running(msg.id, false);
+    },
     init(msg) {
+      sessionList.restore(msg.live);
       initialized = true;
       state = msg.state;
       picking = !!msg.picking;
@@ -736,6 +744,7 @@
       linkRequests.delete(msg.request);
     },
     clear(msg) {
+      sessionList.running(msg.id, true);
       terminals.get(msg.id)?.term.reset();
     },
     // Copy and Paste from a pane's menu: the selection goes to the extension, which has the clipboard

@@ -22,5 +22,5 @@ declare function acquireVsCodeApi(): VsCodeApi;
 interface Window {
   acquireVsCodeApi(): VsCodeApi;
   DOTAGENTS_SIDEBAR_SETTINGS: any; // built by the extension (html() in src/extension.js)
-  dotagentsAvatar: { mount(canvas: HTMLCanvasElement, options: { who: string; color: string; state: string; working: boolean; size: number }): unknown };
+  dotagentsAvatar: { still(canvas: HTMLCanvasElement, who: string, color: string, size: number): void; mount(canvas: HTMLCanvasElement, options: { who: string; color: string; state: string; working: boolean; size: number }): unknown };
 }

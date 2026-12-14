@@ -84,3 +84,22 @@ test("resume prefers a local copy and checks its directory inside the workspace"
 test("a transient error can be retried instead of hiding the section", async () => {
   await assert.rejects(readHistory({ call: async () => ({ ok: false, status: 500 }) }, "/project"));
 });
+
+test("the transcript takes precedence over the local slot and shared accounts stay visible", () => {
+  const usage = {
+    sides: ["WSL", "Windows"],
+    slots: { claude: { WSL: "work" }, chatgpt: { WSL: "home", Windows: "work" } },
+    profiles: [
+      { name: "work", provider: "claude", color: "#123456" },
+      { name: "work", provider: "chatgpt", color: "#abcdef" },
+      { name: "home", provider: "chatgpt", color: "#555555" },
+    ],
+  };
+  const codex = { provider: "codex" };
+  assert.equal(recent.account({}, undefined, usage, true).color, "#123456");
+  assert.equal(recent.account(codex, undefined, usage, true).name, "home");
+  assert.deepEqual(recent.account(codex, { accounts: ["work", "home"] }, usage, true), { name: "work, home", color: "#abcdef", who: "work" });
+  assert.equal(recent.account(codex, { accounts: [] }, usage, false).name, "");
+  assert.equal(recent.account({ kind: "terminal" }, undefined, usage, true).name, "");
+  assert.equal(recent.account(codex, { accounts: ["former"] }, undefined, false).name, "former");
+});

@@ -32,7 +32,7 @@
   const NAMED = { turing: SHAPES[0], lovelace: SHAPES[1], hopper: SHAPES[2], dijkstra: SHAPES[3] };
   function defFor(who) {
     if (who === "dotagents") return BRAND_DEF;
-    if (NAMED[who]) return NAMED[who];
+    if (Object.hasOwn(NAMED, who)) return NAMED[who];
     let hash = 0;
     for (const c of who) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
     return SHAPES[hash % SHAPES.length];
@@ -64,6 +64,13 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const progress = (since, now) => (since === undefined || reduced.matches ? 1 : Math.min(1, (now - since) / TRANSITION));
   let running = false;
+
+  // Session rows use the same face, with their own process dot and no animation loop.
+  function still(canvas, who, color, size) {
+    const def = defFor(who);
+    canvas.width = canvas.height = Math.round(size * (devicePixelRatio || 1));
+    paint({ canvas, ctx: canvas.getContext("2d"), def, who, color, body: new Path2D(def.body), ink: inkFor(who, color), offset: 1, state: "ok", still: true }, 0);
+  }
 
   function mount(canvas, { who, color, state, working = false, size = 52 }) {
     const a = { canvas, ctx: canvas.getContext("2d"), def: defFor(who), who, color: who === "dotagents" ? BRAND : color, state, working, size, offset: Math.random() * 10 };
@@ -197,10 +204,11 @@
       }
       ctx.globalAlpha = 1;
     }
+    if (a.still) return;
     // The dot: the old one shrinks away in the first half, the new one pops in the second.
     if (changing && p < 0.5) statusDot(ctx, a.from, 1 - easeOut(p * 2));
     else statusDot(ctx, a.state, changing ? easeOut((p - 0.5) * 2) : 1);
   }
 
-  window.dotagentsAvatar = { mount };
+  window.dotagentsAvatar = { mount, still };
 })();

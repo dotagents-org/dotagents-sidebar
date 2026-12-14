@@ -2,6 +2,7 @@
    this tall, border included */
 :root {
   --strip: 29px;
+  --list-width: 48px;
 }
 
 html,
@@ -330,10 +331,10 @@ body.resizing.column * {
   cursor: ns-resize !important;
 }
 
-/* The sessions, as icons, like the terminal panel's list at its narrowest */
+/* The narrow list keeps the agent marks and the split connectors. */
 #list {
   flex: none;
-  width: 48px;
+  width: var(--list-width);
   overflow-y: auto;
   border-left: 1px solid var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
   user-select: none;
@@ -345,7 +346,8 @@ body.resizing.column * {
   color: inherit;
   background: transparent;
   padding: 0;
-  border: 0;
+  border: solid transparent;
+  border-width: 0 0 0 2px;
 }
 
 #list button:hover {
@@ -455,6 +457,7 @@ body.resizing.column * {
 }
 
 /* The agent's mark, painted with the session's color (not the accounts panel's icon buttons) */
+.ghost .icon,
 #list .icon,
 #header .icon {
   flex: none;
@@ -474,9 +477,127 @@ body.moving .item {
   position: fixed;
   left: 0;
   top: 0;
-  width: 48px;
+  width: var(--list-width);
   z-index: 10;
   pointer-events: none;
   opacity: 0.85;
   background: var(--vscode-list-hoverBackground);
+}
+
+.session-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.session-avatar canvas,
+.session-text {
+  display: none;
+}
+
+.session-avatar .dot {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground);
+  box-shadow: 0 0 0 1px var(--vscode-sideBar-background);
+}
+
+.session-avatar .running {
+  background: var(--vscode-testing-iconPassed, #3ac349);
+}
+
+/* A 250px list leaves about 350px for the terminal at this width. */
+@media (min-width: 600px) {
+  :root {
+    --list-width: 250px;
+  }
+
+  .item:not(.fixed) {
+    height: 48px;
+    justify-content: flex-start;
+    gap: 8px;
+    border-radius: 4px;
+  }
+
+  #list .item:not(.fixed),
+  .item.ghost {
+    padding: 0 10px 0 14px;
+    box-sizing: border-box;
+  }
+
+  #list .recent-toggle {
+    height: var(--strip);
+    font-weight: 600;
+    border-radius: 0;
+  }
+
+  .session-avatar,
+  .session-avatar canvas {
+    width: 34px;
+    height: 34px;
+  }
+
+  .session-avatar.profile .icon {
+    display: none;
+  }
+
+  .session-avatar canvas {
+    display: block;
+  }
+
+  .session-avatar .dot {
+    width: 9px;
+    height: 9px;
+    right: 1px;
+    bottom: 1px;
+  }
+
+  .session-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    text-align: left;
+  }
+
+  .session-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .session-name,
+  .account {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .age,
+  .detail {
+    font-size: 0.9em;
+    color: var(--vscode-descriptionForeground);
+  }
+
+  .age,
+  .agent {
+    flex: none;
+  }
+
+  .age,
+  .account {
+    margin-left: auto;
+  }
+
+  .age {
+    font-variant-numeric: tabular-nums;
+  }
 }
