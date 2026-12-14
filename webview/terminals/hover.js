@@ -59,7 +59,13 @@ const agentHover = (() => {
     }
     timer = setTimeout(() => show(el), shown ? 0 : DELAY);
   });
-  for (const type of ["pointerdown", "keydown", "wheel", "blur"]) window.addEventListener(type, hide, true);
+  // Scrolling or clicking inside the card (a short window cuts it to fit) keeps it open.
+  for (const type of ["pointerdown", "keydown", "wheel"]) {
+    window.addEventListener(type, (event) => {
+      if (!(card && event.target instanceof Node && card.contains(event.target))) hide();
+    }, true);
+  }
+  window.addEventListener("blur", hide); // the window itself, not an element inside it losing focus
   document.addEventListener("pointerleave", hide);
 
   // The function returns the card's nodes; set again on each render of the row.
