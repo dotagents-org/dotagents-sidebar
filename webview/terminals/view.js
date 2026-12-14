@@ -614,17 +614,8 @@
     return el;
   }
 
-  // The border between a split's halves, with its drag. The drag's own state lives in the closure of
-  // one pointerdown; what the view shares (stopResize, nextResize, resizes) stays outside
   function attachSash(el, node, group, path, border) {
-    const sash = document.createElement("div");
-    sash.className = "sash";
-    sash.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || stopResize) return;
-      event.preventDefault();
-      sash.setPointerCapture(event.pointerId);
-      sash.classList.add("active");
-      document.body.classList.add("resizing", node.axis);
+    return createSash(node.axis, () => {
       border.dragging = true;
       const box = el.getBoundingClientRect();
       const shape = agentLayout.shape(state.layouts[group]);
@@ -635,23 +626,12 @@
         ratio = Math.min(agentLayout.MAX, Math.max(agentLayout.MIN, r));
         border.size(ratio);
       };
-      // Released: the ratio is sent. Cancelled, the capture lost or the border gone: only undone
-      const stop = () => {
-        sash.removeEventListener("pointermove", move);
-        sash.removeEventListener("pointerup", save);
-        sash.removeEventListener("pointercancel", cancel);
-        sash.removeEventListener("lostpointercapture", cancel);
-        sash.classList.remove("active");
-        document.body.classList.remove("resizing", node.axis);
-        border.dragging = false;
-        stopResize = null;
-      };
       const cancel = () => {
-        stop();
+        border.dragging = false;
         border.size(border.pending?.ratio ?? border.saved);
       };
       const save = () => {
-        stop();
+        border.dragging = false;
         ratio = Math.round(ratio * 1000) / 1000;
         border.size(ratio);
         if (ratio === from) return;
@@ -659,6 +639,34 @@
         resizes.set(border.pending.request, border);
         vscode.postMessage({ type: "resizeSplit", group, shape, path, ratio, request: border.pending.request });
       };
+      return { move, save, cancel };
+    });
+  }
+
+  // Each press starts one drag. Losing capture or removing the border cancels it.
+  function createSash(axis, start) {
+    const sash = document.createElement("div");
+    sash.className = "sash";
+    sash.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || stopResize) return;
+      event.preventDefault();
+      sash.setPointerCapture(event.pointerId);
+      sash.classList.add("active");
+      document.body.classList.add("resizing", axis);
+      const drag = start(event);
+      const move = drag.move;
+      const stop = (finish) => {
+        sash.removeEventListener("pointermove", move);
+        sash.removeEventListener("pointerup", save);
+        sash.removeEventListener("pointercancel", cancel);
+        sash.removeEventListener("lostpointercapture", cancel);
+        sash.classList.remove("active");
+        document.body.classList.remove("resizing", axis);
+        stopResize = null;
+        finish();
+      };
+      const cancel = () => stop(drag.cancel);
+      const save = () => stop(drag.save);
       stopResize = cancel;
       sash.addEventListener("pointermove", move);
       sash.addEventListener("pointerup", save);
