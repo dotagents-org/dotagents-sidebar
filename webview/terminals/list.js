@@ -176,12 +176,56 @@ const agentList = (() => {
       return el;
     }
 
-    // Draw the rows for the state as it is now
-    function render() {
-      list.replaceChildren(...(accounts ? [accountsItem()] : []), ...state().sessions.map(item));
+    let history = null;
+    let expanded = false;
+    let failed = false;
+
+    function recent() {
+      const section = document.createElement("div");
+      const toggle = document.createElement("button");
+      toggle.className = "item recent-toggle";
+      toggle.title = failed ? "Could not read recent sessions. Reopen to retry." : "Recent";
+      toggle.setAttribute("aria-label", "Recent");
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.textContent = failed ? "!" : expanded ? "▾" : "▸";
+      toggle.addEventListener("click", () => {
+        expanded = !expanded;
+        post({ type: "recentOpen", open: expanded });
+        render();
+      });
+      section.append(toggle);
+      if (expanded) {
+        for (const row of agentRecent.available(history, state().sessions)) {
+          const el = document.createElement("button");
+          el.className = "item recent";
+          el.title = [row.title, agentRecent.age(row.time, Date.now()), kind(row).name, ...row.accounts, row.remote].filter(Boolean).join(" · ");
+          el.setAttribute("aria-label", el.title);
+          el.addEventListener("click", () => post({ type: "resumeRecent", conversation: row.id }));
+          const icon = document.createElement("span");
+          icon.className = "icon";
+          icon.style.maskImage = `url("${kind(row).icon}")`;
+          icon.style.backgroundColor = theme.foreground;
+          el.append(icon);
+          section.append(el);
+        }
+      }
+      return section;
     }
 
-    return { render };
+    // Draw the rows for the state as it is now
+    function render() {
+      list.replaceChildren(...(accounts ? [accountsItem()] : []), ...state().sessions.map(item), ...(history ? [recent()] : []));
+    }
+
+    return {
+      render,
+      history(rows, open, error) {
+        failed = error;
+        history = rows;
+        expanded = open;
+        render();
+      },
+    };
   }
 
   return { create };

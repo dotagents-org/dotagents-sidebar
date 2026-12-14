@@ -26,6 +26,8 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/sessions/agent.js` | The table of the session agents (Claude Code, Codex) and the terminal: commands, environment, conversation flags, newline keys |
 | `src/sessions/session-hook.js` | The `SessionStart` hook each agent session starts with (the settings for Claude Code, the `-c` override for Codex, per platform) and the reading of the file it writes: the conversation the agent is in |
 | `src/sessions/codex-sessions.js` | Guesses the conversation a Codex session started when its hook told nothing: reads the rollouts in `$CODEX_HOME/sessions/` and gives each pending session the first one in its folder no other session took. Pure apart from the reading, so it is tested without VS Code |
+| `src/sessions/history.js` | Reads workspace conversations through the accounts client, sorts them by last activity and resumes a conversation selected from that snapshot |
+| `src/shared/recent.js` | Filters out open and duplicate conversations and formats elapsed time for the list |
 | `src/sessions/sessions.js` | The session list: add, split, close, rename, colors, restore, and each split's layout |
 | `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the status bar, the switch, what the accounts tab is told |
 | `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |

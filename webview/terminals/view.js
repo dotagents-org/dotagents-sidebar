@@ -714,6 +714,9 @@
         });
       }
     },
+    history(msg) {
+      sessionList.history(msg.rows, msg.open, msg.failed);
+    },
     state(msg) {
       // Before init nothing is drawn: init brings the state as it is then, with the screens. A pane
       // drawn earlier would report its size, and the extension, not yet knowing the agent runs,

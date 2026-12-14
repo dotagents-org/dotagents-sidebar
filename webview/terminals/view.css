@@ -339,6 +339,28 @@ body.resizing.column * {
   user-select: none;
 }
 
+#list button {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+
+#list button:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+#list button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+#list .recent-toggle {
+  border-top: 1px solid var(--vscode-panel-border);
+}
+
 /* Room below the last session to drop on, even when the list is full and scrolls */
 #list::after {
   content: "";

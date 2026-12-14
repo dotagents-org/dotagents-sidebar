@@ -7,6 +7,7 @@ const { writer } = require("./log.js");
 const host = require("./host/host.js");
 const { HostClient } = require("./host/host-client.js");
 const { AGENTS, agentOf, TERMINAL, terminalCommand, newConversation, command, conversationArgs, env } = require("./sessions/agent.js");
+const history = require("./sessions/history.js");
 const sessions = require("./sessions/sessions.js");
 const layout = require("./shared/layout.js");
 const codexSessions = require("./sessions/codex-sessions.js");
@@ -143,6 +144,20 @@ const notice = (text) => `\r\n\x1b[2m[${text}]\x1b[0m\r\n`;
 const PAGE_MESSAGES = {
   ready() {
     this.replay();
+    this.refreshHistory();
+  },
+  recentOpen(msg) {
+    if (typeof msg.open !== "boolean") return;
+    this.context.workspaceState.update("recentOpen", msg.open);
+    if (msg.open) this.refreshHistory();
+  },
+  resumeRecent(msg) {
+    try {
+      const next = history.resume(this.state, this.history, msg.conversation, cwd());
+      if (next !== this.state) this.open(() => next);
+    } catch (err) {
+      vscode.window.showWarningMessage(err.message);
+    }
   },
   input(msg) {
     const terminal = this.terminal(msg.id);
@@ -245,6 +260,8 @@ class SidebarView {
   constructor(context) {
     this.context = context;
     this.view = undefined;
+    this.history = [];
+    this.historyRequest = 0;
     this.state = sessions.restore(context.workspaceState.get("sessions"));
     // Where each agent session's SessionStart hook writes its conversation (session-hook.js): a
     // file per session in the workspace's storage, and Claude Code's hook settings beside the
@@ -293,8 +310,31 @@ class SidebarView {
   // src/accounts/accounts.js talks to the server, this view draws the panel and passes the messages both ways.
   connectAccounts() {
     const api = startAccounts(vscode, this.context);
-    this.accounts = api ? { api, subscription: api.onDidChange((message) => this.post(message)) } : undefined;
+    this.accounts = api ? { api, subscription: api.onDidChange((message) => {
+      this.post(message);
+      if (message.type === "usage" && this.waitingForHistory) this.refreshHistory();
+    }) } : undefined;
     if (this.accounts) this.context.subscriptions.push(this.accounts.subscription);
+  }
+
+  async refreshHistory() {
+    const api = this.accounts?.api;
+    const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+    if (!api || folder?.scheme !== "file") return;
+    // The accounts client may still be starting the server when the page is ready.
+    this.waitingForHistory = api.message().type !== "usage";
+    if (this.waitingForHistory) return;
+    const request = ++this.historyRequest;
+    try {
+      const records = await history.readHistory(api.client, folder.fsPath, api.peer);
+      if (request !== this.historyRequest) return;
+      const rows = records && history.excludePending(records, codexSessions.pending(this.state.sessions));
+      this.history = rows || [];
+      this.post({ type: "history", rows: rows?.map(({ cwd, started, ...row }) => row), open: this.context.workspaceState.get("recentOpen", false) });
+    } catch {
+      if (request !== this.historyRequest) return;
+      this.post({ type: "history", rows: [], failed: true, open: this.context.workspaceState.get("recentOpen", false) });
+    }
   }
 
   async onAccounts(m) {
@@ -454,7 +494,7 @@ class SidebarView {
     const startedAt = Date.now();
     if (agent.id === "codex") {
       // Codex picks its own conversation id: a new one is looked for in its rollouts (watchCodex)
-      this.update(sessions.remember(this.state, id, resume ? { startedAt } : { conversation: undefined, startedAt, cwd: cwd() }));
+      this.update(sessions.remember(this.state, id, resume ? { startedAt } : { conversation: undefined, startedAt, cwd: this.session(id).resumeCwd || cwd() }));
       if (!resume) this.watchCodex();
     } else {
       if (!conversation) conversation = newConversation();
@@ -529,7 +569,7 @@ class SidebarView {
       id,
       file,
       args,
-      cwd: cwd(),
+      cwd: this.session(id).resumeCwd || cwd(),
       env: { ...env(process.env), ...extraEnv },
       cols: terminal.size.cols,
       rows: terminal.size.rows,
@@ -550,7 +590,7 @@ class SidebarView {
     const agent = agentOf(this.session(id));
     // Leaving the agent closes its session, like a shell closes its terminal
     if (exitCode === 0) return this.close(id);
-    // A conversation that can't be resumed (never saved, or deleted): start a new one
+    // Even a transcript listed in Recent can disappear before the agent opens it.
     if (terminal.resume && Date.now() - terminal.startedAt < 5000) return this.start(id, true);
     terminal.exited = true;
     // 127 is bash's "command not found"
@@ -671,6 +711,7 @@ class SidebarView {
     }
     for (const name of names) if (name === `${id}.json` || name.startsWith(`${id}-`)) sessionHook.forget(path.join(this.hookFolder, name));
     this.update(sessions.close(this.state, id));
+    this.refreshHistory();
   }
 
   // Codex tells nothing of its conversation, so the sessions still without one look for it in the
@@ -852,6 +893,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "cwd.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "title.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "canvas-font.js")}"></script>
+<script nonce="${nonce}" src="${uri("src", "shared", "recent.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "drag.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>

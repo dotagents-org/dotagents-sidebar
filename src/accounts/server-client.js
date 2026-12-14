@@ -47,7 +47,7 @@ function startCommand(platform) {
 function createServerClient({ dir, spawn }) {
   let startedAt = 0;
   return {
-    async call(method, route, body) {
+    async call(method, route, body, { timeout = method === "GET" ? 5_000 : 90_000 } = {}) {
       const s = readServer(dir);
       try {
         if (!s) throw new Error("no server");
@@ -55,10 +55,10 @@ function createServerClient({ dir, spawn }) {
           method,
           headers: { "x-dotagents-token": s.token, ...(body ? { "content-type": "application/json" } : {}) },
           body: body ? JSON.stringify(body) : undefined,
-          signal: AbortSignal.timeout(method === "GET" ? 5_000 : 90_000),
+          signal: AbortSignal.timeout(timeout),
         });
         if (res.status === 401 || res.status === 403) throw new Error("not this server");
-        return { ok: res.ok, json: await res.json().catch(() => ({})) };
+        return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
       } catch (err) {
         if (Date.now() - startedAt > 60_000) {
           startedAt = Date.now();

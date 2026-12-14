@@ -243,6 +243,10 @@ function startAccounts(vscode, context) {
   );
   refresh();
   return {
+    client: api,
+    get peer() {
+      return data?.peer?.name;
+    },
     panelRoot: vscode.Uri.joinPath(context.extensionUri, "webview", "accounts"),
     message,
     onDidChange(listener) {
