@@ -2,7 +2,6 @@
 // xterm.js bundles and what VS Code and the extension put there. Only for the type check.
 
 declare const agentLayout: typeof import("../src/shared/layout.js");
-declare const agentListWidth: typeof import("../src/shared/list-width.js");
 declare const agentRecent: typeof import("../src/shared/recent.js");
 declare const agentDrag: typeof import("../src/shared/drag.js");
 declare const agentKeys: typeof import("../src/shared/keys.js");

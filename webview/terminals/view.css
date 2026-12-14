@@ -363,14 +363,6 @@ body.resizing.column * {
   cursor: ns-resize !important;
 }
 
-body > .sash {
-  touch-action: none;
-}
-
-body > .sash:is(:hover, .active)::after {
-  background: var(--vscode-focusBorder);
-}
-
 /* The narrow list keeps the agent marks and the split connectors. */
 #list {
   flex: none;
@@ -660,10 +652,10 @@ body.moving .item {
   background: var(--ok, var(--vscode-testing-iconPassed, #00b84d));
 }
 
-/* A 258px list leaves about 350px for the terminal at this width. */
+/* A 250px list leaves about 350px for the terminal at this width. */
 @media (min-width: 600px) {
   :root {
-    --list-width: 258px;
+    --list-width: 250px;
   }
 }
 

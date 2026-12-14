@@ -598,27 +598,3 @@ test("Sessions and Accounts start open and keep independent boolean choices per 
   assert.deepEqual(await reload(), [true, true]);
 });
 
-test("the list width survives a reload in its workspace until reset", async () => {
-  const workspace = new Map();
-  const first = view(undefined, { workspace });
-  first.view.onMessage({ type: "listWidth", width: 320 });
-  first.view.onMessage({ type: "listWidth", width: "invalid" });
-  const next = view(undefined, { workspace });
-  await next.view.replay();
-  assert.equal(next.messages.find((m) => m.type === "init").listWidth, 320);
-  next.view.onMessage({ type: "listWidth", width: null });
-  assert.equal(workspace.get("listWidth"), undefined);
-});
-
-test("invalid list widths are ignored on receipt and on reload", async () => {
-  for (const width of [47, 1.5, undefined, 5000]) {
-    const workspace = new Map([["listWidth", 250]]);
-    const first = view(undefined, { workspace });
-    first.view.onMessage({ type: "listWidth", width });
-    assert.equal(workspace.get("listWidth"), 250);
-    workspace.set("listWidth", width);
-    const next = view(undefined, { workspace });
-    await next.view.replay();
-    assert.equal(next.messages.find((m) => m.type === "init").listWidth, undefined);
-  }
-});
