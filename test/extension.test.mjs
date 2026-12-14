@@ -523,6 +523,14 @@ test("a Codex conversation saved before the hook counts as a guess: Codex's list
     sidebar.dispose();
   }));
 
+test("a reload asks the host for the last 128 lines of history above each screen", async () => {
+  const made = view();
+  let asked;
+  made.view.hostClient.snapshot = async (lines) => ((asked = lines), {});
+  await made.view.replay();
+  assert.equal(asked, 128);
+});
+
 test("a window with sessions greets the host as it starts, before its view is shown; one without them doesn't", () => {
   const made = view();
   let reached = 0;
