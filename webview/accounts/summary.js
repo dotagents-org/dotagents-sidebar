@@ -17,8 +17,8 @@ const agentSummary = (() => {
     const { windows, worst, inUse } = agentUsage.summary(profile, slots);
     const el = document.createElement("button");
     el.className = "account-row";
-    el.title = [name, ...windows.map((w) => `${agentUsage.label(w)} ${w.pct}%`), inUse && "In use"].filter(Boolean).join(" · ");
-    el.setAttribute("aria-label", `Open Accounts, ${el.title}`);
+    el.title = [name, ...windows.map((w) => `${agentUsage.label(w)} ${w.pct}%`), inUse && "In use"].filter(Boolean).join("  ");
+    el.setAttribute("aria-label", `Open Accounts, ${[name, ...windows.map((w) => `${agentUsage.label(w)} ${w.pct}%`), inUse && "in use"].filter(Boolean).join(", ")}`);
     el.addEventListener("click", openAccounts);
     const face = document.createElement("canvas");
     window.dotagentsAvatar.mount(face, { who: name, color, state: avatar || "asleep", working: !!working, size: 20 });
