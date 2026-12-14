@@ -313,7 +313,7 @@ const agentList = (() => {
         else live.delete(id);
         refresh();
       },
-      usage(data) {
+      usage(data, onChange) {
         const { sides, slots } = data;
         const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
         const next = { sides, slots, profiles };
@@ -321,6 +321,7 @@ const agentList = (() => {
         usage = next;
         recentItems.clear();
         refresh();
+        onChange?.();
       },
       working(ids) {
         working = new Set(ids);
