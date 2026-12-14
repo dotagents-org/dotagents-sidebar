@@ -676,6 +676,32 @@
     return sash;
   }
 
+  // Keep the preferred width when a narrower window temporarily limits it.
+  let preferredWidth;
+  function sizeList(width, dragging = false) {
+    list.style.setProperty("--list-width", width == null ? "" : `${agentListWidth.clamp(width, innerWidth, dragging)}px`);
+  }
+  function saveListWidth(width) {
+    preferredWidth = width;
+    sizeList(width);
+    vscode.postMessage({ type: "listWidth", width });
+  }
+  const listSash = createSash("row", (event) => {
+    const from = list.offsetWidth - 1; // Exclude the border but keep the scrollbar.
+    let width = from;
+    const move = (e) => {
+      width = from + event.clientX - e.clientX;
+      sizeList(width, true);
+    };
+    const save = () => {
+      if (width !== from) saveListWidth(agentListWidth.clamp(width, innerWidth));
+    };
+    return { move, save, cancel: () => sizeList(preferredWidth) };
+  });
+  listSash.addEventListener("dblclick", () => saveListWidth(null));
+  list.before(listSash);
+  window.addEventListener("resize", () => sizeList(preferredWidth));
+
   // The view's title follows the tab: "Accounts" on the accounts tab, the active session's agent on
   // a session, "Sidebar" (the manifest's name) with neither
   let shownTitle = null; // unknown until the first draw, so a reloaded page sets it again
@@ -720,6 +746,8 @@
       refreshWorkspaces();
     },
     init(msg) {
+      preferredWidth = msg.listWidth;
+      sizeList(preferredWidth);
       sessionList.restore(msg.live);
       initialized = true;
       state = msg.state;

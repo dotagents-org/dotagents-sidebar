@@ -35,8 +35,9 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |
 | `src/log.js` | The sidebar's logs, `sidebar.log` and `host.log`, in the format of the core's `docs/logs.md` (a copy of its writer) |
 | `src/accounts/providers.js` | The one table of the account providers (Claude, ChatGPT): name, tool, mark and status bar icon. `src/accounts/accounts.js` reads it and posts it to the panel with the usage; a provider the table lacks is skipped |
-| `webview/terminals/view.js`, `webview/terminals/view.css` | The webview: a terminal per session, the splits, the title strip |
+| `webview/terminals/view.js`, `webview/terminals/view.css` | The webview: a terminal per session, shared dividers for splits and the session list, the title strip |
 | `src/shared/drag.js` | What dragging a session in the list does, worked out as the terminal panel's tabs do it |
+| `src/shared/list-width.js` | The session list's width limits and when it collapses to icons |
 | `src/shared/layout.js` | How a split's panes share the view: a tree of halves side by side or one over the other, with their ratios, as herdr lays out its panes |
 | `src/shared/keys.js` | Which keys go to VS Code, worked out from the keybindings |
 | `shell/bash-cwd.sh` | Run by a terminal session's bash after `~/.bashrc`: reports the current folder (OSC 7) at each prompt |

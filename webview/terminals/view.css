@@ -266,7 +266,7 @@ body.vscode-high-contrast-light #header .window {
   z-index: 1;
 }
 
-.split.row > .sash {
+:is(.split.row, body) > .sash {
   width: 0;
   cursor: ew-resize;
 }
@@ -282,7 +282,7 @@ body.vscode-high-contrast-light #header .window {
   background: var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
 }
 
-.split.row > .sash::after {
+:is(.split.row, body) > .sash::after {
   top: 0;
   bottom: 0;
   left: 0;
@@ -301,7 +301,7 @@ body.vscode-high-contrast-light #header .window {
   position: absolute;
 }
 
-.split.row > .sash::before {
+:is(.split.row, body) > .sash::before {
   top: 0;
   bottom: 0;
   left: -2px;
@@ -329,6 +329,14 @@ body.resizing.row * {
 body.resizing.column,
 body.resizing.column * {
   cursor: ns-resize !important;
+}
+
+body > .sash {
+  touch-action: none;
+}
+
+body > .sash:is(:hover, .active)::after {
+  background: var(--vscode-focusBorder);
 }
 
 /* The narrow list keeps the agent marks and the split connectors. */
@@ -481,10 +489,11 @@ body.moving .item {
 }
 
 .ghost {
+  box-sizing: border-box;
   position: fixed;
   left: 0;
   top: 0;
-  width: var(--list-width);
+  container-type: inline-size;
   z-index: 10;
   pointer-events: none;
   opacity: 0.85;
@@ -525,11 +534,6 @@ body.moving .item {
   :root {
     --list-width: 250px;
   }
-
-  /* The drag ghost is a child of the body. */
-  body {
-    container-type: inline-size;
-  }
 }
 
 #list,
@@ -545,8 +549,7 @@ body.moving .item {
     border-radius: 4px;
   }
 
-  :is(#list, #workspaces) .item:not(.fixed),
-  .item.ghost {
+  :is(#list, #workspaces, .ghost) .item:not(.fixed) {
     padding: 0 10px 0 14px;
     box-sizing: border-box;
   }

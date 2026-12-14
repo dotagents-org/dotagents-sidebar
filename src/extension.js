@@ -12,6 +12,7 @@ const { workspaces } = require("./sessions/workspaces.js");
 const history = require("./sessions/history.js");
 const sessions = require("./sessions/sessions.js");
 const layout = require("./shared/layout.js");
+const { valid: validListWidth } = require("./shared/list-width.js");
 const codexSessions = require("./sessions/codex-sessions.js");
 const keys = require("./shared/keys.js");
 const sessionHook = require("./sessions/session-hook.js");
@@ -149,6 +150,10 @@ const PAGE_MESSAGES = {
     this.post({ type: "working", ids: [...this.working] });
     if (this.accounts) this.post(this.accounts.api.message());
     this.refreshHistory();
+  },
+  listWidth(msg) {
+    if (msg.width !== null && !validListWidth(msg.width)) return;
+    this.context.workspaceState.update("listWidth", msg.width ?? undefined);
   },
   recentOpen(msg) {
     if (typeof msg.open !== "boolean") return;
@@ -522,7 +527,9 @@ class SidebarView {
       if (s.cols && s.rows) sizes[id] = { cols: s.cols, rows: s.rows };
     }
     const live = Object.keys(running).filter((id) => running[id].running);
-    this.post({ type: "init", state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
+    const saved = this.context.workspaceState.get("listWidth");
+    const listWidth = validListWidth(saved) ? saved : undefined;
+    this.post({ type: "init", listWidth, state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
   }
 
   start(id, fresh = false) {
@@ -947,6 +954,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <script nonce="${nonce}" src="${uri("src", "shared", "recent.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "drag.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
+<script nonce="${nonce}" src="${uri("src", "shared", "list-width.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("avatar.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("workspaces.js")}"></script>` : ""}

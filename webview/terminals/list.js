@@ -89,8 +89,11 @@ const agentList = (() => {
           list.setPointerCapture(event.pointerId);
         } catch {}
         // A cloned canvas loses its pixels, so draw the avatar again for the drag.
-        drag.ghost = item(session);
-        drag.ghost.classList.add("ghost");
+        // The list would clip a fixed descendant, so give the copy its own query container.
+        drag.ghost = document.createElement("div");
+        drag.ghost.className = "ghost";
+        drag.ghost.style.width = `${list.clientWidth}px`;
+        drag.ghost.append(item(session));
         document.body.append(drag.ghost);
         document.body.classList.add("moving");
         // The list scrolls while the pointer is near its top or bottom edge
