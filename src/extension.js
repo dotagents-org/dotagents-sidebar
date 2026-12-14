@@ -4,8 +4,8 @@ const os = require("os");
 const path = require("path");
 const vscode = require("vscode");
 const { writer } = require("./log.js");
-const { spawn } = require("child_process");
 const host = require("./host/host.js");
+const { HostClient } = require("./host/host-client.js");
 const { AGENTS, agentOf, TERMINAL, terminalCommand, newConversation, command, conversationArgs, env } = require("./sessions/agent.js");
 const sessions = require("./sessions/sessions.js");
 const layout = require("./shared/layout.js");
@@ -258,9 +258,18 @@ class SidebarView {
     this.claudeSettings = context.globalStorageUri && path.join(context.globalStorageUri.fsPath, "claude-session-hook.json");
     // Session id -> what the extension knows of its agent; the process and the screen live in the host
     this.terminals = new Map();
-    this.snapshots = []; // the replies the host still owes, in order
-    this.hostReady = undefined;
-    this.disposed = false;
+    this.hostClient = new HostClient({
+      where: () => {
+        const key = hostKey(this.windowId());
+        return {
+          socket: host.socketPath(key),
+          legacySocket: host.socketPath(key.replace(/^p\d+/, this.context.extension.packageJSON.version)),
+          appRoot: vscode.env.appRoot,
+        };
+      },
+      onMessage: (msg) => this.onHost(msg),
+      onLost: () => this.onHostLost(),
+    });
     this.keys = undefined; // the keys VS Code keeps, once worked out
     this.palette = undefined; // the theme colors the page reported, for the color picker's dots
     // The output channel, and sidebar.log for when the window is gone (src/log.js)
@@ -365,64 +374,9 @@ class SidebarView {
     return terminal;
   }
 
-  // The connection to this window's host, which is started when it isn't running
-  connectHost() {
-    if (!this.hostReady) {
-      this.hostReady = this.reachHost().catch((err) => {
-        this.hostReady = undefined;
-        throw err;
-      });
-    }
-    return this.hostReady;
-  }
-
-  async reachHost() {
-    const socket = host.socketPath(hostKey(this.windowId()));
-    const connect = () =>
-      host.connect(
-        socket,
-        (msg) => this.onHost(msg),
-        () => this.onHostLost()
-      );
-    try {
-      return await connect();
-    } catch {
-      // not running yet
-    }
-    // A host started before the socket was named by protocol (an earlier version) was named by version
-    const legacy = host.socketPath(hostKey(this.windowId()).replace(/^p\d+/, this.context.extension.packageJSON.version));
-    try {
-      return await host.connect(
-        legacy,
-        (msg) => this.onHost(msg),
-        () => this.onHostLost()
-      );
-    } catch {
-      // none either
-    }
-    // Detached, so it outlives the extension; ELECTRON_RUN_AS_NODE makes VS Code's own
-    // executable run it as plain Node on the desktop
-    const child = spawn(process.execPath, [path.join(__dirname, "host", "host.js"), socket, vscode.env.appRoot], {
-      detached: true,
-      stdio: "ignore",
-      cwd: os.homedir(),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-    });
-    child.unref();
-    for (let i = 0; i < 50; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      try {
-        return await connect();
-      } catch {
-        // still starting
-      }
-    }
-    throw new Error("The agents' host did not start.");
-  }
-
   async send(msg) {
     try {
-      (await this.connectHost()).send(msg);
+      await this.hostClient.send(msg);
     } catch (err) {
       if (msg.id) this.post({ type: "output", id: msg.id, data: notice(err.message) });
     }
@@ -436,18 +390,11 @@ class SidebarView {
       case "exit":
         this.exited(msg.id, msg.exitCode);
         break;
-      case "snapshot":
-        this.snapshots.shift()?.(msg.sessions);
-        break;
     }
   }
 
   // The host stopped (killed, or the machine is low on memory): the agents stopped with it
   onHostLost() {
-    if (this.disposed) return;
-    this.hostReady = undefined;
-    for (const [, resolve] of this.snapshots.entries()) resolve({});
-    this.snapshots = [];
     for (const [id, terminal] of this.terminals) {
       if (terminal.exited || !terminal.started) continue;
       terminal.exited = true;
@@ -461,18 +408,6 @@ class SidebarView {
     if (typeof msg.type === "string" && Object.hasOwn(PAGE_MESSAGES, msg.type)) return PAGE_MESSAGES[msg.type].call(this, msg);
   }
 
-  async snapshot() {
-    try {
-      const channel = await this.connectHost();
-      return await new Promise((resolve) => {
-        this.snapshots.push(resolve);
-        channel.send({ type: "snapshot" });
-      });
-    } catch {
-      return {};
-    }
-  }
-
   // Send the page everything it draws: the sessions and each screen as the host has it. After a
   // window reload, this is where the agents that kept running show up again
   async replay() {
@@ -481,7 +416,7 @@ class SidebarView {
       this.context.workspaceState.update("sessions", this.state);
     }
     this.watchCodex(); // a Codex session found no conversation before the window reloaded
-    const running = await this.snapshot();
+    const running = await this.hostClient.snapshot();
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)
     for (const [id, s] of Object.entries(running)) {
@@ -871,10 +806,9 @@ class SidebarView {
 
   // The window is reloading or closing: let go of the host, which keeps the agents running
   dispose() {
-    this.disposed = true;
     clearInterval(this.watching);
     // The host first: its channel closes even if anything after this fails
-    this.hostReady?.then((channel) => channel.close()).catch(() => {});
+    this.hostClient.close();
     this.log.dispose();
   }
 

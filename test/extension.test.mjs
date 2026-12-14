@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const sessions = require("../src/sessions/sessions.js");
 const { AGENTS, command, conversationArgs, env, terminalCommand } = require("../src/sessions/agent.js");
 const sessionHook = require("../src/sessions/session-hook.js");
+const host = require("../src/host/host.js");
 
 // Load the real view with VS Code and logging replaced; keep its class private in production.
 function view(kind, { picks = [], config = {}, storage, folder = true, workspace = new Map() } = {}) {
@@ -57,8 +58,9 @@ function view(kind, { picks = [], config = {}, storage, folder = true, workspace
   const view = new extension.exports.SidebarView(context);
   view.state = sessions.add(view.state, kind === "terminal" ? "Terminal" : "Claude Code", kind);
   view.view = { webview: { postMessage: (msg) => messages.push(msg) } };
-  view.connectHost = async () => ({ send: (msg) => messages.push(msg) });
-  return { view, messages, ran, asked, clipboard, told, warned, global, vscode, extension, disposed: () => disposed };
+  const realHostClient = view.hostClient;
+  view.hostClient = { send: async (msg) => messages.push(msg), snapshot: async () => ({}), close() {} };
+  return { view, realHostClient, messages, ran, asked, clipboard, told, warned, global, vscode, extension, disposed: () => disposed };
 }
 
 test("the title strip's buttons run only the commands it draws", () => {
@@ -98,12 +100,34 @@ for (const kind of [undefined, "terminal"]) {
   });
 }
 
+test("the host client looks for the host by protocol, then by the extension's version, and passes the host's messages and loss to the view", () => {
+  const made = view();
+  const { view: sidebar, realHostClient: client, extension, vscode, messages } = made;
+  sidebar.context.extension = { packageJSON: { version: "9.8.7" } };
+  vscode.env.appRoot = "/vscode/app";
+  const key = extension.exports.hostKey(sidebar.windowId());
+  assert.match(key, /^p\d+-/);
+  assert.deepEqual(client.where(), {
+    socket: host.socketPath(key),
+    legacySocket: host.socketPath(key.replace(/^p\d+/, "9.8.7")),
+    appRoot: "/vscode/app",
+  });
+  const id = sidebar.state.active;
+  sidebar.session(id);
+  sidebar.terminal(id).started = true;
+  client.onMessage({ type: "output", id, data: "hi" });
+  assert.deepEqual(messages.at(-1), { type: "output", id, data: "hi" });
+  client.onLost();
+  assert.equal(sidebar.terminal(id).exited, true);
+  assert.equal(messages.at(-1).type, "output");
+  sidebar.dispose();
+});
+
 test("dispose closes the host channel and the output channel", async () => {
   const { view: sidebar, disposed } = view();
   let closed = 0;
-  sidebar.hostReady = Promise.resolve({ close() { closed++; } });
+  sidebar.hostClient = { close() { closed++; } };
   sidebar.dispose();
-  await sidebar.hostReady;
   assert.equal(closed, 1);
   assert.equal(disposed(), 1);
 });
