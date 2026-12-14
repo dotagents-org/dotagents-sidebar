@@ -207,7 +207,8 @@ const agentList = (() => {
         const state = span("hover-line hover-muted");
         state.append(span(busy || running ? "hover-dot running" : "hover-dot"), span("", status));
         const lines = [span("hover-title", name), who, state];
-        if (time) lines.push(span("hover-line hover-muted", `${open ? "Started" : "Last active"} ${agentRecent.age(time, Date.now())} ago`));
+        const when = agentRecent.age(time, Date.now());
+        if (when) lines.push(span("hover-line hover-muted", `${open ? "Started" : "Last active"} ${when === "now" ? "just now" : `${when} ago`}`));
         if (record?.remote) lines.push(span("hover-line hover-muted", record.remote));
         return lines;
       });

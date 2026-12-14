@@ -26,12 +26,17 @@ const agentHover = (() => {
     card.replaceChildren(...build());
     document.body.append(card);
     shown = el;
-    // To the left of the row, over the terminal; under the row's top, kept in the window.
+    // To the left of the row, over the terminal. Without room there it goes below the row, or above
+    // it, never over the row itself, so the row stays clickable.
     const row = el.getBoundingClientRect();
     const { width, height } = card.getBoundingClientRect();
-    const left = row.left - width - 6 >= 4 ? row.left - width - 6 : Math.max(4, row.right - width);
-    const top = Math.min(Math.max(4, row.top), innerHeight - height - 4);
-    card.style.left = `${left}px`;
+    let left = row.left - width - 6;
+    let top = Math.min(Math.max(4, row.top), innerHeight - height - 4);
+    if (left < 4) {
+      left = Math.min(Math.max(4, row.left), innerWidth - width - 4);
+      top = row.bottom + 4 + height <= innerHeight - 4 ? row.bottom + 4 : row.top - 4 - height;
+    }
+    card.style.left = `${Math.max(4, left)}px`;
     card.style.top = `${Math.max(4, top)}px`;
   }
 
