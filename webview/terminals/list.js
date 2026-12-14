@@ -11,7 +11,7 @@ const agentList = (() => {
   // kind(session), label(session): what the session runs and its name.
   // activate(session): a row was clicked. openAccounts(): the accounts row was clicked.
   // post(message): to the extension, for list actions.
-  function create({ element: list, state, accountsShown, accounts, theme, kind, label, activate, openAccounts, post }) {
+  function create({ element: list, state, accountsShown, accounts, theme, kind, label, activate, openAccounts, post, hover = { set(_el, _build) {} } }) {
     // Dragging in the list. Pointer events rather than the browser's drag and drop, so it works the
     // same in every webview, scrolls the list near its edges and is cancelled by Escape. What a drop
     // does is src/shared/drag.js, as the terminal panel's tabs do it: a session's whole group goes next
@@ -190,15 +190,29 @@ const agentList = (() => {
       age.dataset.time = String(time || 0);
       first.append(span("session-name", name), age);
       const second = span("session-line detail");
-      const source = [account.name, record?.remote].filter(Boolean).join(" · ");
+      const source = [account.name, record?.remote].filter(Boolean).join("  ");
+      const accountColor = account.color && `color-mix(in srgb, ${account.color} var(--account-weight), var(--account-mix))`;
       const accountName = span("account", source);
-      if (account.color) accountName.style.color = `color-mix(in srgb, ${account.color} var(--account-weight), var(--account-mix))`;
+      if (accountColor) accountName.style.color = accountColor;
       second.append(span("agent", agent.name), accountName);
       text.append(first, second);
-      el.title = [name, name !== agent.name && agent.name, source, running ? "Running" : "Ended"].filter(Boolean).join(" · ");
-      if (working.has(open ? session.conversation : record.id)) {
+      const busy = working.has(open ? session.conversation : record.id);
+      const status = busy ? "Working…" : running ? "Running" : "Ended";
+      el.setAttribute("aria-label", [name, name !== agent.name && agent.name, source, status].filter(Boolean).join(", "));
+      hover.set(el, () => {
+        const who = span("hover-line");
+        const accountLine = span("hover-account", account.name || "");
+        if (accountColor) accountLine.style.color = accountColor;
+        who.append(span("hover-agent", agent.name), accountLine);
+        const state = span("hover-line hover-muted");
+        state.append(span(busy || running ? "hover-dot running" : "hover-dot"), span("", status));
+        const lines = [span("hover-title", name), who, state];
+        if (time) lines.push(span("hover-line hover-muted", `${open ? "Started" : "Last active"} ${agentRecent.age(time, Date.now())} ago`));
+        if (record?.remote) lines.push(span("hover-line hover-muted", record.remote));
+        return lines;
+      });
+      if (busy) {
         el.setAttribute("aria-busy", "true");
-        el.title += " · Working…";
         second.replaceChildren(span("agent", "Working…"));
       }
       el.append(avatar, text);
@@ -340,7 +354,6 @@ const agentList = (() => {
       el.className = "item recent";
       describe(el, row, row, false);
       el.disabled = working.has(row.id);
-      el.setAttribute("aria-label", el.title);
       el.addEventListener("click", click);
       return el;
     }

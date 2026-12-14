@@ -12,6 +12,7 @@ declare const agentCanvasFont: typeof import("./terminals/canvas-font.js");
 declare const agentUsage: typeof import("./accounts/usage.js");
 declare const agentWorkspaces: typeof import("./accounts/workspaces.js");
 declare const agentList: typeof import("./terminals/list.js");
+declare const agentHover: typeof import("./terminals/hover.js");
 
 declare const Terminal: typeof import("@xterm/xterm").Terminal;
 declare const FitAddon: typeof import("@xterm/addon-fit");

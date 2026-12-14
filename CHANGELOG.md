@@ -6,6 +6,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
+- **Session hover card.** Resting on a session row shows its full name, agent, account, state and age in a card like VS Code's hovers, in place of the browser tooltip.
 - **Accounts at the foot of the session list.** Live avatars, 5h and 7d usage and a dot for accounts in use replace the first tab. Select any row to open the full panel.
 - **Sessions by workspace in Accounts.** See running sessions and expand Recent for each folder below the account cards. Select or resume a session here, or open another workspace in its own window.
 - **Archive Session and Delete Session.** Right-click an open or recent session to save a Markdown copy in the workspace or permanently delete the conversation after confirmation. Deletion waits for the agent to stop and suggests retrying from Recent if it is still running.

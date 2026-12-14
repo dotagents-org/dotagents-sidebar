@@ -746,3 +746,47 @@ body.moving .item {
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* The session hover card (webview/terminals/hover.js), as VS Code's own hovers look */
+.hover-card {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+  padding: 8px 10px;
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background));
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-widget-border, var(--vscode-panel-border)));
+  border-radius: 4px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+  font-size: 12px;
+  pointer-events: auto;
+}
+
+.hover-card .hover-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hover-card .hover-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hover-card .hover-muted {
+  color: var(--vscode-descriptionForeground);
+}
+
+.hover-card .hover-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground);
+}
+
+.hover-card .hover-dot.running {
+  background: var(--ok, var(--vscode-testing-iconPassed, #00b84d));
+}

@@ -44,6 +44,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/links.js` | The file paths in a terminal line, as candidates for links; the extension says which exist and opens them |
 | `webview/terminals/title.js` | What an agent's window title says about its conversation: the status mark dropped, and for Codex the project part, the last one when it is the session's folder's name |
 | `webview/terminals/list.js` | The session list: collapsible sections with per-workspace state, process dots from the host snapshot and lifecycle messages, the sticky account summary and dragging rows; the view hands in the state and what a click does |
+| `webview/terminals/hover.js` | The hover card of a session row: shown beside the row after a short rest, closed on leaving, a click, a key or a scroll |
 | `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time and selects the summary windows and active slots |
 | `webview/accounts/workspaces.js` | Draws running and recent conversations below the cards with the list's conversation button. Only expanded folders paint recent avatars. The view requests a snapshot on opening Accounts and on session changes, independently of usage updates |
 | `webview/accounts/` | The accounts tab: the panel (`panel.js`, `panel.css`) and the avatars, drawn live (`avatar.js`) |

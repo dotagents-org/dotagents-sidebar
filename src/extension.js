@@ -957,6 +957,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("usage.js")}"></script>
 <script nonce="${nonce}" src="${panel("avatar.js")}"></script>` : ""}
+<script nonce="${nonce}" src="${uri("webview", "terminals", "hover.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("workspaces.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "view.js")}"></script>

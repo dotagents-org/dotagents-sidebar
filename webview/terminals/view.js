@@ -375,6 +375,7 @@
 
   // The session list. The view keeps what it shows (state, the accounts tab) and what a click does
   const sessionList = agentList.create({
+    hover: agentHover,
     element: list,
     state: () => state,
     accountsShown: () => showAccounts,

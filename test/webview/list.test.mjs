@@ -46,7 +46,7 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   assert.equal(recentHead.children[0]["aria-label"], "Recent");
   recentHead.children[0].click();
   const recent = rows.children[0];
-  assert.match(recent.title, /Review · Codex · Ended/);
+  assert.match(recent["aria-label"], /Review, Codex, Ended/);
   const menu = JSON.parse(recent.dataset.vscodeContext);
   assert.equal(menu.webviewSection, "recent");
   assert.equal(menu.conversation, row.id);
@@ -66,7 +66,7 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   assert.equal(heading.children[0]["aria-expanded"], "true");
   assert.equal(recentHead.children[0]["aria-expanded"], "true");
   assert.equal(rows.children.length, 0);
-  assert.match(open.title, /Review · Codex · Running/);
+  assert.match(open["aria-label"], /Review, Codex, Running/);
   assert.equal(JSON.parse(open.dataset.vscodeContext).sessionId, "s1");
   assert.equal(open.children[0].children.at(-1).className, "dot running");
   list.pointerdown({ button: 0, pointerId: 1, target: { closest: () => open } });
@@ -115,14 +115,14 @@ test("Accounts paints running rows immediately and remembers each folder's Recen
   const [heading, live, details] = root.children[0].children;
   assert.deepEqual([heading.textContent, heading.title], ["one", "/one"]);
   assert.deepEqual(faces, [["work", "#123456"]]);
-  assert.match(live.title, /Running/);
+  assert.match(live["aria-label"], /Running/);
   assert.equal(details.open, false);
   details.open = true;
   details.toggle();
   draw();
   assert.equal(root.children[1].children[1].open, false);
   const button = root.children[0].children[2].children[1];
-  assert.match(button.title, /Ended/);
+  assert.match(button["aria-label"], /Ended/);
   for (const row of [live, button]) {
     assert.equal(JSON.parse(row.dataset.vscodeContext).preventDefaultContextMenuItems, true);
     let prevented = false;
