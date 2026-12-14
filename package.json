@@ -38,6 +38,7 @@
   ],
   "main": "./src/extension.js",
   "activationEvents": [
+    "onStartupFinished",
     "onTerminalProfile:dotagentsSidebar.profile.claude",
     "onTerminalProfile:dotagentsSidebar.profile.codex"
   ],

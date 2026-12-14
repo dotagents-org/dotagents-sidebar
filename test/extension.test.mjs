@@ -523,6 +523,18 @@ test("a Codex conversation saved before the hook counts as a guess: Codex's list
     sidebar.dispose();
   }));
 
+test("a window with sessions greets the host as it starts, before its view is shown; one without them doesn't", () => {
+  const made = view();
+  let reached = 0;
+  made.view.hostClient = { connect: async () => { reached++; } };
+  made.view.state = { ...made.view.state, sessions: [] };
+  made.view.keepAgents();
+  assert.equal(reached, 0);
+  made.view.state = { ...made.view.state, sessions: [{ id: "s1", name: "Claude Code" }] };
+  made.view.keepAgents();
+  assert.equal(reached, 1);
+});
+
 test("an empty window's sessions are found again after a reload by the id the window keeps, and is another window's own", () => {
   const workspace = new Map();
   const key = (made) => {

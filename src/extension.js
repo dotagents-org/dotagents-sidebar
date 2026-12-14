@@ -499,6 +499,12 @@ class SidebarView {
 
   // Send the page everything it draws: the sessions and each screen as the host has it. After a
   // window reload, this is where the agents that kept running show up again
+  // A window that reloads with the view hidden draws nothing, but its agents are still its own: it
+  // greets the host at once, so they don't stop a minute later as a closed window's would
+  keepAgents() {
+    if (this.state.sessions.length) this.hostClient.connect().catch((err) => this.log.error("Could not reach dotagents host", err));
+  }
+
   async replay() {
     if (!this.state.sessions.length) {
       this.state = sessions.add(this.state, AGENTS.claude.name);
@@ -987,6 +993,7 @@ function terminalOptions(context, agent) {
 
 async function activate(context) {
   const view = new SidebarView(context);
+  view.keepAgents();
   view.workOutKeys().catch((err) => view.log.error("Could not work out the shortcut keys", err));
   // Before the view is drawn, so the page is built once, with the accounts tab or without it
   try {
