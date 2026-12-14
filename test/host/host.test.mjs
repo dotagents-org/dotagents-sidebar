@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import net from "node:net";
@@ -192,9 +193,43 @@ test("a second host on the same socket gives way to the first; a stale socket is
   const first = await createHost({ pty: fakePty(), socketPath, grace: 1000 });
   await assert.rejects(createHost({ pty: fakePty(), socketPath, grace: 1000 }), /already running/);
   await first.close();
-  if (process.platform !== "win32") fs.writeFileSync(socketPath, ""); // left behind by a host that crashed
   const second = await createHost({ pty: fakePty(), socketPath, grace: 1000 });
   await second.close();
+});
+
+test("a socket left by a host that crashed is replaced; a file that isn't a socket is never deleted", { skip: process.platform === "win32" }, async () => {
+  const socketPath = testSocket(tmp());
+  // A process that listens and is killed, so its socket stays behind
+  const child = spawn(process.execPath, ["-e", "require('net').createServer().listen(process.argv[1], () => console.log('up'))", socketPath], { stdio: ["ignore", "pipe", "ignore"] });
+  await new Promise((resolve) => child.stdout.once("data", resolve));
+  child.kill("SIGKILL");
+  await new Promise((resolve) => child.once("exit", resolve));
+  assert.ok(fs.lstatSync(socketPath).isSocket());
+  const h = await createHost({ pty: fakePty(), socketPath, grace: 1000 });
+  await h.close();
+  fs.writeFileSync(socketPath, "notes");
+  await assert.rejects(createHost({ pty: fakePty(), socketPath, grace: 1000 }), /not a socket/);
+  assert.equal(fs.readFileSync(socketPath, "utf8"), "notes");
+});
+
+test("two snapshots asked for at once both come back, in order, and the output after them once", async () => {
+  const pty = fakePty();
+  const h = await createHost({ pty, socketPath: testSocket(tmp()), grace: 1000 });
+  const a = await client(h.socketPath);
+  a.send(create);
+  await wait(30);
+  const proc = pty.spawned[0];
+  proc.emit("before\r\n");
+  a.send({ type: "snapshot" });
+  a.send({ type: "snapshot" });
+  a.send({ type: "input", id: "s1", data: "x" });
+  await wait(30);
+  proc.emit("after\r\n");
+  await wait(100);
+  const types = a.got.filter((m) => m.type !== "output" || m.data.includes("after")).map((m) => m.type);
+  assert.deepEqual(types.slice(-3), ["snapshot", "snapshot", "output"]);
+  a.channel.close();
+  await h.close();
 });
 
 test("the socket folder is the user's alone", { skip: process.platform === "win32" }, () => {
