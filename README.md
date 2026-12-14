@@ -115,7 +115,7 @@ For the accounts, set up [dotagents](https://github.com/dotagents-org/dotagents-
 
 - [Getting started](docs/getting-started.md): requirements, installing, the first session, updates.
 - [Sessions](docs/sessions.md): sessions and splits, the conversation, keys, commands and settings.
-- [Accounts](docs/accounts.md): the accounts tab, the avatars, the status bar, and how the view finds dotagents.
+- [Accounts](docs/accounts.md): the account summary and panel, the avatars, the status bar, and how the view finds dotagents.
 - [Architecture and development](docs/architecture.md): the webview and the host, the files, tests, releases.
 - [Troubleshooting and limits](docs/troubleshooting.md).
 

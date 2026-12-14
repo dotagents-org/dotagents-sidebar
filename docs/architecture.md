@@ -12,7 +12,7 @@ The host is named by workspace and protocol (`PROTOCOL` in `src/host/host.js`), 
 
 ## The accounts
 
-`src/accounts/server-client.js` is the client of `dotagents start` (the address and token in `start.json`, the authenticated call, the background start when none answers, the refusal of another `apiVersion`). `src/accounts/accounts.js` uses it, shows the status bar and the switch, and gives the view what the accounts tab needs: the panel's folder, what the panel is told and when it changes, and its actions. The rules (the states, the projections, the switch itself) live in dotagents; the extension only shows them ([Accounts](accounts.md)).
+`src/accounts/server-client.js` is the client of `dotagents start` (the address and token in `start.json`, the authenticated call, the background start when none answers, the refusal of another `apiVersion`). `src/accounts/accounts.js` uses it, shows the status bar and the switch, and gives the view what the account summary and panel need: the panel's folder, what the panel is told and when it changes, and its actions. The rules (the states, the projections, the switch itself) live in dotagents; the extension only shows them ([Accounts](accounts.md)).
 
 ## Files
 
@@ -31,7 +31,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/sessions/history.js` | Reads workspace conversations through the accounts client, sorts them by last activity and resumes a conversation selected from that snapshot |
 | `src/shared/recent.js` | Filters out open and duplicate conversations, formats elapsed time and matches transcript labels to usage profiles, falling back to the local slot for open agents |
 | `src/sessions/sessions.js` | The session list: add, split, close, rename, colors, restore, and each split's layout |
-| `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the status bar, the switch, what the accounts tab is told |
+| `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the status bar, the switch, what the account summary and panel are told |
 | `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |
 | `src/log.js` | The sidebar's logs, `sidebar.log` and `host.log`, in the format of the core's `docs/logs.md` (a copy of its writer) |
 | `src/accounts/providers.js` | The one table of the account providers (Claude, ChatGPT): name, tool, mark and status bar icon. `src/accounts/accounts.js` reads it and posts it to the panel with the usage; a provider the table lacks is skipped |
@@ -47,7 +47,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/hover.js` | The hover card of a session row: shown beside the row after a short rest, closed on leaving, a click, a key or a scroll |
 | `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time and selects the summary windows and active slots |
 | `webview/accounts/workspaces.js` | Draws running and recent conversations below the cards with the list's conversation button. Only expanded folders paint recent avatars. The view requests a snapshot on opening Accounts and on session changes, independently of usage updates |
-| `webview/accounts/` | The accounts tab: the panel (`panel.js`, `panel.css`) and the avatars, drawn live (`avatar.js`) |
+| `webview/accounts/` | The accounts: the summary at the foot of the session list (`summary.js`), the full panel (`panel.js`, `panel.css`), the usage formatting both share (`usage.js`) and the avatars, drawn live (`avatar.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |
 | `scripts/avatars/generate.mjs` | The avatars as still pictures and strips, for documents (`assets/avatars/`); the same rules as `avatar.js` |
 | `scripts/readme/generate.mjs` | The README's pictures (`assets/readme/`): how the view works, how a session finds its conversation again, the avatars |

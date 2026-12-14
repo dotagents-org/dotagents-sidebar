@@ -4,9 +4,9 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core), one person ho
 
 ## When it shows
 
-The accounts tab and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `$XDG_CONFIG_HOME/dotagents`, or `~/.config/dotagents`). Without it, the view has the sessions only.
+The account summary at the foot of the session list, its panel and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `$XDG_CONFIG_HOME/dotagents`, or `~/.config/dotagents`). Without it, the view has the sessions only.
 
-## The accounts tab
+## The summary and the panel
 
 The Accounts heading at the foot of the session list shows how old the usage data is. Each row shows a live avatar and the 5h and 7d percentages. A dot marks an account in use on either side.
 
@@ -15,12 +15,12 @@ The heading collapses the summary. Hover or focus it to reveal Refresh. Click an
 - the accounts grouped by provider, Claude first, when there are two: a header with the provider's mark (Claude, OpenAI), its name and its plan, by the product's name, with the seats (*Team  2 seats* for Claude, *Business  2 seats* for ChatGPT, whose API still says `team`) when every account of the group has the same known plan, else the count; with one provider there is no header;
 - every account in a card with its avatar and name in its color. Click its mark to open Claude Desktop or the ChatGPT app on Windows, including from WSL when the Windows launcher is set up. Claude cards also show what their sessions are doing (*1 working*, *1 waiting on you*);
 - each usage window as a bar, with its percentage (green below 70%, amber from 70%, red from 90%), reset time and projection (*at this pace, runs out 16:40*). Both providers show the 5-hour and weekly windows. Claude also shows per-model windows when available;
-- where the account is (*on WSL*, *on Windows and WSL*) and a `[ switch ]` that puts it on both sides of the machine; one side only is `dotagents switch <profile> --here`, in a terminal. After a switch, the panel and the notification say what to do next, in the words `dotagents switch` ends with: Claude's open conversations go on in the new account once you type `continue`, and Codex sessions already open keep the old account until you restart them;
+- where the account is (*on WSL*, *on Windows and WSL*) and a **switch** button that puts it on both sides of the machine; one side only is `dotagents switch <profile> --here`, in a terminal. After a switch, the panel and the notification say what to do next, in the words `dotagents switch` ends with: Claude's open conversations go on in the new account once you type `continue`, and Codex sessions already open keep the old account until you restart them;
 - above the cards, how old the snapshot is and a ↻ button to run a refresh for both providers, subject to each profile's polling interval and retry delay. When the other side is offline, the same line shows its name and *off*.
 
 ## The avatars
 
-Each account has an avatar in its color and shape. Turing is a rounded square, Lovelace a circle, Hopper a hexagon and Dijkstra an arch. Other names get a shape from a hash of the name. dotagents' own is the `..` face. The eyes and the dot show the most urgent state: `error` (sign in again), `limit` (a window at 100%), `waiting` (a Claude Code session waits on you), `warn` (70% or more, or the pace runs out before the reset), `ok`, `asleep` (no fresh data). A Claude Code session at work makes its account's avatar hop. ChatGPT avatars show usage and login states. The avatars only move while the tab shows.
+Each account has an avatar in its color and shape. Turing is a rounded square, Lovelace a circle, Hopper a hexagon and Dijkstra an arch. Other names get a shape from a hash of the name. dotagents' own is the `..` face. The eyes and the dot show the most urgent state: `error` (sign in again), `limit` (a window at 100%), `waiting` (a Claude Code session waits on you), `warn` (70% or more, or the pace runs out before the reset), `ok`, `asleep` (no fresh data). A Claude Code session at work makes its account's avatar hop. ChatGPT avatars show usage and login states. The avatars only move while they show.
 
 ## The status bar
 
