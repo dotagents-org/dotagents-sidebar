@@ -6,7 +6,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Breaking
 
-- **The sessions need dotagents.** The agents run in `dotagents host`, one per side of the machine for every window, no longer in a host of the extension's own: install dotagents where the workspace runs. Without it, a session says how. Agents that ran in the old host start once more after the update (their conversations are picked up again). A reload brings back the end of each screen: the last 128 lines of history.
+- **The sessions need dotagents.** The agents run in `dotagents host`, one per side of the machine for every window, no longer in a host of the extension's own: install dotagents where the workspace runs. Without it, a session says how. Agents that ran in the old host start once more after the update (their conversations are picked up again). A reload brings back the end of each screen, as much history as VS Code's `terminal.integrated.persistentSessionScrollback` keeps for its own terminals (128 lines without it).
 
 ### Added
 
