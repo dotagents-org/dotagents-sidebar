@@ -118,3 +118,10 @@ test("without a peer, open sessions use the transcript's side or omit it until l
   await run("archive", open);
   assert.equal(calls[1][2].side, "Linux");
 });
+
+test("a successful delete invalidates the selected copy before releasing the row", async () => {
+  const { run, calls, view } = fixture();
+  view.forgetConversation = (target) => calls.push(target);
+  await run("delete", recent);
+  assert.deepEqual(calls.slice(-3), [{ id: "other", agent: "codex", side: "Windows" }, [], "refresh"]);
+});

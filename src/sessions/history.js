@@ -2,7 +2,6 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const { refusal } = require("../accounts/server-client.js");
-const { available } = require("../shared/recent.js");
 const sessions = require("./sessions.js");
 const { agentOf } = require("./agent.js");
 
@@ -56,8 +55,8 @@ function resumeFolder(folder, dir) {
 
 // Only the id comes from the click. A second click or a late reply must not open a duplicate.
 function resume(state, history, conversation, folder) {
-  const row = available(history, state.sessions).find((s) => s.id === conversation);
-  if (!row) return state;
+  const row = history.find((s) => s.id === conversation);
+  if (!row || (!row.remote && state.sessions.some((s) => s.conversation === conversation))) return state;
   if (row.running) throw new Error(`This conversation is already running ${row.remote ? "on " + row.remote : "in another window or terminal"}.`);
   if (row.remote) throw new Error(`Resume this conversation on ${row.remote}.`);
   const dir = resumeFolder(folder, row.cwd);

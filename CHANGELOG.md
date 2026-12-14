@@ -6,6 +6,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
+- **Sessions by workspace in Accounts.** See running sessions and expand Recent for each folder below the account cards. Select or resume a session here, or open another workspace in its own window.
 - **Archive Session and Delete Session.** Right-click an open or recent session to save a Markdown copy in the workspace or permanently delete the conversation after confirmation. Deletion waits for the agent to stop and suggests retrying from Recent if it is still running.
 - **Recent workspace conversations.** Expand Recent below the open sessions to resume a conversation in a new session. The section starts collapsed and remembers your choice per workspace. It stays hidden with an older core. A conversation running elsewhere shows a warning when clicked.
 - **Joining a split by dragging asks the side.** A session dropped on another with Shift opens the same list as Split Session (Right, Down, Left or Up, the side used last first) and joins on that side; it used to go to the right always. Escape leaves it where it was.

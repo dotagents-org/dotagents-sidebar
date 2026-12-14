@@ -46,6 +46,13 @@ test("only a listed conversation opens, once, with a confirmed id even after res
   }
 });
 
+test("an open local conversation does not suppress the warning for its peer copy", () => {
+  const state = { ...EMPTY, sessions: [{ conversation: "a" }] };
+  const peer = { ...record, side: "Windows" };
+  assert.throws(() => resume(state, historyOf([peer], "Windows"), "a"), /Resume this conversation on Windows/);
+  assert.throws(() => resume(state, historyOf([{ ...peer, running: true }], "Windows"), "a"), /running on Windows/);
+});
+
 test("a running conversation stays visible but cannot be resumed", () => {
   for (const side of ["WSL", "Windows"]) {
     const history = historyOf([{ ...record, side, running: true }], "Windows");

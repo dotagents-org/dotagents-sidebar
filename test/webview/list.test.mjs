@@ -7,6 +7,7 @@ import agentRecent from "../../src/shared/recent.js";
 function element() {
   return {
     children: [], style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} },
+    get childElementCount() { return this.children.length; },
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; },
     setAttribute(key, value) { this[key] = value; },
@@ -72,4 +73,46 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   assert.equal(timers.length, 1);
   timers.shift()();
   assert.equal(list.children[0].children[0].children.at(-1).className, "dot");
+});
+
+test("Accounts paints running rows immediately and remembers each folder's Recent disclosure", () => {
+  const root = element();
+  const messages = [];
+  const faces = [];
+  const context = vm.createContext({
+    document: { createElement: element }, agentRecent, setInterval() {},
+    window: { dotagentsAvatar: { still: (_, who, color) => faces.push([who, color]) } },
+  });
+  for (const file of ["terminals/list", "accounts/workspaces"]) {
+    vm.runInContext(fs.readFileSync(new URL(`../../webview/${file}.js`, import.meta.url), "utf8"), context);
+  }
+  const list = vm.runInContext("agentList", context).create({
+    element: element(), state: () => ({ sessions: [] }), theme: {}, kind: () => ({ name: "Codex" }),
+  });
+  list.usage({ profiles: [{ name: "work", provider: "chatgpt", color: "#123456" }] });
+  const draw = vm.runInContext("agentWorkspaces", context).create(root, list.conversationButton, (msg) => messages.push({ ...msg }));
+  const row = { id: "a", side: "WSL", provider: "codex", accounts: ["work"], running: true };
+  const recent = [{ ...row, id: "b", running: false }];
+  draw([{ folder: "/one", name: "one", running: [row], recent }, { folder: "/two", name: "two", running: [], recent }]);
+  const [heading, live, details] = root.children[0].children;
+  assert.deepEqual([heading.textContent, heading.title], ["one", "/one"]);
+  assert.deepEqual(faces, [["work", "#123456"]]);
+  assert.match(live.title, /Running/);
+  assert.equal(details.open, false);
+  details.open = true;
+  details.toggle();
+  draw();
+  assert.equal(root.children[1].children[1].open, false);
+  const button = root.children[0].children[2].children[1];
+  assert.match(button.title, /Ended/);
+  for (const row of [live, button]) {
+    assert.equal(JSON.parse(row.dataset.vscodeContext).preventDefaultContextMenuItems, true);
+    let prevented = false;
+    row.contextmenu({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  }
+  button.click();
+  assert.deepEqual(messages, [{ type: "openWorkspaceSession", folder: "/one", conversation: "b", provider: "codex", side: "WSL" }]);
+  draw([]);
+  assert.equal(root.children.length, 0);
 });

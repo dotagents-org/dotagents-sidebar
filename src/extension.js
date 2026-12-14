@@ -7,7 +7,8 @@ const { writer } = require("./log.js");
 const host = require("./host/host.js");
 const { HostClient } = require("./host/host-client.js");
 const { AGENTS, agentOf, TERMINAL, terminalCommand, newConversation, command, conversationArgs, env } = require("./sessions/agent.js");
-const { sessionAction } = require("./sessions/actions.js");
+const { sessionAction, openWorkspaceSession } = require("./sessions/actions.js");
+const { workspaces } = require("./sessions/workspaces.js");
 const history = require("./sessions/history.js");
 const sessions = require("./sessions/sessions.js");
 const layout = require("./shared/layout.js");
@@ -154,6 +155,12 @@ const PAGE_MESSAGES = {
     this.context.workspaceState.update("recentOpen", msg.open);
     if (msg.open) this.refreshHistory();
   },
+  workspaces() {
+    this.refreshWorkspaces();
+  },
+  openWorkspaceSession(msg) {
+    return openWorkspaceSession(vscode, this, msg);
+  },
   resumeRecent(msg) {
     if (this.working.has(msg.conversation)) return;
     try {
@@ -267,6 +274,8 @@ class SidebarView {
     this.working = new Set();
     this.history = [];
     this.historyRequest = 0;
+    this.groups = [];
+    this.workspaceRequest = 0;
     this.state = sessions.restore(context.workspaceState.get("sessions"));
     // Where each agent session's SessionStart hook writes its conversation (session-hook.js): a
     // file per session in the workspace's storage, and Claude Code's hook settings beside the
@@ -317,9 +326,44 @@ class SidebarView {
     const api = startAccounts(vscode, this.context);
     this.accounts = api ? { api, subscription: api.onDidChange((message) => {
       this.post(message);
+      if (message.type === "usage" && this.waitingForWorkspaces) this.refreshWorkspaces();
       if (message.type === "usage" && this.waitingForHistory) this.refreshHistory();
     }) } : undefined;
     if (this.accounts) this.context.subscriptions.push(this.accounts.subscription);
+  }
+
+  async refreshWorkspaces() {
+    const api = this.accounts?.api;
+    if (!api) return;
+    this.waitingForWorkspaces = api.message().type !== "usage";
+    if (this.waitingForWorkspaces) return;
+    const request = ++this.workspaceRequest;
+    try {
+      const records = await history.readRecords(api.client, "all=1");
+      if (request !== this.workspaceRequest) return;
+      const roots = (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === "file").map((f) => f.uri.fsPath);
+      this.groups = workspaces(records || [], roots, api.peer, codexSessions.pending(this.state.sessions));
+      this.postWorkspaces();
+    } catch (err) {
+      if (request !== this.workspaceRequest) return;
+      this.log.error("Could not list workspace sessions", err);
+    }
+  }
+
+  postWorkspaces() {
+    const visible = ({ cwd, started, ...row }) => row;
+    this.post({ type: "workspaces", groups: this.groups.map((g) => ({ ...g, running: g.running.map(visible), recent: g.recent.map(visible) })) });
+  }
+
+  // A click can arrive before the next listing. A read started before deletion is stale too.
+  forgetConversation({ id, agent, side }) {
+    const keep = (row) => row.id !== id || row.provider !== agent || (side && row.side !== side);
+    this.historyRequest++;
+    this.history = this.history.filter(keep);
+    this.workspaceRequest++;
+    this.groups = this.groups.map((g) => ({ ...g, running: g.running.filter(keep), recent: g.recent.filter(keep) }))
+      .filter((g) => g.running.length || g.recent.length);
+    this.postWorkspaces();
   }
 
   async refreshHistory() {
@@ -887,7 +931,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <body>
 <div id="main">
 <div id="header"></div>
-<div id="panes">${accounts ? `<div id="accounts" class="pane accounts hidden"><main id="panel" class="panel" aria-live="polite"></main></div>` : ""}</div>
+<div id="panes">${accounts ? `<div id="accounts" class="pane accounts hidden"><main id="panel" class="panel" aria-live="polite"></main><div id="workspaces"></div></div>` : ""}</div>
 </div>
 <div id="list"></div>
 <script nonce="${nonce}">window.DOTAGENTS_SIDEBAR_SETTINGS = ${settings};</script>
@@ -905,6 +949,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("avatar.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>
+${accounts ? `<script nonce="${nonce}" src="${panel("workspaces.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "view.js")}"></script>
 </body>
 </html>`;

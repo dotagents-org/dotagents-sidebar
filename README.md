@@ -46,6 +46,7 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the vi
 **Your Claude and ChatGPT accounts, with dotagents**
 
 - **The accounts tab.** Every account with its plan, its 5-hour, weekly and per-model windows, the projection to the reset, and a switch that applies to both sides of the machine and then says what to do with the sessions already open.
+- **Sessions by workspace.** Below the accounts, each folder shows its running sessions and a collapsed Recent list. Hover over the folder name for the full path. The current workspace comes first, then other folders by latest activity. A click here selects an open conversation or resumes it as in Recent. A click in another folder opens or focuses its window and leaves this one open. Select the session there yourself. The list refreshes when you open Accounts and when sessions change while it is visible. An older core leaves it out.
 - **Avatars that show the state.** Each account has its own color and shape. The eyes and the corner dot give its state, and it hops while a session works.
 - **The status bar.** One group per provider, with its current account and usage; a click opens the switch.
 

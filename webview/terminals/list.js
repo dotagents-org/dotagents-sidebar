@@ -158,7 +158,7 @@ const agentList = (() => {
     // Update the labels in place so time passing never interrupts a click or a drag.
     setInterval(() => {
       const now = Date.now();
-      for (const age of list.querySelectorAll(".age")) age.textContent = agentRecent.age(Number(age.dataset.time), now);
+      for (const age of document.querySelectorAll(".age")) age.textContent = agentRecent.age(Number(age.getAttribute("data-time")), now);
     }, 60000);
 
     function describe(el, session, record, open) {

@@ -9,6 +9,7 @@ declare const agentLinks: typeof import("./terminals/links.js");
 declare const agentCwd: typeof import("./terminals/cwd.js");
 declare const agentTitle: typeof import("./terminals/title.js");
 declare const agentCanvasFont: typeof import("./terminals/canvas-font.js");
+declare const agentWorkspaces: typeof import("./accounts/workspaces.js");
 declare const agentList: typeof import("./terminals/list.js");
 
 declare const Terminal: typeof import("@xterm/xterm").Terminal;
