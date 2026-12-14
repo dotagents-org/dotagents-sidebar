@@ -149,10 +149,10 @@ write("states", (t) => {
 // --- How it works: the view, the extension, the host and dotagents -----------------------------
 write("how-it-works", (t) => {
   let b = group(t, { x: 0, y: 0, w: 420, h: 300, label: "the VS Code window" });
-  b += card(t, { x: 20, y: 40, w: 380, h: 100, title: "the view, a webview", lines: ["a terminal per session (xterm.js),", "the session list, the accounts tab"] });
+  b += card(t, { x: 20, y: 40, w: 380, h: 100, title: "the view, a webview", lines: ["a terminal per session (xterm.js),", "the session list and the accounts"] });
   b += card(t, { x: 20, y: 180, w: 380, h: 100, title: "the extension", lines: ["sessions, commands, the status bar;", "connects to the host and to dotagents"] });
   b += arrow(t, 180, 140, 180, 176) + arrow(t, 240, 176, 240, 144) + note(t, 252, 163, "messages", "start");
-  b += card(t, { x: 580, y: 20, w: 400, h: 120, title: "host.js, detached", lines: ["one per workspace: Claude Code, Codex", "and terminals on node-pty, with a copy", "of each screen; it outlives a reload"], accent: t.work });
+  b += card(t, { x: 580, y: 20, w: 400, h: 120, title: "dotagents host", lines: ["one per side, for every window: Claude", "Code, Codex and terminals, with a copy", "of each screen; it outlives a reload"], accent: t.work });
   b += card(t, { x: 580, y: 170, w: 400, h: 120, title: "dotagents start", lines: ["the accounts' local API on 127.0.0.1,", "with a token; the extension starts it", "when none answers"], accent: t.personal });
   b += arrow(t, 400, 210, 576, 80) + note(t, 566, 64, "a private socket", "end");
   b += arrow(t, 400, 250, 576, 230) + note(t, 488, 222, "HTTP, live events");

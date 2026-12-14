@@ -28,7 +28,7 @@
 
 The official Claude Code and Codex extensions put the agent in a chat panel or a terminal tab. This extension gives each one a view of its own in the secondary sidebar, laid out like VS Code's terminal panel: the agent's terminal on the left, the session list on the right. The agents keep working while the window reloads.
 
-With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the view also shows your Claude and ChatGPT accounts: their usage at the foot of the session list, the current one in the status bar, and the switch. Without dotagents you get the sessions only.
+The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core), which the extension needs. With accounts set up in it, the view also shows your Claude and ChatGPT accounts: their usage at the foot of the session list, the current one in the status bar, and the switch.
 
 ## Features
 
