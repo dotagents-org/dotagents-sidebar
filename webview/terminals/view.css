@@ -369,7 +369,7 @@ body.resizing.column * {
   display: flex;
   flex-direction: column;
   width: var(--list-width);
-  background: var(--vscode-editor-background, color-mix(in srgb, var(--vscode-sideBar-background) 97%, var(--vscode-foreground)));
+  background: var(--vscode-sideBar-background);
   overflow-y: auto;
   border-left: 1px solid var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
   user-select: none;
