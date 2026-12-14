@@ -136,9 +136,6 @@ const DIRECTIONS = [
 // The most text the page may hand over for the clipboard (a selection copied from a pane)
 const MAX_COPY = 1 << 20;
 
-// The lines of history above each screen that come back after a reload, when VS Code's setting for its
-// own terminals has none: the end, so it draws fast
-const HISTORY = 128;
 
 const notice = (text) => `\r\n\x1b[2m[${text}]\x1b[0m\r\n`;
 
@@ -516,8 +513,7 @@ class SidebarView {
     }
     this.watchCodex(); // a Codex session found no conversation before the window reloaded
     // As much history as VS Code's own terminals bring back after a reload
-    const lines = vscode.workspace.getConfiguration("terminal.integrated").get("persistentSessionScrollback");
-    const answer = await this.hostClient.snapshot(Number.isInteger(lines) && lines >= 0 ? lines : HISTORY);
+    const answer = await this.hostClient.snapshot(vscode.workspace.getConfiguration("terminal.integrated").get("persistentSessionScrollback"));
     const running = answer || {}; // none reached: nothing runs that the page could show
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)
