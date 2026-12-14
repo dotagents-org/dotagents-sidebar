@@ -59,7 +59,7 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the vi
 
 ## How it works
 
-VS Code doesn't let an extension put terminals in a sidebar, so the view is a webview that draws its own, with [xterm.js](https://xtermjs.org). The agents don't run in the extension: a detached host process, one per workspace, runs them and keeps a copy of each screen, so a reload or an update only reconnects to it. The accounts come from `dotagents start`, dotagents' local API on 127.0.0.1, which the extension starts when none answers.
+VS Code doesn't let an extension put terminals in a sidebar, so the view is a webview that draws its own, with [xterm.js](https://xtermjs.org). The agents don't run in the extension: [dotagents](https://github.com/dotagents-org/dotagents-core) runs them (`dotagents host`, one per side of the machine, started by the extension when none answers) and keeps a copy of each screen, so a reload or an update only reconnects to it. The accounts come from `dotagents start`, dotagents' local API on 127.0.0.1, which the extension starts when none answers.
 
 <p align="center">
   <picture>
@@ -103,7 +103,7 @@ The eyes and the corner dot show each account's state:
 
 ## Quick start
 
-You need VS Code 1.106 or later, and [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex/cli) on the `PATH` where the workspace runs.
+You need VS Code 1.106 or later, and, on the `PATH` where the workspace runs, [dotagents](https://github.com/dotagents-org/dotagents-core) (it runs the sessions) and [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex/cli).
 
 1. In a clone of this repository, run `npm install`, then `npm run package`. It writes `dotagents-sidebar.vsix`.
 2. Run **Extensions: Install from VSIX...** (in a remote window, while connected), then **Developer: Reload Window**.
@@ -131,7 +131,7 @@ Issues and pull requests are welcome. There is no build step: `npm install`, `np
 
 ## Credits
 
-- [xterm.js](https://github.com/xtermjs/xterm.js) and [node-pty](https://github.com/microsoft/node-pty) (MIT).
+- [xterm.js](https://github.com/xtermjs/xterm.js) (MIT).
 - The Claude Code mark in the session list is Anthropic's, and the Codex mark OpenAI's; each belongs to its owner.
 - The shortcut rules follow VS Code's integrated terminal ([MIT](https://github.com/microsoft/vscode/blob/main/LICENSE.txt)).
 - The type is [Geist Mono](https://vercel.com/font) (Regular and SemiBold), bundled under the [SIL Open Font License 1.1](media/GeistMono-OFL.txt).

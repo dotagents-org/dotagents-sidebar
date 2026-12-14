@@ -7,9 +7,13 @@
 - **The accounts panel stays on "Starting the dotagents server...".** The view couldn't start `dotagents start`: check that `dotagents` is on the `PATH` of the window's side (`dotagents --version` in a terminal there), or start it by hand and see what it prints.
 - **The numbers are old.** The panel's ↻, or Refresh on the Accounts heading, asks Anthropic now; `dotagents usage --refresh` does the same in a terminal.
 
+## The sessions
+
+- **A session says dotagents isn't installed.** The sessions run in `dotagents host`: install dotagents on the side of the window (WSL and Windows are separate), then reload.
+- **A session says `dotagents host` did not start, or that dotagents is older than this extension.** Run `dotagents update` on that side; if a host of the old version is still running, end it (its pid is in `host.json` in dotagents' state folder), then reload. `dotagents logs` shows `host.log`.
+
 ## Known limits
 
-- **VS Code internals.** node-pty is not a public API. If a VS Code update moves it, the view shows an error listing the paths it tried.
 - **Shortcuts without `when`.** The extension can't ask VS Code which command a key runs at the moment, so it leaves the `when` conditions out (but for bindings that need a focus the view never has). Your own `keybindings.json` is only read in a local window; in a remote one, add your keys with `dotagentsSidebar.keysForVsCode`.
 - **Pasting images.** Ctrl+V pastes text only.
-- **An update that changes the host's messages stops the agents.** Most updates reach the running host and the agents keep working; when the messages between the extension and the host change (`PROTOCOL` in `src/host/host.js`), the new version starts a new host and the sessions reopen their conversations.
+- **An update that changes the host's messages stops the agents.** Most updates reach the running host and the agents keep working; when the host protocol changes (`PROTOCOL` in `src/host/host-client.js` and in dotagents), the side that is behind is refused with what to update, and after that the sessions reopen their conversations.
