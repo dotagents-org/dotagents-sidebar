@@ -479,7 +479,7 @@
     };
     const icon = part("icon", "");
     icon.style.maskImage = `url("${kind(session).icon}")`;
-    icon.style.backgroundColor = "currentColor";
+    icon.style.backgroundColor = theme[session.color] || theme.foreground;
     const parts = []; // what follows the icon, joined without a gap
     if (session.kind === "terminal" && session.cwd) {
       // A terminal's title is the folder it is in, from the workspace; a long one is cut on the left,

@@ -175,7 +175,7 @@ const agentList = (() => {
       const avatar = span("session-avatar");
       const icon = span("icon");
       icon.style.maskImage = `url("${agent.icon}")`;
-      icon.style.backgroundColor = account.color ? theme[session.color] || account.color : "currentColor";
+      icon.style.backgroundColor = theme[session.color] || account.color || theme.foreground;
       avatar.append(icon);
       if (account.color) {
         const face = document.createElement("canvas");
