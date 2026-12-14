@@ -17,7 +17,7 @@ const AGENTS = {
     id: "codex",
     name: "Codex",
     command: "codex",
-    install: "Install it with npm install -g @openai/codex",
+    install: "Install it from https://developers.openai.com/codex/cli",
     newline: "\n", // Ctrl+J
   },
 };
