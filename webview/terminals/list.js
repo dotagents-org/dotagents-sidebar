@@ -245,6 +245,16 @@ const agentList = (() => {
     let expanded = false;
     let failed = false;
 
+    function conversationButton(row, click) {
+      const el = document.createElement("button");
+      el.className = "item recent";
+      describe(el, row, row, false);
+      el.disabled = working.has(row.id);
+      el.setAttribute("aria-label", el.title);
+      el.addEventListener("click", click);
+      return el;
+    }
+
     function recent() {
       const section = document.createElement("div");
       const toggle = document.createElement("button");
@@ -269,9 +279,7 @@ const agentList = (() => {
             section.append(recentItems.get(row));
             continue;
           }
-          const el = document.createElement("button");
-          el.className = "item recent";
-          describe(el, row, row, false);
+          const el = conversationButton(row, () => post({ type: "resumeRecent", conversation: row.id }));
           el.dataset.vscodeContext = JSON.stringify({
             webviewSection: "recent",
             agentConversation: true,
@@ -280,9 +288,6 @@ const agentList = (() => {
             provider: row.provider,
             preventDefaultContextMenuItems: true,
           });
-          el.disabled = working.has(row.id);
-          el.setAttribute("aria-label", el.title);
-          el.addEventListener("click", () => post({ type: "resumeRecent", conversation: row.id }));
           recentItems.set(row, el);
           section.append(el);
         }
@@ -299,6 +304,7 @@ const agentList = (() => {
 
     return {
       render,
+      conversationButton,
       restore(ids) {
         live = new Set(ids);
       },
