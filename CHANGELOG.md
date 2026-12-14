@@ -28,6 +28,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Changed
 
+- **The agents run in dotagents.** With dotagents installed on the window's side, the extension starts `dotagents host` to run the agents, so they no longer need VS Code's copy of node-pty; without it, or with a dotagents that has no `host`, it starts its own host as before.
 - **Collapsible headings.** Sessions, Recent and Accounts remember their state per workspace. The headings drop the counts and show an arrow on the right. Hover or focus Sessions to start Claude Code or Accounts to refresh usage.
 - **Explorer layout.** Sessions and Recent give titles the full row. The list and account cards use compact spacing and Geist Mono.
 - **Session rows.** Wide sidebars show two lines for each open or recent session, with its name, age, agent and account. A green dot means running and a gray one means ended. With the taller rows, switching sessions scrolls the active row into view.
