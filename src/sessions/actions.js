@@ -5,6 +5,11 @@ const { agentOf } = require("./agent.js");
 const sessions = require("./sessions.js");
 const { available } = require("../shared/recent.js");
 
+function reconcileTold(state, session, told) {
+  if (!told || told.conversation === session.conversation) return state;
+  return sessions.remember(state, session.id, { conversation: told.conversation, guessed: false });
+}
+
 function target(view, menu, sides) {
   const id = menu?.conversation;
   if (!id) return;
@@ -13,8 +18,9 @@ function target(view, menu, sides) {
     if (!session || session.kind === "terminal" || session.conversation !== id || !sides?.length) return;
     // /clear and /resume can change the conversation after the menu opens.
     const told = view.told(session.id);
-    if (told && told.conversation !== id) {
-      view.update(sessions.remember(view.state, session.id, { conversation: told.conversation, guessed: false }));
+    const state = reconcileTold(view.state, session, told);
+    if (state !== view.state) {
+      view.update(state);
       return;
     }
     // A guessed rollout might belong to a different Codex process.
