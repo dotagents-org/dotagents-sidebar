@@ -6,7 +6,7 @@ VS Code's API only lets extensions put terminals in the terminal panel or the ed
 
 ## The host
 
-The agents don't run in the extension. On first use, the extension starts `src/host/host.js` as a detached process, one per workspace, and talks to it over a socket in a folder only you can open (0700). The host runs each agent through **node-pty** (the copy that ships inside VS Code, loaded from `vscode.env.appRoot`) and keeps a headless copy of each screen ([`@xterm/headless`](https://www.npmjs.com/package/@xterm/headless)). After a reload, the extension connects again and the view redraws every screen from those copies. With no extension connected for a minute, the host stops the agents and exits. Agents run with VS Code's own `ELECTRON_*` and `VSCODE_*` variables removed from their environment, as in the integrated terminal.
+The agents don't run in the extension. On first use, the extension starts a host as a detached process, one per workspace, and talks to it over a socket in a folder only you can open (0700). With dotagents installed on the window's side, the host is `dotagents host`, which runs with no VS Code at all; without it, or with a dotagents too old to have the command, the extension starts its own copy, `src/host/host.js`, which borrows the **node-pty** that ships inside VS Code (loaded from `vscode.env.appRoot`). Both speak the same messages on the same socket, run each agent in a terminal and keep a headless copy of each screen ([`@xterm/headless`](https://www.npmjs.com/package/@xterm/headless)). After a reload, the extension connects again and the view redraws every screen from those copies. With no extension connected for a minute, the host stops the agents and exits. Agents run with VS Code's own `ELECTRON_*` and `VSCODE_*` variables removed from their environment, as in the integrated terminal.
 
 The host is named by workspace and protocol (`PROTOCOL` in `src/host/host.js`), not by the extension's version, so an update reaches the host the old version started and the agents keep running. An incompatible change to the messages between the two raises the protocol and starts a new host.
 
@@ -21,7 +21,8 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | File | Role |
 |---|---|
 | `src/extension.js` | The view provider, the sessions, the commands, what the host's messages mean, the updates |
-| `src/host/host.js` | The detached process that owns the agents and their screen copies |
+| `src/host/host.js` | The extension's own host, for a side without `dotagents host`: the detached process that owns the agents and their screen copies |
+| `src/host/host-client.js` | Reaching the window's host, or starting one: `dotagents host` first, then `host.js` |
 | `src/host/host-client.js` | The extension's side of the connection to the host: reaching or starting it, sending, the snapshot request, waiting for a killed process to exit before deletion, noticing a lost connection |
 | `src/sessions/agent.js` | The table of the session agents (Claude Code, Codex) and the terminal: commands, environment, conversation flags, newline keys |
 | `src/sessions/session-hook.js` | The `SessionStart` hook each agent session starts with (the settings for Claude Code, the `-c` override for Codex, per platform) and the reading of the file it writes: the conversation the agent is in |

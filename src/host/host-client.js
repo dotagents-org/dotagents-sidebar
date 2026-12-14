@@ -3,15 +3,42 @@ const path = require("path");
 const { spawn } = require("child_process");
 const host = require("./host.js");
 
-// The extension's side of the connection to the agents' host (host.js): reaching it, or starting it
-// when it isn't running, sending to it, and asking for a snapshot. What the host's messages mean
-// is the owner's: it passes onMessage and onLost. `where()` says, when the host is first needed,
-// the socket to use, the socket an earlier version named it by, and VS Code's appRoot for node-pty.
+// How to start a host on `socket`, in the order to try. dotagents' own first (`dotagents host`, ADR
+// 0009: the core runs the agents), then the copy in this extension (host.js), for a machine without
+// dotagents or with one too old to have the command. Both speak the same messages on the same socket.
+// On Windows `dotagents` is a .cmd, which a hidden PowerShell hands to Start-Process so no console
+// window holds it, as `dotagents start` is started (src/accounts/server-client.js).
+/** @typedef {[string, string[], import("node:child_process").SpawnOptions]} Command */
+/** @returns {{ name: string, command: Command }[]} */
+function hostCommands({ socket, appRoot }, platform = process.platform) {
+  const quoted = `'"${socket.replace(/'/g, "''")}"'`;
+  /** @type {Command} */
+  const dotagents =
+    platform === "win32"
+      ? ["powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", `Start-Process -WindowStyle Hidden -FilePath dotagents.cmd -ArgumentList 'host',${quoted}`], { stdio: "ignore", windowsHide: true, cwd: os.homedir() }]
+      : ["dotagents", ["host", socket], { detached: true, stdio: "ignore", cwd: os.homedir() }];
+  // Detached, so it outlives the extension; ELECTRON_RUN_AS_NODE makes VS Code's own executable run it
+  // as plain Node on the desktop
+  /** @type {Command} */
+  const own = [process.execPath, [path.join(__dirname, "host.js"), socket, appRoot], { detached: true, stdio: "ignore", cwd: os.homedir(), env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } }];
+  return [
+    { name: "dotagents host", command: dotagents },
+    { name: "the extension's host", command: own },
+  ];
+}
+
+// The extension's side of the connection to the agents' host: reaching it, or starting it when it
+// isn't running, sending to it, and asking for a snapshot. What the host's messages mean is the
+// owner's: it passes onMessage and onLost. `where()` says, when the host is first needed, the socket to
+// use, the socket an earlier version named it by, and VS Code's appRoot for the extension's host.
 class HostClient {
-  constructor({ where, onMessage, onLost }) {
+  /** @param {{ where: () => any, onMessage: (msg: any) => void, onLost: () => void, log?: (text: string) => void, commands?: typeof hostCommands }} options */
+  constructor({ where, onMessage, onLost, log = (_text) => {}, commands = hostCommands }) {
     this.where = where;
     this.onMessage = onMessage;
     this.onLost = onLost;
+    this.log = log;
+    this.commands = commands;
     this.stops = new Map();
     this.snapshots = []; // the replies the host still owes, in order
     this.ready = undefined;
@@ -48,22 +75,27 @@ class HostClient {
     } catch {
       // none either
     }
-    // Detached, so it outlives the extension; ELECTRON_RUN_AS_NODE makes VS Code's own
-    // executable run it as plain Node on the desktop
-    const child = spawn(process.execPath, [path.join(__dirname, "host.js"), socket, appRoot], {
-      detached: true,
-      stdio: "ignore",
-      cwd: os.homedir(),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-    });
-    child.unref();
-    for (let i = 0; i < 50; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      try {
-        return await connect(socket);
-      } catch {
-        // still starting
+    // A command that isn't there, or ends before the socket answers (a dotagents without `host`),
+    // gives way to the next one at once. On Windows the PowerShell ends at once by design, so there
+    // only the wait tells.
+    for (const { name, command } of this.commands({ socket, appRoot })) {
+      const [file, args, options] = command;
+      let ended = false;
+      const child = spawn(file, args, options);
+      child.on("error", () => (ended = true));
+      if (file !== "powershell.exe") child.on("exit", () => (ended = true));
+      child.unref();
+      for (let i = 0; i < 50 && !ended; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        try {
+          const channel = await connect(socket);
+          this.log(`started ${name} on ${socket}`);
+          return channel;
+        } catch {
+          // still starting
+        }
       }
+      this.log(`${name} did not start on ${socket}`);
     }
     throw new Error("The agents' host did not start.");
   }
@@ -122,4 +154,4 @@ class HostClient {
   }
 }
 
-module.exports = { HostClient };
+module.exports = { HostClient, hostCommands };

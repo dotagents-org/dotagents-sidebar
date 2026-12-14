@@ -306,6 +306,7 @@ class SidebarView {
       },
       onMessage: (msg) => this.onHost(msg),
       onLost: () => this.onHostLost(),
+      log: (text) => this.log?.info(text),
     });
     this.keys = undefined; // the keys VS Code keeps, once worked out
     this.palette = undefined; // the theme colors the page reported, for the color picker's dots

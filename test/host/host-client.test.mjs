@@ -8,7 +8,7 @@ import { after, test } from "node:test";
 
 const require = createRequire(import.meta.url);
 const host = require("../../src/host/host.js");
-const { HostClient } = require("../../src/host/host-client.js");
+const { HostClient, hostCommands } = require("../../src/host/host-client.js");
 
 // The real host on a temporary socket, with a pty that does nothing; everything is closed at the end
 const hosts = [];
@@ -156,4 +156,35 @@ test("with no host on the socket, the client falls back to the one on the legacy
   const { client } = make({ socket: socketIn(dir, "missing"), legacySocket });
   await client.send({ type: "create", id: "s1", file: "bash", args: [], cwd: "/", env: {}, cols: 80, rows: 24, scrollback: 0 });
   assert.deepEqual(Object.keys(await client.snapshot()), ["s1"]);
+});
+
+// A stand-in host: answers on the socket and exits when its client leaves, so nothing outlives the test
+const standIn = (socket) => [process.execPath, ["-e", "require('net').createServer((c) => c.on('close', () => process.exit(0))).listen(process.argv[1])", socket], { detached: true, stdio: "ignore" }];
+
+test("with no host running, the first command that answers starts it; one that ends gives way at once", async () => {
+  const socket = socketIn(tmp(), "start");
+  const tried = [];
+  const logged = [];
+  const commands = () => [
+    { name: "old dotagents", command: [process.execPath, ["-e", "process.exit(2)"], { stdio: "ignore" }] },
+    { name: "missing", command: ["no-such-dotagents-command", [], { stdio: "ignore" }] },
+    { name: "stand-in", command: standIn(socket) },
+  ].map((c) => (tried.push(c.name), c));
+  const client = new HostClient({ where: () => ({ socket, legacySocket: socketIn(tmp(), "none"), appRoot: "/unused" }), onMessage() {}, onLost() {}, log: (t) => logged.push(t), commands });
+  clients.push(client);
+  const t0 = Date.now();
+  await client.connect();
+  assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
+  assert.deepEqual(tried, ["old dotagents", "missing", "stand-in"]);
+  assert.deepEqual(logged, [`old dotagents did not start on ${socket}`, `missing did not start on ${socket}`, `started stand-in on ${socket}`]);
+});
+
+test("dotagents host comes first, and the extension's own host after it", () => {
+  const unix = hostCommands({ socket: "/run/s.sock", appRoot: "/app" }, "linux");
+  assert.deepEqual(unix.map((c) => c.name), ["dotagents host", "the extension's host"]);
+  assert.deepEqual(unix[0].command.slice(0, 2), ["dotagents", ["host", "/run/s.sock"]]);
+  assert.equal(unix[1].command[1][2], "/app");
+  const win = hostCommands({ socket: "\\\\.\\pipe\\dotagents-sidebar-a b-p1-x", appRoot: "C:\\app" }, "win32");
+  assert.equal(win[0].command[0], "powershell.exe");
+  assert.ok(win[0].command[1].at(-1).endsWith(`-FilePath dotagents.cmd -ArgumentList 'host','"\\\\.\\pipe\\dotagents-sidebar-a b-p1-x"'`));
 });
