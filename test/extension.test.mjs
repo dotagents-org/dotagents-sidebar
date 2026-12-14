@@ -311,6 +311,34 @@ function withStorage(run) {
 // What a session's agent would write through its hook: to the file its launch was given
 const tell = (sidebar, id, conversation, source) => fs.writeFileSync(sidebar.hookFile(id), JSON.stringify({ session_id: conversation, source }));
 
+// CODEX_HOME in a temporary folder inside the storage, put back as it was after the test
+async function withCodexHome(storage, run) {
+  const codexHome = fs.mkdtempSync(path.join(storage, "codex-"));
+  const before = process.env.CODEX_HOME;
+  process.env.CODEX_HOME = codexHome;
+  try {
+    return await run(codexHome);
+  } finally {
+    if (before === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = before;
+  }
+}
+
+// Today's folder of Codex's rollouts (sessions/YYYY/MM/DD), created
+function codexDay(codexHome) {
+  const day = new Date();
+  const dir = path.join(codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+// A rollout as Codex writes it: its first line tells the session; `modified` sets the file's time
+function writeRollout(dir, id, meta, modified) {
+  const file = path.join(dir, `rollout-${id}.jsonl`);
+  fs.writeFileSync(file, JSON.stringify({ type: "session_meta", payload: { id, ...meta } }) + "\n");
+  if (modified !== undefined) fs.utimesSync(file, new Date(modified), new Date(modified));
+}
+
 test("an agent starts with the session hook and the file it writes to", () =>
   withStorage(async (storage) => {
     const { view: sidebar, messages } = view(undefined, { storage });
@@ -357,24 +385,18 @@ test("Claude Code resumes the conversation its hook told last, as after /clear, 
   }));
 
 test("two Codex sessions started together in one folder take the conversations their hooks told, not the rollouts' order", () =>
-  withStorage(async (storage) => {
-    const codexHome = fs.mkdtempSync(path.join(storage, "codex-"));
-    const before = process.env.CODEX_HOME;
-    process.env.CODEX_HOME = codexHome;
-    try {
+  withStorage((storage) =>
+    withCodexHome(storage, async (codexHome) => {
       const { view: sidebar } = view(undefined, { storage });
       sidebar.state = sessions.add(sessions.add(sessions.EMPTY, "Codex", undefined, "codex"), "Codex", undefined, "codex");
       const [a, b] = sidebar.state.sessions.map((s) => s.id);
       sidebar.start(a);
       sidebar.start(b);
       // Both rollouts are in the same folder, the later session's first: a guess by time would swap them
-      const day = new Date();
-      const dir = path.join(codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
-      fs.mkdirSync(dir, { recursive: true });
+      const dir = codexDay(codexHome);
       const startedAt = sidebar.session(a).startedAt;
       for (const [conversation, at] of [["conv-b", startedAt + 1], ["conv-a", startedAt + 2]]) {
-        const meta = { type: "session_meta", payload: { id: conversation, cwd: "/work/project", timestamp: new Date(at).toISOString() } };
-        fs.writeFileSync(path.join(dir, `rollout-${conversation}.jsonl`), JSON.stringify(meta) + "\n");
+        writeRollout(dir, conversation, { cwd: "/work/project", timestamp: new Date(at).toISOString() });
       }
       tell(sidebar, a, "conv-a", "startup");
       tell(sidebar, b, "conv-b", "startup");
@@ -382,18 +404,11 @@ test("two Codex sessions started together in one folder take the conversations t
       assert.equal(sidebar.session(a).conversation, "conv-a");
       assert.equal(sidebar.session(b).conversation, "conv-b");
       sidebar.dispose();
-    } finally {
-      if (before === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = before;
-    }
-  }));
+    })));
 
 test("a Codex session that moved on after /clear keeps its new conversation from another one still waiting in the folder", () =>
-  withStorage(async (storage) => {
-    const codexHome = fs.mkdtempSync(path.join(storage, "codex-"));
-    const before = process.env.CODEX_HOME;
-    process.env.CODEX_HOME = codexHome;
-    try {
+  withStorage((storage) =>
+    withCodexHome(storage, async (codexHome) => {
       const { view: sidebar } = view(undefined, { storage });
       sidebar.state = sessions.add(sessions.add(sessions.EMPTY, "Codex", undefined, "codex"), "Codex", undefined, "codex");
       const [a, b] = sidebar.state.sessions.map((s) => s.id);
@@ -403,31 +418,19 @@ test("a Codex session that moved on after /clear keeps its new conversation from
       assert.equal(sidebar.findCodex(), true); // a has its conversation, b waits for a first prompt
       assert.equal(sidebar.session(a).conversation, "old-a");
       // /clear in a: Codex writes a new rollout in the folder, after b started, and a's hook tells it
-      const day = new Date();
-      const dir = path.join(codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
-      fs.mkdirSync(dir, { recursive: true });
-      const meta = { type: "session_meta", payload: { id: "new-a", cwd: sidebar.session(b).cwd, timestamp: new Date(sidebar.session(b).startedAt + 1).toISOString() } };
-      const rollout = path.join(dir, "rollout-new-a.jsonl");
-      fs.writeFileSync(rollout, JSON.stringify(meta) + "\n");
+      const dir = codexDay(codexHome);
       // The file clock may run a few ms behind Date.now(): written after b started, as Codex would
-      fs.utimesSync(rollout, new Date(sidebar.session(b).startedAt + 1000), new Date(sidebar.session(b).startedAt + 1000));
+      writeRollout(dir, "new-a", { cwd: sidebar.session(b).cwd, timestamp: new Date(sidebar.session(b).startedAt + 1).toISOString() }, sidebar.session(b).startedAt + 1000);
       tell(sidebar, a, "new-a", "clear");
       sidebar.findCodex();
       assert.equal(sidebar.session(a).conversation, "new-a");
       assert.equal(sidebar.session(b).conversation, undefined);
       sidebar.dispose();
-    } finally {
-      if (before === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = before;
-    }
-  }));
+    })));
 
 test("a guess that took a rollout before its own session's hook told it is dropped, and never resumed", () =>
-  withStorage(async (storage) => {
-    const codexHome = fs.mkdtempSync(path.join(storage, "codex-"));
-    const before = process.env.CODEX_HOME;
-    process.env.CODEX_HOME = codexHome;
-    try {
+  withStorage((storage) =>
+    withCodexHome(storage, async (codexHome) => {
       const { view: sidebar, messages } = view(undefined, { storage });
       sidebar.state = sessions.add(sessions.add(sessions.EMPTY, "Codex", undefined, "codex"), "Codex", undefined, "codex");
       const [a, b] = sidebar.state.sessions.map((s) => s.id);
@@ -436,14 +439,9 @@ test("a guess that took a rollout before its own session's hook told it is dropp
       tell(sidebar, a, "old-a", "startup");
       sidebar.findCodex();
       // /clear in a: the rollout comes first, the guess gives it to b, then a's hook tells it
-      const day = new Date();
-      const dir = path.join(codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
-      fs.mkdirSync(dir, { recursive: true });
-      const meta = { type: "session_meta", payload: { id: "new-a", cwd: sidebar.session(b).cwd, timestamp: new Date(sidebar.session(b).startedAt + 1).toISOString() } };
-      const rollout = path.join(dir, "rollout-new-a.jsonl");
-      fs.writeFileSync(rollout, JSON.stringify(meta) + "\n");
+      const dir = codexDay(codexHome);
       // The file clock may run a few ms behind Date.now(): written after b started, as Codex would
-      fs.utimesSync(rollout, new Date(sidebar.session(b).startedAt + 1000), new Date(sidebar.session(b).startedAt + 1000));
+      writeRollout(dir, "new-a", { cwd: sidebar.session(b).cwd, timestamp: new Date(sidebar.session(b).startedAt + 1).toISOString() }, sidebar.session(b).startedAt + 1000);
       sidebar.findCodex();
       assert.equal(sidebar.session(b).conversation, "new-a"); // the guess, wrong for now
       tell(sidebar, a, "new-a", "clear");
@@ -455,31 +453,18 @@ test("a guess that took a rollout before its own session's hook told it is dropp
       assert.equal(sidebar.session(a).conversation, "new-a");
       assert.equal(sidebar.session(b).conversation, undefined);
       sidebar.dispose();
-    } finally {
-      if (before === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = before;
-    }
-  }));
+    })));
 
 test("a Codex conversation only guessed is never resumed on its own: Codex's list asks, and a subagent's rollout is never guessed", () =>
-  withStorage(async (storage) => {
-    const codexHome = fs.mkdtempSync(path.join(storage, "codex-"));
-    const before = process.env.CODEX_HOME;
-    process.env.CODEX_HOME = codexHome;
-    try {
+  withStorage((storage) =>
+    withCodexHome(storage, async (codexHome) => {
       const { view: sidebar, messages } = view(undefined, { storage });
       sidebar.state = sessions.add(sessions.EMPTY, "Codex", undefined, "codex");
       const [a] = sidebar.state.sessions.map((s) => s.id);
       sidebar.start(a);
-      const day = new Date();
-      const dir = path.join(codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
-      fs.mkdirSync(dir, { recursive: true });
+      const dir = codexDay(codexHome);
       const at = sidebar.session(a).startedAt;
-      const rollout = (id, extra) => {
-        const file = path.join(dir, `rollout-${id}.jsonl`);
-        fs.writeFileSync(file, JSON.stringify({ type: "session_meta", payload: { id, cwd: sidebar.session(a).cwd, timestamp: new Date(at + 1).toISOString(), ...extra } }) + "\n");
-        fs.utimesSync(file, new Date(at + 1000), new Date(at + 1000));
-      };
+      const rollout = (id, extra) => writeRollout(dir, id, { cwd: sidebar.session(a).cwd, timestamp: new Date(at + 1).toISOString(), ...extra }, at + 1000);
       rollout("helper-1", { source: { subagent: { thread_spawn: {} } }, parent_thread_id: "x" });
       sidebar.findCodex();
       assert.equal(sidebar.session(a).conversation, undefined, "a subagent's rollout isn't a session's");
@@ -491,11 +476,7 @@ test("a Codex conversation only guessed is never resumed on its own: Codex's lis
       assert.match(messages.at(-1).args.join(" "), /codex.* resume$/, "Codex's own list, not the guessed id");
       assert.doesNotMatch(messages.at(-1).args.join(" "), /guess-1/);
       sidebar.dispose();
-    } finally {
-      if (before === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = before;
-    }
-  }));
+    })));
 
 test("a Codex conversation saved before the hook counts as a guess: Codex's list asks, once its hook confirms it no longer", () =>
   withStorage(async (storage) => {
@@ -528,23 +509,16 @@ test("an empty window's host is found again after a reload by the id the window 
 });
 
 test("the watch for Codex conversations goes on while one is only a guess, so a late hook can take it back", () =>
-  withStorage(async (storage) => {
-    const codexHome = fs.mkdtempSync(path.join(storage, "codex-"));
-    const before = process.env.CODEX_HOME;
-    process.env.CODEX_HOME = codexHome;
-    try {
+  withStorage((storage) =>
+    withCodexHome(storage, async (codexHome) => {
       const { view: sidebar } = view(undefined, { storage });
       sidebar.state = sessions.add(sessions.add(sessions.EMPTY, "Codex", undefined, "codex"), "Codex", undefined, "codex");
       const [a, b] = sidebar.state.sessions.map((s) => s.id);
       sidebar.start(a);
       sidebar.start(b);
       tell(sidebar, a, "old-a", "startup");
-      const day = new Date();
-      const dir = path.join(codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
-      fs.mkdirSync(dir, { recursive: true });
-      const rollout = path.join(dir, "rollout-new-a.jsonl");
-      fs.writeFileSync(rollout, JSON.stringify({ type: "session_meta", payload: { id: "new-a", cwd: sidebar.session(b).cwd, timestamp: new Date(sidebar.session(b).startedAt + 1).toISOString() } }) + "\n");
-      fs.utimesSync(rollout, new Date(sidebar.session(b).startedAt + 1000), new Date(sidebar.session(b).startedAt + 1000));
+      const dir = codexDay(codexHome);
+      writeRollout(dir, "new-a", { cwd: sidebar.session(b).cwd, timestamp: new Date(sidebar.session(b).startedAt + 1).toISOString() }, sidebar.session(b).startedAt + 1000);
       assert.equal(sidebar.findCodex(), true, "b has a guess, a's hook may still say it's a's");
       assert.equal(sidebar.session(b).conversation, "new-a");
       tell(sidebar, a, "new-a", "clear"); // the hook comes late
@@ -552,11 +526,7 @@ test("the watch for Codex conversations goes on while one is only a guess, so a 
       assert.equal(sidebar.session(b).conversation, undefined);
       assert.equal(sidebar.session(a).conversation, "new-a");
       sidebar.dispose();
-    } finally {
-      if (before === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = before;
-    }
-  }));
+    })));
 
 test("a window with no folder keeps its agents' hook files apart from another such window's, across a reload", () =>
   withStorage(async (storage) => {
