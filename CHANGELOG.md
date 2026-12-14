@@ -29,7 +29,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 - **Collapsible headings.** Sessions, Recent and Accounts remember their state per workspace. The headings drop the counts and show an arrow on the right. Hover or focus Sessions to start Claude Code or Accounts to refresh usage.
 - **Explorer layout.** Sessions and Recent give titles the full row. The list and account cards use compact spacing and Geist Mono.
-- **Session rows.** Wide sidebars show two lines for each open or recent session, with its name, age, agent and account. Below 600px the list switches back to agent icons. A green dot means running and a gray one means ended. With the taller rows, switching sessions scrolls the active row into view.
+- **Session rows.** Wide sidebars show two lines for each open or recent session, with its name, age, agent and account. A green dot means running and a gray one means ended. With the taller rows, switching sessions scrolls the active row into view.
 - **A missing Codex points to its install page,** as a missing Claude Code does, instead of `npm install -g @openai/codex`.
 - **The seat on each card.** An account card says its plan and seat (`Team Standard`, `Team Premium`, `Business`), also with one provider, where there is no group header, so two seats of one plan are told apart. Refusing a core older than API 3, the view says to end the `dotagents start` it left running too.
 - **ChatGPT accounts under `chatgpt`.** The accounts tab and the status bar read a ChatGPT profile's provider and the start API's `slots` and `current` as `chatgpt`, the account's name, as the core now says it; Codex sessions keep theirs. The view knows API version 3, and refuses an older core's answer saying which side to update.

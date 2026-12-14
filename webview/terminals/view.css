@@ -11,7 +11,7 @@
 
 :root {
   --strip: 30px;
-  --list-width: 48px;
+  --list-width: 250px;
 }
 
 html,
@@ -489,14 +489,6 @@ body.resizing.column * {
 
 .section-toggle[aria-expanded="true"] ~ .chevron { transform: rotate(90deg); }
 
-@container (width < 180px) {
-  #list .section-toggle { justify-content: center; }
-
-  #list .section-head :is(.section-name, .section-action, .account-age, .chevron) {
-    display: none;
-  }
-}
-
 #list > * {
   flex: none;
 }
@@ -650,13 +642,6 @@ body.moving .item {
 
 .session-avatar .running {
   background: var(--ok, var(--vscode-testing-iconPassed, #00b84d));
-}
-
-/* A 250px list leaves about 350px for the terminal at this width. */
-@media (min-width: 600px) {
-  :root {
-    --list-width: 250px;
-  }
 }
 
 #list,

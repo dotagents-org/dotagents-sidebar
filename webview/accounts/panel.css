@@ -160,9 +160,3 @@ body:is(.vscode-light, .vscode-high-contrast-light) .profile-name {
   #list .account-row { gap: 4px; padding-inline: 4px; }
   .account-row .profile-name { width: 7ch; }
 }
-
-@container (width < 180px) {
-  #list .account-row { flex-direction: column; justify-content: center; gap: 2px; min-height: 44px; padding: 2px 0; }
-  .account-row .profile-name, .account-row .slot, .account-row .windows > :not(.worst) { display: none; }
-  .account-row .windows { display: block; flex: none; }
-}

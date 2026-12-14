@@ -8,7 +8,7 @@ The accounts tab and the status bar appear when dotagents has profiles on the si
 
 ## The accounts tab
 
-The Accounts heading at the foot of the session list shows how old the usage data is. Each row shows a live avatar and the 5h and 7d percentages. A dot marks an account in use on either side. Below 180px the higher percentage appears under the avatar.
+The Accounts heading at the foot of the session list shows how old the usage data is. Each row shows a live avatar and the 5h and 7d percentages. A dot marks an account in use on either side.
 
 The heading collapses the summary. Hover or focus it to reveal Refresh. Click an account row or use Tab and Enter to open the full panel. Select a session to return. The panel shows:
 
