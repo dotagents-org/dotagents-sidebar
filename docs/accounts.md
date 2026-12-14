@@ -34,6 +34,6 @@ From `dotagents start`, on the side of the window: a local API on 127.0.0.1 that
 
 Every answer carries `apiVersion`. The view knows version 3; with another, it says which side to update: `dotagents update` when dotagents is older (and the `dotagents start` it left running is ended, so the new one starts), this extension when dotagents is newer. The API is described in dotagents' [commands](https://github.com/dotagents-org/dotagents-core/blob/main/docs/commands.md#dotagents-start).
 
-## Without the tab
+## Without the accounts
 
 `dotagents usage` shows the same numbers in a terminal, and `dotagents usage --short` fits a status line.

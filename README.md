@@ -109,7 +109,7 @@ You need VS Code 1.106 or later, and [Claude Code](https://claude.com/claude-cod
 2. Run **Extensions: Install from VSIX...** (in a remote window, while connected), then **Developer: Reload Window**.
 3. Open the secondary sidebar and pick **dotagents: Sidebar**. The Claude Code or Codex button starts a session.
 
-For the accounts, set up [dotagents](https://github.com/dotagents-org/dotagents-core#quick-start) on the same side and add your profiles; the tab appears after the next reload. More in [Getting started](docs/getting-started.md).
+For the accounts, set up [dotagents](https://github.com/dotagents-org/dotagents-core#quick-start) on the same side and add your profiles; the Accounts section appears after the next reload. More in [Getting started](docs/getting-started.md).
 
 ## Documentation
 

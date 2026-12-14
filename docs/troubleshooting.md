@@ -3,9 +3,9 @@
 ## The accounts
 
 - **No Accounts section.** dotagents has no profiles on this side of the window (WSL and Windows are separate): run `dotagents profile add <name>` there, then reload the window.
-- **The tab says to run `dotagents update`, or to update this extension.** The two speak different versions of `dotagents start`'s API; update the side it names.
-- **The tab stays on "Starting the dotagents server...".** The view couldn't start `dotagents start`: check that `dotagents` is on the `PATH` of the window's side (`dotagents --version` in a terminal there), or start it by hand and see what it prints.
-- **The numbers are old.** The tab's ↻ asks Anthropic now; `dotagents usage --refresh` does the same in a terminal.
+- **The accounts panel says to run `dotagents update`, or to update this extension.** The two speak different versions of `dotagents start`'s API; update the side it names.
+- **The accounts panel stays on "Starting the dotagents server...".** The view couldn't start `dotagents start`: check that `dotagents` is on the `PATH` of the window's side (`dotagents --version` in a terminal there), or start it by hand and see what it prints.
+- **The numbers are old.** The panel's ↻, or Refresh on the Accounts heading, asks Anthropic now; `dotagents usage --refresh` does the same in a terminal.
 
 ## Known limits
 
