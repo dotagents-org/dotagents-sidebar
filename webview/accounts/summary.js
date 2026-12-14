@@ -65,8 +65,12 @@ const agentSummary = (() => {
       update(data) {
         generatedAt = Date.parse(data.generatedAt);
         tick(Date.now());
-        // A poll with the same numbers keeps the rows, and with them each avatar's animation.
-        const key = JSON.stringify([data.profiles, data.slots]);
+        // A poll that changes nothing the rows show (a projection, a reset time) keeps them, and with
+        // them each avatar's animation.
+        const key = JSON.stringify(data.profiles.map((profile) => {
+          const { windows, inUse } = agentUsage.summary(profile, data.slots);
+          return [profile.name, profile.color, profile.avatar, !!profile.working, windows.map((w) => [w.kind, w.pct]), inUse];
+        }));
         if (key === drawn) return;
         drawn = key;
         const focus = Array.from(rows.children).indexOf(document.activeElement);

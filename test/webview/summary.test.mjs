@@ -50,6 +50,10 @@ test("a poll with the same numbers keeps the rows, and a redraw keeps the focuse
   const first = rows()[1];
   view.update({ profiles: [profile(10), { ...profile(20), name: "home" }] });
   assert.equal(rows()[1], first);
+  const projected = profile(10);
+  projected.windows[0].projection = "16:40";
+  view.update({ profiles: [projected, { ...profile(20), name: "home" }] });
+  assert.equal(rows()[1], first);
   assert.equal(faces.length, 2);
   first.focus();
   view.update({ profiles: [profile(11), { ...profile(20), name: "home" }] });
