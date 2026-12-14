@@ -598,3 +598,20 @@ test("Sessions and Accounts start open and keep independent boolean choices per 
   assert.deepEqual(await reload(), [true, true]);
 });
 
+
+test("a replay leaves another window's sessions on the same folder alone, and stops one this window closed while the host was away", async () => {
+  const workspace = new Map();
+  const first = view(undefined, { workspace });
+  first.view.state = sessions.add(first.view.state, "Claude Code"); // a second session, not in the next window's state
+  const id = first.view.state.active;
+  assert.notEqual(id, view(undefined, { workspace: new Map() }).view.state.active);
+  first.view.hostClient.send = async () => { throw new Error("The agents' host did not start."); };
+  first.view.close(id);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(workspace.get("orphans"), [id]);
+  const next = view(undefined, { workspace });
+  next.view.hostClient.snapshot = async () => ({ [id]: { running: true, screen: "" }, "other-window": { running: true, screen: "" } });
+  await next.view.replay();
+  assert.deepEqual(next.messages.filter((m) => m.type === "kill").map((m) => m.id), [id]);
+  assert.equal(workspace.get("orphans"), undefined);
+});

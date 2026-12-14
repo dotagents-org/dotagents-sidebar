@@ -517,9 +517,14 @@ class SidebarView {
     const running = await this.hostClient.snapshot();
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)
+    // A session this window closed while the host was out of reach is stopped now. Any other one the
+    // host runs that this window doesn't know is another window's, on the same folder: left alone.
+    const orphans = this.context.workspaceState.get("orphans");
+    const closed = new Set(Array.isArray(orphans) ? orphans : []);
+    if (closed.size) this.context.workspaceState.update("orphans", undefined);
     for (const [id, s] of Object.entries(running)) {
       if (!this.session(id)) {
-        this.send({ type: "kill", id }); // its session was closed while the host was out of reach
+        if (closed.has(id)) this.send({ type: "kill", id });
         continue;
       }
       const terminal = this.terminal(id);
@@ -761,7 +766,11 @@ class SidebarView {
 
   close(id = this.state.active) {
     if (!this.session(id)) return;
-    this.send({ type: "kill", id });
+    // Out of reach, the host keeps it running: the next replay stops it
+    this.hostClient.send({ type: "kill", id }).catch(() => {
+      const orphans = this.context.workspaceState.get("orphans");
+      this.context.workspaceState.update("orphans", [...(Array.isArray(orphans) ? orphans : []), id]);
+    });
     this.terminals.delete(id);
     // Every launch's file, a late one's too
     let names = [];
