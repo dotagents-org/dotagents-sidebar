@@ -12,6 +12,7 @@ class HostClient {
     this.where = where;
     this.onMessage = onMessage;
     this.onLost = onLost;
+    this.stops = new Map();
     this.snapshots = []; // the replies the host still owes, in order
     this.ready = undefined;
     this.closed = false;
@@ -85,8 +86,23 @@ class HostClient {
     }
   }
 
+  // Register before close sends kill. Older hosts never send "stopped", so after five seconds
+  // the core checks whether the process is still running before deleting the conversation.
+  waitForStop(id) {
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.stops.delete(id);
+        resolve(undefined);
+      };
+      const timer = setTimeout(done, 5000);
+      this.stops.set(id, done);
+    });
+  }
+
   receive(msg) {
     if (msg.type === "snapshot") this.snapshots.shift()?.(msg.sessions);
+    else if (msg.type === "stopped") this.stops.get(msg.id)?.();
     else this.onMessage(msg);
   }
 

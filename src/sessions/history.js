@@ -13,6 +13,7 @@ function historyOf(records, peer = undefined) {
     .filter((s) => !peer || s.side !== peer || !local.has(s.id))
     .map((s) => ({
       remote: peer && s.side === peer ? peer : undefined,
+      side: s.side,
       cwd: s.cwd,
       id: s.id,
       provider: s.agent,

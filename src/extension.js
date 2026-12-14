@@ -7,6 +7,7 @@ const { writer } = require("./log.js");
 const host = require("./host/host.js");
 const { HostClient } = require("./host/host-client.js");
 const { AGENTS, agentOf, TERMINAL, terminalCommand, newConversation, command, conversationArgs, env } = require("./sessions/agent.js");
+const { sessionAction } = require("./sessions/actions.js");
 const history = require("./sessions/history.js");
 const sessions = require("./sessions/sessions.js");
 const layout = require("./shared/layout.js");
@@ -144,6 +145,7 @@ const notice = (text) => `\r\n\x1b[2m[${text}]\x1b[0m\r\n`;
 const PAGE_MESSAGES = {
   ready() {
     this.replay();
+    this.post({ type: "working", ids: [...this.working] });
     if (this.accounts) this.post(this.accounts.api.message());
     this.refreshHistory();
   },
@@ -153,6 +155,7 @@ const PAGE_MESSAGES = {
     if (msg.open) this.refreshHistory();
   },
   resumeRecent(msg) {
+    if (this.working.has(msg.conversation)) return;
     try {
       const next = history.resume(this.state, this.history, msg.conversation, cwd());
       if (next !== this.state) this.open(() => next);
@@ -261,6 +264,7 @@ class SidebarView {
   constructor(context) {
     this.context = context;
     this.view = undefined;
+    this.working = new Set();
     this.history = [];
     this.historyRequest = 0;
     this.state = sessions.restore(context.workspaceState.get("sessions"));
@@ -951,6 +955,8 @@ async function activate(context) {
     onSession("split", (id) => view.split(id)),
     onSession("copy", (id) => view.copy(id)),
     onSession("paste", (id) => view.paste(id)),
+    vscode.commands.registerCommand("dotagentsSidebar.archive", (menu) => sessionAction(vscode, view, "archive", menu)),
+    vscode.commands.registerCommand("dotagentsSidebar.delete", (menu) => sessionAction(vscode, view, "delete", menu)),
     onSession("close", (id) => view.close(id)),
     onSession("restart", (id) => view.restart(id)),
     onSession("rename", (id) => view.rename(id)),

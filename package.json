@@ -136,6 +136,16 @@
         "category": "dotagents-sidebar"
       },
       {
+        "command": "dotagentsSidebar.archive",
+        "title": "Archive Session",
+        "category": "dotagents-sidebar"
+      },
+      {
+        "command": "dotagentsSidebar.delete",
+        "title": "Delete Session",
+        "category": "dotagents-sidebar"
+      },
+      {
         "command": "dotagentsSidebar.switchAccount",
         "title": "Switch Account",
         "category": "dotagents-sidebar"
@@ -149,6 +159,14 @@
         },
         {
           "command": "dotagentsSidebar.paste",
+          "when": "false"
+        },
+        {
+          "command": "dotagentsSidebar.archive",
+          "when": "false"
+        },
+        {
+          "command": "dotagentsSidebar.delete",
           "when": "false"
         }
       ],
@@ -187,6 +205,16 @@
           "command": "dotagentsSidebar.close",
           "when": "webviewId == 'dotagentsSidebar.view' && webviewSection =~ /^(session|pane)$/",
           "group": "3_run@2"
+        },
+        {
+          "command": "dotagentsSidebar.archive",
+          "when": "webviewId == 'dotagentsSidebar.view' && webviewSection =~ /^(session|recent)$/ && agentConversation",
+          "group": "4_conversation@1"
+        },
+        {
+          "command": "dotagentsSidebar.delete",
+          "when": "webviewId == 'dotagentsSidebar.view' && webviewSection =~ /^(session|recent)$/ && agentConversation",
+          "group": "4_conversation@2"
         }
       ]
     },

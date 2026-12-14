@@ -39,7 +39,15 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   list.children[0].children[0].click();
   const recent = list.children[0].children[1];
   assert.match(recent.title, /Review · Codex · Ended/);
+  const menu = JSON.parse(recent.dataset.vscodeContext);
+  assert.equal(menu.webviewSection, "recent");
+  assert.equal(menu.conversation, row.id);
   recent.click();
+  view.working([row.id]);
+  assert.equal(list.children[0].children[1]["aria-busy"], "true");
+  assert.equal(list.children[0].children[1].disabled, true);
+  view.working([]);
+  assert.equal(list.children[0].children[1].disabled, false);
   assert.deepEqual(messages, [{ type: "recentOpen", open: true }, { type: "resumeRecent", conversation: row.id }]);
 
   state.active = "s1";

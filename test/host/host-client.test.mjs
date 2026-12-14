@@ -34,7 +34,7 @@ async function startHost(socketPath) {
   const procs = [];
   const pty = {
     spawn: () => {
-      const proc = { write() {}, resize() {}, kill() {}, onData: (f) => (proc.emit = f), onExit() {} };
+      const proc = { write() {}, resize() {}, kill() {}, onData: (f) => (proc.emit = f), onExit: (f) => proc.exits.push(f), exits: [] };
       procs.push(proc);
       return proc;
     },
@@ -79,6 +79,35 @@ test("snapshot returns the host's sessions, and a snapshot reply is not passed t
   const running = await client.snapshot();
   assert.deepEqual(Object.keys(running), ["s1"]);
   assert.equal(got.some((m) => m.type === "snapshot"), false);
+});
+
+test("kill acknowledges only the selected process exit, even after its screen is gone", async () => {
+  const socket = socketIn(tmp(), "kill");
+  const server = await startHost(socket);
+  const { client } = make({ socket, legacySocket: socket });
+  await client.send({ type: "create", id: "s1", file: "bash", args: [], cwd: "/", env: {}, cols: 80, rows: 24, scrollback: 0 });
+  let stopped = false;
+  const pending = client.waitForStop("s1").then(() => { stopped = true; });
+  await client.send({ type: "kill", id: "s1" });
+  await client.send({ type: "kill", id: "other" });
+  assert.deepEqual(await client.snapshot(), {});
+  assert.equal(stopped, false);
+  server.procs[0].exits.forEach((exit) => exit({ exitCode: 0 }));
+  await client.snapshot();
+  assert.equal(stopped, true);
+  await pending;
+});
+
+test("a missing stop acknowledgement delays deletion for at most five seconds", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { client } = make({});
+  let stopped = false;
+  const pending = client.waitForStop("s1").then(() => { stopped = true; });
+  t.mock.timers.tick(4999);
+  await Promise.resolve();
+  assert.equal(stopped, false);
+  t.mock.timers.tick(1);
+  await pending;
 });
 
 test("a message that is not a snapshot reaches onMessage", async () => {

@@ -143,6 +143,7 @@ const agentList = (() => {
       window.addEventListener("keyup", onDragKey, true);
     });
 
+    let working = new Set();
     let live = new Set();
     let usage;
     let records = new Map();
@@ -188,6 +189,11 @@ const agentList = (() => {
       second.append(span("agent", agent.name), span("account", source));
       text.append(first, second);
       el.title = [name, name !== agent.name && agent.name, source, running ? "Running" : "Ended"].filter(Boolean).join(" · ");
+      if (working.has(open ? session.conversation : record.id)) {
+        el.setAttribute("aria-busy", "true");
+        el.title += " · Working…";
+        second.replaceChildren(span("agent", "Working…"));
+      }
       el.append(avatar, text);
     }
 
@@ -209,6 +215,8 @@ const agentList = (() => {
       el.dataset.vscodeContext = JSON.stringify({
         webviewSection: "session",
         sessionId: session.id,
+        agentConversation: !!accounts && session.kind !== "terminal",
+        conversation: session.conversation,
         preventDefaultContextMenuItems: true,
       });
       el.addEventListener("click", () => activate(session));
@@ -241,6 +249,7 @@ const agentList = (() => {
       const section = document.createElement("div");
       const toggle = document.createElement("button");
       toggle.className = "item recent-toggle";
+      if (working.size) toggle.setAttribute("aria-busy", "true");
       toggle.title = failed ? "Could not read recent sessions. Reopen to retry." : "Recent";
       toggle.setAttribute("aria-label", "Recent");
       toggle.setAttribute("aria-expanded", String(expanded));
@@ -252,7 +261,7 @@ const agentList = (() => {
         render();
       });
       section.className = "history";
-      toggle.append(span("session-text", failed ? "Recent · Reopen to retry" : "Recent"));
+      toggle.append(span("session-text", failed ? "Recent · Reopen to retry" : working.size ? "Recent · Working…" : "Recent"));
       section.append(toggle);
       if (expanded) {
         for (const row of agentRecent.available(history, state().sessions)) {
@@ -263,6 +272,15 @@ const agentList = (() => {
           const el = document.createElement("button");
           el.className = "item recent";
           describe(el, row, row, false);
+          el.dataset.vscodeContext = JSON.stringify({
+            webviewSection: "recent",
+            agentConversation: true,
+            conversation: row.id,
+            side: row.side,
+            provider: row.provider,
+            preventDefaultContextMenuItems: true,
+          });
+          el.disabled = working.has(row.id);
           el.setAttribute("aria-label", el.title);
           el.addEventListener("click", () => post({ type: "resumeRecent", conversation: row.id }));
           recentItems.set(row, el);
@@ -295,6 +313,11 @@ const agentList = (() => {
         const next = { sides, slots, profiles };
         if (JSON.stringify(next) === JSON.stringify(usage)) return;
         usage = next;
+        recentItems.clear();
+        refresh();
+      },
+      working(ids) {
+        working = new Set(ids);
         recentItems.clear();
         refresh();
       },

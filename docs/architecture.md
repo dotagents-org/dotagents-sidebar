@@ -8,7 +8,7 @@ VS Code's API only lets extensions put terminals in the terminal panel or the ed
 
 The agents don't run in the extension. On first use, the extension starts `src/host/host.js` as a detached process, one per workspace, and talks to it over a socket in a folder only you can open (0700). The host runs each agent through **node-pty** (the copy that ships inside VS Code, loaded from `vscode.env.appRoot`) and keeps a headless copy of each screen ([`@xterm/headless`](https://www.npmjs.com/package/@xterm/headless)). After a reload, the extension connects again and the view redraws every screen from those copies. With no extension connected for a minute, the host stops the agents and exits. Agents run with VS Code's own `ELECTRON_*` and `VSCODE_*` variables removed from their environment, as in the integrated terminal.
 
-The host is named by workspace and protocol (`PROTOCOL` in `src/host/host.js`), not by the extension's version, so an update reaches the host the old version started and the agents keep running. A change to the messages between the two raises the protocol and starts a new host.
+The host is named by workspace and protocol (`PROTOCOL` in `src/host/host.js`), not by the extension's version, so an update reaches the host the old version started and the agents keep running. An incompatible change to the messages between the two raises the protocol and starts a new host.
 
 ## The accounts
 
@@ -22,10 +22,11 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 |---|---|
 | `src/extension.js` | The view provider, the sessions, the commands, what the host's messages mean, the updates |
 | `src/host/host.js` | The detached process that owns the agents and their screen copies |
-| `src/host/host-client.js` | The extension's side of the connection to the host: reaching or starting it, sending, the snapshot request, noticing a lost connection |
+| `src/host/host-client.js` | The extension's side of the connection to the host: reaching or starting it, sending, the snapshot request, waiting for a killed process to exit before deletion, noticing a lost connection |
 | `src/sessions/agent.js` | The table of the session agents (Claude Code, Codex) and the terminal: commands, environment, conversation flags, newline keys |
 | `src/sessions/session-hook.js` | The `SessionStart` hook each agent session starts with (the settings for Claude Code, the `-c` override for Codex, per platform) and the reading of the file it writes: the conversation the agent is in |
 | `src/sessions/codex-sessions.js` | Guesses the conversation a Codex session started when its hook told nothing: reads the rollouts in `$CODEX_HOME/sessions/` and gives each pending session the first one in its folder no other session took. Pure apart from the reading, so it is tested without VS Code |
+| `src/sessions/actions.js` | Resolves an open or recent row against the current conversation, confirms deletion, closes through the view and calls the core with the selected side |
 | `src/sessions/history.js` | Reads workspace conversations through the accounts client, sorts them by last activity and resumes a conversation selected from that snapshot |
 | `src/shared/recent.js` | Filters out open and duplicate conversations, formats elapsed time and matches transcript labels to usage profiles, falling back to the local slot for open agents |
 | `src/sessions/sessions.js` | The session list: add, split, close, rename, colors, restore, and each split's layout |

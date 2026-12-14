@@ -18,7 +18,7 @@ const GRACE = 60 * 1000;
 
 // The version of the messages between the extension and the host. It names the socket, so a new
 // extension reaches a host started by an older one, and the agents survive an update, as long as
-// this stays the same. Bump it whenever a message changes.
+// this stays the same. Bump it only for incompatible changes.
 const PROTOCOL = 1;
 
 // node-pty ships inside VS Code (node_modules on the server, asar.unpacked on desktop)
@@ -211,9 +211,14 @@ async function createHost({ pty, socketPath, grace = GRACE, onExit = () => {}, l
       case "note": // a line from the extension, kept on the screen like the agent's output
         if (session) write(msg.id, msg.data);
         break;
-      case "kill":
+      case "kill": {
+        // stop detaches the screen immediately. Deletion needs the actual process exit.
+        const stopped = () => client.channel.send({ type: "stopped", id: msg.id });
+        if (session?.proc) session.proc.onExit(stopped);
+        else stopped();
         stop(msg.id);
         break;
+      }
       case "snapshot":
         snapshot(client);
         break;

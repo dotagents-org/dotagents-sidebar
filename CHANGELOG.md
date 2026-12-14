@@ -6,6 +6,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
+- **Archive Session and Delete Session.** Right-click an open or recent session to save a Markdown copy in the workspace or permanently delete the conversation after confirmation. Deletion waits for the agent to stop and suggests retrying from Recent if it is still running.
 - **Recent workspace conversations.** Expand Recent below the open sessions to resume a conversation in a new session. The section starts collapsed and remembers your choice per workspace. It stays hidden with an older core. A conversation running elsewhere shows a warning when clicked.
 - **Joining a split by dragging asks the side.** A session dropped on another with Shift opens the same list as Split Session (Right, Down, Left or Up, the side used last first) and joins on that side; it used to go to the right always. Escape leaves it where it was.
 - **Splits in four directions, with the kind you choose.** `Split Session...` asks which side (right, down, left or up; the last side used first), then what opens there (Claude Code, Codex or Terminal; the split session's kind first), so Enter, Enter repeats the last split. The amber button, the command palette, a pane's menu and a session's menu all open it. Splits nest, as in herdr: each split is two halves side by side or one over the other, the line between them can be dragged, and closing a pane gives its space to its neighbor. The layout is saved with the sessions; splits saved before it open side by side in equal parts.

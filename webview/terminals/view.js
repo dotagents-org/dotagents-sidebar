@@ -722,6 +722,9 @@
         });
       }
     },
+    working(msg) {
+      sessionList.working(msg.ids);
+    },
     history(msg) {
       sessionList.history(msg.rows, msg.open, msg.failed);
     },
