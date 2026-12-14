@@ -71,6 +71,14 @@ test("the title strip's buttons run only the commands it draws", () => {
   assert.deepEqual(ran, [["dotagentsSidebar.new.codex"], ["dotagentsSidebar.split"], ["dotagentsSidebar.restart"]]);
 });
 
+test("a message of an unknown type, or named like an inherited key, is ignored", () => {
+  const { view: sidebar, messages, ran } = view();
+  const before = sidebar.state;
+  for (const type of ["nope", "constructor", "__proto__", "toString", "hasOwnProperty", undefined, 7, ["ready"], ["command"]]) sidebar.onMessage({ type, command: "dotagentsSidebar.split" });
+  assert.equal(sidebar.state, before);
+  assert.deepEqual([messages, ran], [[], []]);
+});
+
 for (const kind of [undefined, "terminal"]) {
   test(`starting ${kind || "an agent"} clears its pane and sends the full host create message`, async () => {
     const { view: sidebar, messages } = view(kind);

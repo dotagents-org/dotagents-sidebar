@@ -137,6 +137,110 @@ const MAX_COPY = 1 << 20;
 
 const notice = (text) => `\r\n\x1b[2m[${text}]\x1b[0m\r\n`;
 
+// What each message from the page does, by its type; each handler runs with the view as `this`
+// and checks its own message, since the page is not trusted. A type not here is ignored
+/** @type {Record<string, (this: SidebarView, msg: any) => unknown>} */
+const PAGE_MESSAGES = {
+  ready() {
+    this.replay();
+  },
+  input(msg) {
+    const terminal = this.terminal(msg.id);
+    if (terminal.exited) {
+      if (msg.data === "\r") this.start(msg.id);
+    } else if (terminal.started) this.send({ type: "input", id: msg.id, data: msg.data });
+  },
+  // The first size a pane reports is when its agent starts, so it starts at the right size
+  resize(msg) {
+    const terminal = this.terminal(msg.id);
+    terminal.size = { cols: msg.cols, rows: msg.rows };
+    if (terminal.started) this.send({ type: "resize", id: msg.id, cols: msg.cols, rows: msg.rows });
+    else this.start(msg.id);
+  },
+  activate(msg) {
+    this.update(sessions.activate(this.state, msg.id));
+  },
+  // What dragging in the list does (src/shared/drag.js says which)
+  drop(msg) {
+    // a session dropped on another
+    if (typeof msg.id === "string" && typeof msg.target === "string") this.update(sessions.drop(this.state, msg.id, msg.target));
+  },
+  dropEnd(msg) {
+    // a session dropped below the last one
+    if (typeof msg.id === "string") this.update(sessions.dropEnd(this.state, msg.id));
+  },
+  unsplit(msg) {
+    // a session dropped below the last one with Shift, out of its split
+    if (typeof msg.id === "string") this.update(sessions.unsplit(this.state, msg.id));
+  },
+  join(msg) {
+    // a session dropped on another with Shift, into its group
+    if (typeof msg.id === "string" && typeof msg.target === "string") return this.join(msg.id, msg.target);
+  },
+  resizeSplit(msg) {
+    // a border between two panes dragged, in a tree of the shape it names
+    if (
+      typeof msg.group === "string" &&
+      typeof msg.shape === "string" &&
+      Array.isArray(msg.path) &&
+      msg.path.length <= layout.DEPTH &&
+      msg.path.every((side) => side === "a" || side === "b") &&
+      Number.isFinite(msg.ratio)
+    ) {
+      const next = sessions.resize(this.state, msg.group, msg.shape, msg.path, msg.ratio);
+      if (next !== this.state) this.update(next);
+    }
+    // Answered, taken or not: the border stops waiting and shows the state
+    if (Number.isSafeInteger(msg.request)) this.post({ type: "resized", request: msg.request });
+  },
+  copied(msg) {
+    // a pane's selection, the answer to the Copy asked for last (an older answer is ignored)
+    if (!this.copying || msg.request !== this.copying.request || typeof msg.text !== "string") return;
+    this.copied(this.copying.id, msg.request, msg.text);
+    this.copying = undefined;
+  },
+  palette(msg) {
+    this.palette = msg.colors;
+  },
+  title(msg) {
+    if (this.session(msg.id).title !== msg.title) this.update(sessions.remember(this.state, msg.id, { title: String(msg.title).slice(0, 200) }));
+  },
+  cwd(msg) {
+    // the folder a terminal session's shell reported
+    if (this.session(msg.id).kind === "terminal" && typeof msg.cwd === "string" && msg.cwd.length <= 1024 && this.session(msg.id).cwd !== msg.cwd) {
+      this.update(sessions.remember(this.state, msg.id, { cwd: msg.cwd }));
+    }
+  },
+  close(msg) {
+    this.close(msg.id);
+  },
+  // A button of the title strip: only the commands it draws
+  command(msg) {
+    if (TITLE_BUTTONS.includes(msg.command) || SESSION_BUTTONS.includes(msg.command)) vscode.commands.executeCommand(msg.command);
+  },
+  links(msg) {
+    // Which of a hovered line's paths exist: { path: the file it is }
+    const paths = Array.isArray(msg.paths) ? msg.paths.filter((p) => typeof p === "string" && p.length <= 1024).slice(0, 10) : [];
+    Promise.all(paths.map((p) => existingPath(p).then((found) => [p, found?.file]))).then((pairs) => {
+      this.post({ type: "links", request: msg.request, files: Object.fromEntries(pairs.filter(([, file]) => file)) });
+    });
+  },
+  openFile(msg) {
+    if (typeof msg.file === "string" && msg.file.length <= 1024) {
+      openPath(msg.file, Number(msg.line) || undefined, Number(msg.column) || undefined).catch((err) => this.log.error(`Could not open ${msg.file}`, err));
+    }
+  },
+  open(msg) {
+    if (/^https?:\/\//i.test(msg.uri)) vscode.env.openExternal(vscode.Uri.parse(msg.uri));
+  },
+  view(msg) {
+    if (this.view && typeof msg.title === "string") this.view.title = msg.title.slice(0, 100);
+  },
+  accounts(msg) {
+    if (msg.message && typeof msg.message === "object") this.onAccounts(msg.message);
+  },
+};
+
 class SidebarView {
   constructor(context) {
     this.context = context;
@@ -158,6 +262,7 @@ class SidebarView {
     this.hostReady = undefined;
     this.disposed = false;
     this.keys = undefined; // the keys VS Code keeps, once worked out
+    this.palette = undefined; // the theme colors the page reported, for the color picker's dots
     // The output channel, and sidebar.log for when the window is gone (src/log.js)
     const channel = vscode.window.createOutputChannel("dotagents-sidebar");
     const file = writer("sidebar");
@@ -352,102 +457,8 @@ class SidebarView {
 
   onMessage(msg) {
     if (msg.id && !this.session(msg.id)) return; // a message about a session closed meanwhile
-    switch (msg.type) {
-      case "ready":
-        this.replay();
-        break;
-      case "input": {
-        const terminal = this.terminal(msg.id);
-        if (terminal.exited) {
-          if (msg.data === "\r") this.start(msg.id);
-        } else if (terminal.started) this.send({ type: "input", id: msg.id, data: msg.data });
-        break;
-      }
-      // The first size a pane reports is when its agent starts, so it starts at the right size
-      case "resize": {
-        const terminal = this.terminal(msg.id);
-        terminal.size = { cols: msg.cols, rows: msg.rows };
-        if (terminal.started) this.send({ type: "resize", id: msg.id, cols: msg.cols, rows: msg.rows });
-        else this.start(msg.id);
-        break;
-      }
-      case "activate":
-        this.update(sessions.activate(this.state, msg.id));
-        break;
-      // What dragging in the list does (src/shared/drag.js says which)
-      case "drop": // a session dropped on another
-        if (typeof msg.id === "string" && typeof msg.target === "string") this.update(sessions.drop(this.state, msg.id, msg.target));
-        break;
-      case "dropEnd": // a session dropped below the last one
-        if (typeof msg.id === "string") this.update(sessions.dropEnd(this.state, msg.id));
-        break;
-      case "unsplit": // a session dropped below the last one with Shift, out of its split
-        if (typeof msg.id === "string") this.update(sessions.unsplit(this.state, msg.id));
-        break;
-      case "join": // a session dropped on another with Shift, into its group
-        if (typeof msg.id === "string" && typeof msg.target === "string") return this.join(msg.id, msg.target);
-        break;
-      case "resizeSplit": // a border between two panes dragged, in a tree of the shape it names
-        if (
-          typeof msg.group === "string" &&
-          typeof msg.shape === "string" &&
-          Array.isArray(msg.path) &&
-          msg.path.length <= layout.DEPTH &&
-          msg.path.every((side) => side === "a" || side === "b") &&
-          Number.isFinite(msg.ratio)
-        ) {
-          const next = sessions.resize(this.state, msg.group, msg.shape, msg.path, msg.ratio);
-          if (next !== this.state) this.update(next);
-        }
-        // Answered, taken or not: the border stops waiting and shows the state
-        if (Number.isSafeInteger(msg.request)) this.post({ type: "resized", request: msg.request });
-        break;
-      case "copied": // a pane's selection, the answer to the Copy asked for last (an older answer is ignored)
-        if (!this.copying || msg.request !== this.copying.request || typeof msg.text !== "string") break;
-        this.copied(this.copying.id, msg.request, msg.text);
-        this.copying = undefined;
-        break;
-      case "palette":
-        this.palette = msg.colors;
-        break;
-      case "title":
-        if (this.session(msg.id).title !== msg.title) this.update(sessions.remember(this.state, msg.id, { title: String(msg.title).slice(0, 200) }));
-        break;
-      case "cwd": // the folder a terminal session's shell reported
-        if (this.session(msg.id).kind === "terminal" && typeof msg.cwd === "string" && msg.cwd.length <= 1024 && this.session(msg.id).cwd !== msg.cwd) {
-          this.update(sessions.remember(this.state, msg.id, { cwd: msg.cwd }));
-        }
-        break;
-      case "close":
-        this.close(msg.id);
-        break;
-      // A button of the title strip: only the commands it draws
-      case "command":
-        if (TITLE_BUTTONS.includes(msg.command) || SESSION_BUTTONS.includes(msg.command)) vscode.commands.executeCommand(msg.command);
-        break;
-      case "links": {
-        // Which of a hovered line's paths exist: { path: the file it is }
-        const paths = Array.isArray(msg.paths) ? msg.paths.filter((p) => typeof p === "string" && p.length <= 1024).slice(0, 10) : [];
-        Promise.all(paths.map((p) => existingPath(p).then((found) => [p, found?.file]))).then((pairs) => {
-          this.post({ type: "links", request: msg.request, files: Object.fromEntries(pairs.filter(([, file]) => file)) });
-        });
-        break;
-      }
-      case "openFile":
-        if (typeof msg.file === "string" && msg.file.length <= 1024) {
-          openPath(msg.file, Number(msg.line) || undefined, Number(msg.column) || undefined).catch((err) => this.log.error(`Could not open ${msg.file}`, err));
-        }
-        break;
-      case "open":
-        if (/^https?:\/\//i.test(msg.uri)) vscode.env.openExternal(vscode.Uri.parse(msg.uri));
-        break;
-      case "view":
-        if (this.view && typeof msg.title === "string") this.view.title = msg.title.slice(0, 100);
-        break;
-      case "accounts":
-        if (msg.message && typeof msg.message === "object") this.onAccounts(msg.message);
-        break;
-    }
+    // A string and an own key only: "constructor", "__proto__" or ["ready"] is no message
+    if (typeof msg.type === "string" && Object.hasOwn(PAGE_MESSAGES, msg.type)) return PAGE_MESSAGES[msg.type].call(this, msg);
   }
 
   async snapshot() {
