@@ -801,9 +801,9 @@
   }
   watchScale();
 
-  window.addEventListener("message", (event) => {
-    const msg = event.data;
-    if (msg.type === "init") {
+  // What the extension sends, by message type. A type with no handler is ignored
+  const EXTENSION_MESSAGES = {
+    init(msg) {
       initialized = true;
       state = msg.state;
       picking = !!msg.picking;
@@ -829,7 +829,8 @@
           layout(id, terminal);
         });
       }
-    } else if (msg.type === "state") {
+    },
+    state(msg) {
       // Before init nothing is drawn: init brings the state as it is then, with the screens. A pane
       // drawn earlier would report its size, and the extension, not yet knowing the agent runs,
       // would start it again
@@ -838,27 +839,37 @@
       if (msg.state.active !== state.active) showAccounts = false;
       state = msg.state;
       render();
-    } else if (msg.type === "output") terminals.get(msg.id)?.term.write(msg.data);
-    else if (msg.type === "links" && linkRequests.has(msg.request)) {
+    },
+    output(msg) {
+      terminals.get(msg.id)?.term.write(msg.data);
+    },
+    links(msg) {
+      if (!linkRequests.has(msg.request)) return;
       linkRequests.get(msg.request)(msg.files || {});
       linkRequests.delete(msg.request);
-    }
-    else if (msg.type === "clear") terminals.get(msg.id)?.term.reset();
+    },
+    clear(msg) {
+      terminals.get(msg.id)?.term.reset();
+    },
     // Copy and Paste from a pane's menu: the selection goes to the extension, which has the clipboard
-    else if (msg.type === "copy") {
+    copy(msg) {
       const terminal = terminals.get(msg.id);
       const text = terminal?.term.hasSelection() ? terminal.term.getSelection() : "";
       if (terminal) terminal.copying = { request: msg.request, selection: terminal.selection };
       vscode.postMessage({ type: "copied", request: msg.request, text });
-    } else if (msg.type === "paste") terminals.get(msg.id)?.term.paste(msg.text);
-    else if (msg.type === "copiedDone") {
+    },
+    paste(msg) {
+      terminals.get(msg.id)?.term.paste(msg.text);
+    },
+    copiedDone(msg) {
       // Copied: the selection goes, as after Ctrl+C, when it is still the one that was copied
       const terminal = terminals.get(msg.id);
       if (terminal?.copying?.request === msg.request) {
         if (terminal.copying.selection === terminal.selection) terminal.term.clearSelection();
         terminal.copying = undefined;
       }
-    } else if (msg.type === "resized") {
+    },
+    resized(msg) {
       // The extension has a ratio sent from a border (or turned it down): the border shows what
       // the extension has, unless it is being dragged again or another of its ratios is on the way
       const border = resizes.get(msg.request);
@@ -867,9 +878,18 @@
         border.pending = null;
         if (!border.dragging) border.size(border.saved);
       }
-    }
-    else if (msg.type === "keys") vsCodeKeys = new Set(msg.keys);
-    else if (msg.type === "picking") picking = msg.on;
+    },
+    keys(msg) {
+      vsCodeKeys = new Set(msg.keys);
+    },
+    picking(msg) {
+      picking = msg.on;
+    },
+  };
+
+  window.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (typeof msg.type === "string" && Object.hasOwn(EXTENSION_MESSAGES, msg.type)) EXTENSION_MESSAGES[msg.type](msg);
   });
   window.addEventListener("focus", focus);
 
