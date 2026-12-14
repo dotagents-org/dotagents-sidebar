@@ -208,7 +208,7 @@
     // The windows' labels in one column for every card, as wide as the longest (5h, 7d, Fable), as
     // in the CLI's usage, so the bars of Claude's and ChatGPT's accounts line up.
     sheet.style.setProperty("--label", `${Math.max(2, ...data.profiles.flatMap((p) => p.windows.map((w) => label(w).length)))}ch`);
-    sheet.style.setProperty("--n", String(Math.max(1, ...groups.map((g) => g.profiles.length))));
+    root.parentElement.style.setProperty("--n", String(Math.max(1, ...groups.map((g) => g.profiles.length))));
     root.replaceChildren(sheet);
   }
 

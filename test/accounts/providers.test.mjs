@@ -21,13 +21,14 @@ function panel() {
     addEventListener(name, listener) { this.listeners = { ...this.listeners, [name]: listener }; },
   });
   const host = node();
+  host.parentElement = node();
   const posted = [];
   let message;
   const context = vm.createContext({
     window: { dotagentsAvatar: { mount() {} } },
     document: {
       body: { classList: { contains: (name) => name === "vscode-light" } },
-      getElementById: () => host,
+      getElementById: (id) => id === "panel" ? host : null,
       createElement: node,
       createElementNS: node,
     },
