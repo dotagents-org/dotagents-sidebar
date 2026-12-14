@@ -1,7 +1,16 @@
-/* The strip over the panes (the title) and the accounts tab beside it end on the same line: both are
-   this tall, border included */
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../../media/GeistMono-Regular.ttf");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../../media/GeistMono-SemiBold.ttf");
+  font-weight: 600 900;
+}
+
 :root {
-  --strip: 29px;
+  --strip: 30px;
   --list-width: 48px;
 }
 
@@ -17,8 +26,20 @@ body {
 body {
   display: flex;
   color: var(--vscode-foreground);
-  font-family: var(--vscode-font-family);
-  font-size: var(--vscode-font-size);
+  font: 13px/1.35 "Geist Mono", monospace;
+  letter-spacing: -0.025em;
+  --account-weight: 66%;
+  --account-mix: white;
+}
+
+body:is(.vscode-light, .vscode-high-contrast-light) {
+  --account-weight: 75%;
+  --account-mix: black;
+}
+
+#list, #accounts {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vscode-scrollbarSlider-background, var(--vscode-panel-border)) transparent;
 }
 
 :focus,
@@ -140,11 +161,22 @@ body.vscode-high-contrast-light #header .window {
 #header .workspace,
 #header .slash {
   color: var(--vscode-descriptionForeground);
-  opacity: 0.7;
+}
+
+#header .workspace {
+  min-width: 0;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#header .slash {
+  margin: 0 3px;
 }
 
 /* The text after the icon: the workspace (or the folder), a slash and the session's name, with no gap */
 #header .name {
+  font-weight: 600;
   display: flex;
   min-width: 0;
   overflow: hidden;
@@ -198,7 +230,7 @@ body.vscode-high-contrast-light #header .window {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 4px 6px;
+  padding: 12px;
   overflow: hidden;
 }
 
@@ -215,7 +247,7 @@ body.vscode-high-contrast-light #header .window {
   transition: opacity 0.12s;
 }
 
-.pane:focus-within::after {
+.split .pane:focus-within::after {
   opacity: 1;
 }
 
@@ -343,6 +375,7 @@ body > .sash:is(:hover, .active)::after {
 #list {
   flex: none;
   width: var(--list-width);
+  background: var(--vscode-editor-background, color-mix(in srgb, var(--vscode-sideBar-background) 97%, var(--vscode-foreground)));
   overflow-y: auto;
   border-left: 1px solid var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
   user-select: none;
@@ -373,8 +406,64 @@ body > .sash:is(:hover, .active)::after {
   border-left-color: var(--vscode-progressBar-background);
 }
 
-#list .recent-toggle {
-  border-top: 1px solid var(--vscode-panel-border);
+#list .section-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  height: 26px;
+  margin: 0;
+  padding: 0 10px 0 14px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--vscode-sideBarSectionHeader-background, color-mix(in srgb, var(--vscode-sideBar-background) 93%, var(--vscode-foreground)));
+}
+
+#list button.section-head {
+  cursor: pointer;
+}
+
+#list button.section-head:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.section-icon {
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: var(--mark) center / contain no-repeat;
+}
+
+.sessions-head { --mark: url("../../media/dotagents-sidebar-line.svg"); }
+.recent-head { --mark: url("../../media/recent.svg"); }
+
+.section-head .chevron {
+  width: 10px;
+  margin-left: -12px;
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.section-head .count {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--vscode-descriptionForeground);
+}
+
+@container (width < 180px) {
+  #list .section-head {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .section-head :not(.section-icon) {
+    display: none;
+  }
 }
 
 /* Room below the last session to drop on, even when the list is full and scrolls */
@@ -418,6 +507,12 @@ body > .sash:is(:hover, .active)::after {
 
 .item.active {
   background: var(--vscode-list-inactiveSelectionBackground);
+  color: var(--vscode-list-inactiveSelectionForeground, var(--vscode-foreground));
+  border-left-color: currentColor;
+}
+
+.item.active .session-name {
+  font-weight: 600;
 }
 
 /* The accounts tab, fixed above the sessions */
@@ -522,17 +617,17 @@ body.moving .item {
   height: 7px;
   border-radius: 50%;
   background: var(--vscode-descriptionForeground);
-  box-shadow: 0 0 0 1px var(--vscode-sideBar-background);
+  box-shadow: 0 0 0 2px var(--vscode-sideBar-background);
 }
 
 .session-avatar .running {
-  background: var(--vscode-testing-iconPassed, #3ac349);
+  background: var(--ok, var(--vscode-testing-iconPassed, #00b84d));
 }
 
-/* A 250px list leaves about 350px for the terminal at this width. */
+/* A 258px list leaves about 350px for the terminal at this width. */
 @media (min-width: 600px) {
   :root {
-    --list-width: 250px;
+    --list-width: 258px;
   }
 }
 
@@ -543,27 +638,24 @@ body.moving .item {
 
 @container (min-width: 180px) {
   .item:not(.fixed) {
-    height: 48px;
+    height: 42px;
     justify-content: flex-start;
-    gap: 8px;
-    border-radius: 4px;
+    gap: 9px;
   }
 
   :is(#list, #workspaces, .ghost) .item:not(.fixed) {
-    padding: 0 10px 0 14px;
+    padding: 0 9px;
     box-sizing: border-box;
   }
 
-  #list .recent-toggle {
-    height: var(--strip);
-    font-weight: 600;
-    border-radius: 0;
+  #list .item.grouped, .ghost .item.grouped {
+    padding-left: 16px;
   }
 
   .session-avatar,
   .session-avatar canvas {
-    width: 34px;
-    height: 34px;
+    width: 25px;
+    height: 25px;
   }
 
   .session-avatar.profile .icon {
@@ -575,8 +667,8 @@ body.moving .item {
   }
 
   .session-avatar .dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     right: 1px;
     bottom: 1px;
   }
@@ -585,7 +677,8 @@ body.moving .item {
     display: grid;
     flex: 1;
     min-width: 0;
-    gap: 2px;
+    gap: 1px;
+    grid-template-columns: minmax(0, 1fr) auto;
     text-align: left;
   }
 
@@ -596,30 +689,47 @@ body.moving .item {
     min-width: 0;
   }
 
-  .session-name,
-  .account {
+  .session-line:first-child {
+    display: contents;
+  }
+
+  .session-name {
+    grid-column: 1 / -1;
+  }
+
+  .session-text:has(.account:empty) {
+    display: block;
+  }
+
+  .session-text:has(.account:empty) .session-line:first-child {
+    display: flex;
+  }
+
+  .detail:has(.account:empty) {
+    display: none;
+  }
+
+  .session-name, .agent, .account {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
-  .age,
-  .detail {
-    font-size: 0.9em;
+  .account {
+    flex: none;
+    max-width: 55%;
+    margin-left: 4px;
+  }
+
+  .age, .detail {
+    font-size: 12px;
     color: var(--vscode-descriptionForeground);
   }
 
-  .age,
-  .agent {
-    flex: none;
-  }
-
-  .age,
-  .account {
-    margin-left: auto;
-  }
-
   .age {
+    grid-area: 2 / 2;
+    flex: none;
+    margin-left: auto;
     font-variant-numeric: tabular-nums;
   }
 }

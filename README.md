@@ -35,8 +35,8 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core) set up, the vi
 **Sessions**
 
 - **Sessions like terminals.** Each session is an agent in its own terminal. The Claude Code and Codex buttons open one, and the list moves between them while the others keep running.
-- **List width.** Drag the list's left edge to resize it. Release below 180px to snap to 48px. The list also collapses to 48px when full rows would leave less than 200px for the terminal. The workspace remembers the width across reloads. Double-click the edge to restore automatic sizing (48px below 600px of sidebar width, 250px otherwise).
-- **Session rows.** The list shows a name or title, the time since launch (last activity for recent conversations), the agent and the account. The face uses the account color. A green dot means running and a gray dot means ended. Below 180px of list width only the icons and dots remain. Switching sessions scrolls the active row into view. Hover for details.
+- **List width.** Drag the list's left edge to resize it. Release below 180px to snap to 48px. The list also collapses to 48px when full rows would leave less than 200px for the terminal. The workspace remembers the width across reloads. Double-click the edge to restore automatic sizing (48px below 600px of sidebar width, 258px otherwise).
+- **Session rows.** Sessions counts open sessions and Recent counts conversations available to resume. The title has a line of its own above the time since launch (last activity for recent conversations), the agent and the account. The face uses the account color. A green dot means running and a gray dot means ended. Below 180px of list width only the icons and dots remain. Switching sessions scrolls the active row into view. Hover for details.
 - **Archive and delete.** With dotagents, right-click an open or recent conversation. **Archive Session** writes Markdown in the workspace’s `.artifacts/sessions/` folder and offers to open it. The conversation stays available. **Delete Session** asks for confirmation, closes an open session and permanently removes its conversation on the selected side. Deletion waits up to five seconds for the agent to exit. If it is still running, retry from **Recent** after it stops.
 - **Recent.** With dotagents set up and a core that lists sessions, expand Recent below the open sessions to resume a Claude Code or Codex conversation in the workspace folder. A local copy opens in its original folder. Clicking a running conversation tells you where it is already open. For a conversation only on the other side, the sidebar tells you where to resume it. The list remembers whether it was open and refreshes when expanded or when a session closes.
 - **Splits.** Right, left, down or up, nested, with a divider you can drag, and Claude Code, Codex or a terminal in the new pane; grouped in the list the way the terminal panel groups its tabs. Drag a session to reorder it, along with its split. Hold Shift to drop it on another session and join that split, or below the last one to leave its split.
@@ -132,7 +132,7 @@ Issues and pull requests are welcome. There is no build step: `npm install`, `np
 - [xterm.js](https://github.com/xtermjs/xterm.js) and [node-pty](https://github.com/microsoft/node-pty) (MIT).
 - The Claude Code mark in the session list is Anthropic's, and the Codex mark OpenAI's; each belongs to its owner.
 - The shortcut rules follow VS Code's integrated terminal ([MIT](https://github.com/microsoft/vscode/blob/main/LICENSE.txt)).
-- The type is [Geist Mono](https://vercel.com/font) (OFL), as in dotagents.
+- The type is [Geist Mono](https://vercel.com/font) (Regular and SemiBold), bundled under the [SIL Open Font License 1.1](media/GeistMono-OFL.txt).
 
 ## License
 

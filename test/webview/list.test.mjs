@@ -8,6 +8,7 @@ function element() {
   return {
     children: [], style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} },
     get childElementCount() { return this.children.length; },
+    prepend(...nodes) { this.children.unshift(...nodes); },
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; },
     setAttribute(key, value) { this[key] = value; },
@@ -34,28 +35,32 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   });
   const row = { id: "conversation", provider: "codex", title: "Review", accounts: [], running: false };
   view.history(undefined, false);
-  assert.equal(list.children.length, 0);
+  assert.equal(list.children.length, 1);
+  assert.equal(list.children[0]["aria-label"], "Sessions 0");
   view.history([row], false);
-  assert.equal(list.children[0].children.length, 1);
-  list.children[0].children[0].click();
-  const recent = list.children[0].children[1];
+  assert.equal(list.children[1].children.length, 1);
+  assert.equal(list.children[1].children[0]["aria-label"], "Recent 1");
+  list.children[1].children[0].click();
+  const recent = list.children[1].children[1];
   assert.match(recent.title, /Review · Codex · Ended/);
   const menu = JSON.parse(recent.dataset.vscodeContext);
   assert.equal(menu.webviewSection, "recent");
   assert.equal(menu.conversation, row.id);
   recent.click();
   view.working([row.id]);
-  assert.equal(list.children[0].children[1]["aria-busy"], "true");
-  assert.equal(list.children[0].children[1].disabled, true);
+  assert.equal(list.children[1].children[1]["aria-busy"], "true");
+  assert.equal(list.children[1].children[1].disabled, true);
   view.working([]);
-  assert.equal(list.children[0].children[1].disabled, false);
+  assert.equal(list.children[1].children[1].disabled, false);
   assert.deepEqual(messages, [{ type: "recentOpen", open: true }, { type: "resumeRecent", conversation: row.id }]);
 
   state.active = "s1";
   state.sessions.push({ id: "s1", group: "s1", conversation: row.id });
   view.restore(["s1"]);
   view.render();
-  const [open, section] = list.children;
+  const [heading, open, section] = list.children;
+  assert.equal(heading["aria-label"], "Sessions 1");
+  assert.equal(section.children[0]["aria-label"], "Recent 0");
   assert.equal(section.children.length, 1);
   assert.match(open.title, /Review · Codex · Running/);
   assert.equal(JSON.parse(open.dataset.vscodeContext).sessionId, "s1");
@@ -67,12 +72,12 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   view.usage({ profiles: [] }, changed);
   view.usage({ profiles: [] }, changed);
   assert.equal(changes, 1);
-  assert.equal(list.children[0], open);
+  assert.equal(list.children[1], open);
   window.pointerup({ pointerId: 1 });
-  assert.equal(list.children[0], open);
+  assert.equal(list.children[1], open);
   assert.equal(timers.length, 1);
   timers.shift()();
-  assert.equal(list.children[0].children[0].children.at(-1).className, "dot");
+  assert.equal(list.children[1].children[0].children.at(-1).className, "dot");
 });
 
 test("Accounts paints running rows immediately and remembers each folder's Recent disclosure", () => {

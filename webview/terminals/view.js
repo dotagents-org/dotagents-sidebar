@@ -407,7 +407,7 @@
     }, 150);
   }
 
-  // The active session, like a terminal tab: the agent's mark in the session's color, the workspace
+  // The active session, like a terminal tab: the agent's mark, the workspace
   // (dimmer) and the session's own name, when it has one other than the agent's. The agent's name is
   // the view's title.
   // At its left, the active session's round buttons (close, split, restart); at its right, new
@@ -416,6 +416,7 @@
   function title(session) {
     const shown = showAccounts ? null : session;
     const text = shown ? sessionTitle(shown) : document.createElement("span");
+    if (showAccounts) text.textContent = "Accounts";
     text.classList.add("title");
     header.replaceChildren(windowButtons(shown), text, titleButtons());
   }
@@ -478,7 +479,7 @@
     };
     const icon = part("icon", "");
     icon.style.maskImage = `url("${kind(session).icon}")`;
-    icon.style.backgroundColor = theme[session.color] || theme.foreground;
+    icon.style.backgroundColor = "currentColor";
     const parts = []; // what follows the icon, joined without a gap
     if (session.kind === "terminal" && session.cwd) {
       // A terminal's title is the folder it is in, from the workspace; a long one is cut on the left,

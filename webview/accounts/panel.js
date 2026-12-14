@@ -16,15 +16,6 @@
     return node;
   }
 
-  // A bar in text, as in `dotagents usage`: the used part in ━, a space, the rest in ─, always as
-  // wide (core/usage.ts bar()).
-  const BAR = 16;
-  function bar(pct, tone) {
-    const p = Math.max(0, Math.min(100, pct));
-    const used = p >= 100 ? BAR : p <= 0 ? 0 : Math.max(1, Math.min(Math.round((p / 100) * BAR), BAR - 2));
-    const rest = p >= 100 ? 0 : p <= 0 ? BAR : BAR - used - 1;
-    return el("span", { class: "bar" }, used ? el("span", { class: tone }, "━".repeat(used)) : null, used && rest ? " " : null, rest ? el("span", { class: "trk" }, "─".repeat(rest)) : null);
-  }
   const { level, label, span } = agentUsage;
   const hhmm = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dayTime = (d) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${hhmm(d)}`;
@@ -59,7 +50,7 @@
       "div",
       { class: "window" },
       el("span", { class: "label" }, label(w)),
-      bar(w.pct, tone),
+      el("span", { class: `bar ${tone}` }, el("span", { style: { width: `${Math.max(0, Math.min(100, w.pct))}%` } })),
       el("span", { class: `pct ${tone}` }, `${w.pct}%`),
       el("span", { class: `reset ${tone === "ok" ? "muted" : tone}` }, reset),
       projection

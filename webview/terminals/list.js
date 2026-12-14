@@ -173,7 +173,7 @@ const agentList = (() => {
       const avatar = span("session-avatar");
       const icon = span("icon");
       icon.style.maskImage = `url("${agent.icon}")`;
-      icon.style.backgroundColor = theme[session.color] || account.color || theme.foreground;
+      icon.style.backgroundColor = account.color ? theme[session.color] || account.color : "currentColor";
       avatar.append(icon);
       if (account.color) {
         const face = document.createElement("canvas");
@@ -189,7 +189,9 @@ const agentList = (() => {
       first.append(span("session-name", name), age);
       const second = span("session-line detail");
       const source = [account.name, record?.remote].filter(Boolean).join(" · ");
-      second.append(span("agent", agent.name), span("account", source));
+      const accountName = span("account", source);
+      if (account.color) accountName.style.color = `color-mix(in srgb, ${account.color} var(--account-weight), var(--account-mix))`;
+      second.append(span("agent", agent.name), accountName);
       text.append(first, second);
       el.title = [name, name !== agent.name && agent.name, source, running ? "Running" : "Ended"].filter(Boolean).join(" · ");
       if (working.has(open ? session.conversation : record.id)) {
@@ -258,15 +260,26 @@ const agentList = (() => {
       return el;
     }
 
+    function heading(name, value, interactive = false) {
+      const head = document.createElement(interactive ? "button" : "h2");
+      head.className = "section-head " + name.toLowerCase() + "-head";
+      head.title = name;
+      head.setAttribute("aria-label", `${name} ${value}`);
+      head.append(span("section-icon"), span("section-name", name), span("count", String(value)));
+      return head;
+    }
+
     function recent() {
       const section = document.createElement("div");
-      const toggle = document.createElement("button");
-      toggle.className = "item recent-toggle";
+      const rows = agentRecent.available(history, state().sessions);
+      const toggle = heading("Recent", rows.length, true);
+      toggle.classList.add("recent-toggle");
       if (working.size) toggle.setAttribute("aria-busy", "true");
-      toggle.title = failed ? "Could not read recent sessions. Reopen to retry." : "Recent";
-      toggle.setAttribute("aria-label", "Recent");
+      if (failed) toggle.title = "Could not read recent sessions. Reopen to retry.";
+      else if (working.size) toggle.title = "Recent · Working…";
+      if (failed || working.size) toggle.setAttribute("aria-label", toggle.title);
       toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.textContent = failed ? "!" : expanded ? "▾" : "▸";
+      toggle.prepend(span("chevron", failed ? "!" : expanded ? "▾" : "▸"));
       toggle.addEventListener("click", () => {
         expanded = !expanded;
         if (!expanded) recentItems.clear();
@@ -274,10 +287,9 @@ const agentList = (() => {
         render();
       });
       section.className = "history";
-      toggle.append(span("session-text", failed ? "Recent · Reopen to retry" : working.size ? "Recent · Working…" : "Recent"));
       section.append(toggle);
       if (expanded) {
-        for (const row of agentRecent.available(history, state().sessions)) {
+        for (const row of rows) {
           if (recentItems.has(row)) {
             section.append(recentItems.get(row));
             continue;
@@ -301,7 +313,8 @@ const agentList = (() => {
     // Draw the rows for the state as it is now
     function render() {
       const toggleFocused = list.querySelector(".recent-toggle") === document.activeElement;
-      list.replaceChildren(...(accounts ? [accountsItem()] : []), ...state().sessions.map(item), ...(history ? [recent()] : []));
+      const { sessions } = state();
+      list.replaceChildren(...(accounts ? [accountsItem()] : []), heading("Sessions", sessions.length), ...sessions.map(item), ...(history ? [recent()] : []));
       if (toggleFocused) list.querySelector(".recent-toggle")?.focus({ preventScroll: true });
     }
 

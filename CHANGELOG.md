@@ -27,6 +27,8 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Changed
 
+- **Explorer layout.** Sessions and Recent show counts and give titles the full row. The list and account cards use compact spacing and Geist Mono.
+
 - **Session rows.** Wide sidebars show two lines for each open or recent session, with its name, age, agent and account. Below 600px the list switches back to agent icons. A green dot means running and a gray one means ended. With the taller rows, switching sessions scrolls the active row into view.
 - **A missing Codex points to its install page,** as a missing Claude Code does, instead of `npm install -g @openai/codex`.
 - **The seat on each card.** An account card says its plan and seat (`Team Standard`, `Team Premium`, `Business`), also with one provider, where there is no group header, so two seats of one plan are told apart. Refusing a core older than API 3, the view says to end the `dotagents start` it left running too.
