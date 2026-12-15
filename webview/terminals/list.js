@@ -240,6 +240,12 @@ const agentList = (() => {
         preventDefaultContextMenuItems: true,
       });
       el.addEventListener("click", () => activate(session));
+      el.tabIndex = 0;
+      el.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        activate(session);
+      });
 
       return el;
     }

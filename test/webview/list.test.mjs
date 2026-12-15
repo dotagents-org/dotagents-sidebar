@@ -91,3 +91,23 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   view.render();
   assert.equal(sessions.children.length, 0);
 });
+
+test("an open session's row takes the keyboard: Enter and Space open it, other keys pass", () => {
+  const list = element();
+  const context = vm.createContext({
+    document: { createElement: element, body: element() }, window: { ...element(), removeEventListener() {} }, agentRecent,
+    setInterval() {}, clearInterval() {}, setTimeout() {},
+  });
+  vm.runInContext(fs.readFileSync(new URL("../../webview/terminals/list.js", import.meta.url), "utf8"), context);
+  const state = { sessions: [{ id: "s1", name: "Claude Code", group: "s1" }], active: "s1" };
+  const opened = [];
+  const view = vm.runInContext("agentList", context).create({
+    element: list, state: () => state, theme: {}, accountsShown: () => false,
+    kind: () => ({ name: "Claude Code" }), label: (s) => s.name, activate: (s) => opened.push(s.id), post() {},
+  });
+  view.render();
+  const row = list.children[1].children[0];
+  assert.equal(row.tabIndex, 0);
+  for (const key of ["Enter", " ", "a"]) row.keydown({ key, preventDefault() {} });
+  assert.deepEqual(opened, ["s1", "s1"]);
+});
