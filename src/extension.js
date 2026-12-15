@@ -893,7 +893,7 @@ class SidebarView {
       return { command: name, title, light: String(uri(icon.light)), dark: String(uri(icon.dark)) };
     });
     const panel = (name) => String(webview.asWebviewUri(vscode.Uri.joinPath(this.accounts.api.panelRoot, name)));
-    // The list shares the usage and avatar scripts. The panel itself waits until its tab opens.
+    // The list shares the usage and avatar scripts. The panel itself waits until its drawer opens.
     const accounts = this.accounts ? { icon: String(uri("media", "accounts.svg")), scripts: [panel("panel.js")], nonce } : null;
     const settings = JSON.stringify({ ...terminalSettings(), agents, terminal, buttons, workspace: workspaceName(), home: os.homedir(), keys: this.keys, accounts }).replace(/</g, "\\u003c");
     return `<!doctype html>
@@ -908,7 +908,8 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <body>
 <div id="main">
 <div id="header"></div>
-<div id="panes">${accounts ? `<div id="accounts" class="pane accounts hidden"><main id="panel" class="panel" aria-live="polite"></main></div>` : ""}</div>
+<div id="panes"></div>
+${accounts ? `<section id="drawer" aria-label="Accounts" hidden><div class="drawer-head"></div><div id="accounts"><main id="panel" class="panel" aria-live="polite"></main></div></section>` : ""}
 </div>
 <div id="list"></div>
 <script nonce="${nonce}">window.DOTAGENTS_SIDEBAR_SETTINGS = ${settings};</script>

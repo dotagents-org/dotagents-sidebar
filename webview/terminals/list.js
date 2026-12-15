@@ -5,12 +5,12 @@
 
 const agentList = (() => {
   // element: the list's own element.
-  // state(): { sessions, active }, as the view has it now. accountsShown(): the accounts tab is in view.
+  // state(): { sessions, active }, as the view has it now.
   // accounts: { icon } when the tab exists, else falsy. theme: the colors by name, and foreground.
   // kind(session), label(session): what the session runs and its name.
   // activate(session): a row was clicked.
   // post(message): to the extension, for list actions.
-  function create({ element: list, state, accountsShown, accounts, theme, kind, label, activate, post, hover = { set(_el, _build) {} } }) {
+  function create({ element: list, state, accounts, theme, kind, label, activate, post, hover = { set(_el, _build) {} } }) {
     // Dragging in the list. Pointer events rather than the browser's drag and drop, so it works the
     // same in every webview, scrolls the list near its edges and is cancelled by Escape. What a drop
     // does is src/shared/drag.js, as the terminal panel's tabs do it: a session's whole group goes next
@@ -190,9 +190,7 @@ const agentList = (() => {
       const second = span("session-line detail");
       const source = [account.name, record?.remote].filter(Boolean).join("  ");
       const accountColor = account.color && `color-mix(in srgb, ${account.color} var(--account-weight), var(--account-mix))`;
-      const accountName = span("account", source);
-      if (accountColor) accountName.style.color = accountColor;
-      second.append(span("agent", agent.name), accountName);
+      second.append(span("agent", agent.name), span("account", source));
       text.append(first, second);
       const busy = working.has(open ? session.conversation : record.id);
       const status = busy ? "Working…" : running ? "Running" : "Ended";
@@ -210,10 +208,11 @@ const agentList = (() => {
         if (record?.remote) lines.push(span("hover-line hover-muted", record.remote));
         return lines;
       });
+      // Working, or Ended for an open session whose agent stopped, beside the agent and the account
       if (busy) {
         el.setAttribute("aria-busy", "true");
-        second.replaceChildren(span("agent", "Working…"));
-      }
+        second.append(span("state busy", "Working…"));
+      } else if (open && !running) second.append(span("state", "Ended"));
       el.append(avatar, text);
     }
 
@@ -222,7 +221,7 @@ const agentList = (() => {
       const el = document.createElement("div");
       el.className = "item";
       el.dataset.session = session.id;
-      el.classList.toggle("active", !accountsShown() && session.id === active);
+      el.classList.toggle("active", session.id === active);
       // Sessions that show together are joined by a line, as the terminal panel's tabs join a split:
       // a corner on the first, a branch on those between, a corner on the last. It follows the run of
       // neighbors in the list, so a session moved away from its group stands alone

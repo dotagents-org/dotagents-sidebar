@@ -108,14 +108,14 @@
     };
   }
 
-  // The dotagents accounts panel, opened by the Accounts button of the title strip when configured:
-  // its scripts load the first time the tab opens, into #accounts. A webview gets one acquireVsCodeApi, so the
+  // The dotagents accounts panel, in a drawer under the panes that Accounts at the foot of the list
+  // opens when configured: its scripts load the first time the drawer opens, into #accounts. A webview gets one acquireVsCodeApi, so the
   // panel gets this page's, its messages marked as the accounts'; the answers come back as they are
   // (usage, result, down). The list also reads the profiles in usage.
   const accounts = settings.accounts;
-  const accountsPane = document.getElementById("accounts");
-  let showAccounts = false;
-  let shownLast; // what was in view at the last redraw: a session's id, "accounts" or null
+  const drawer = document.getElementById("drawer");
+  let showAccounts = false; // the drawer is open
+  let shownLast; // the session in view at the last redraw, or null
   let picking = false; // one of VS Code's lists is open over the view (src/extension.js, quickPick)
   window.acquireVsCodeApi = () => ({ postMessage: (message) => vscode.postMessage({ type: "accounts", message }) });
   let accountsLoaded = false;
@@ -373,22 +373,18 @@
     return session.name !== kind(session).name ? session.name : session.title || "";
   }
 
-  // The session list. The view keeps what it shows (state, the accounts tab) and what a click does
+  // The session list. The view keeps what it shows (state) and what a click does
   const sessionList = agentList.create({
     hover: agentHover,
     element: list,
     state: () => state,
-    accountsShown: () => showAccounts,
     accounts,
     theme,
     kind,
     label,
     activate(session) {
       openList(false);
-      if (showAccounts) {
-        showAccounts = false;
-        render();
-      }
+      showDrawer(false);
       vscode.postMessage({ type: "activate", id: session.id });
       if (session.id === state.active) focus(); // another one takes it when the new state comes in
     },
@@ -396,16 +392,61 @@
   });
 
 
+  // Accounts, at the foot of the list, opens the drawer and closes it; so do the drawer's own close
+  // button and Escape inside it. Opened or closed by the user, the focus goes into the drawer, or
+  // back to where it was opened from.
+  const mark = () => {
+    const el = document.createElement("span");
+    el.className = "accounts-mark";
+    el.style.maskImage = el.style.webkitMaskImage = `url("${accounts.icon}")`;
+    return el;
+  };
+  let entry = null;
+  let closeDrawer = null;
+  if (accounts) {
+    closeDrawer = document.createElement("button");
+    closeDrawer.type = "button";
+    closeDrawer.title = "Close Accounts";
+    closeDrawer.setAttribute("aria-label", "Close Accounts");
+    closeDrawer.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    closeDrawer.addEventListener("click", () => showDrawer(false, true));
+    const name = document.createElement("span");
+    name.textContent = "Accounts";
+    drawer.querySelector(".drawer-head").append(mark(), name, closeDrawer);
+    entry = document.createElement("button");
+    entry.type = "button";
+    entry.className = "accounts-entry";
+    entry.setAttribute("aria-controls", "drawer");
+    entry.setAttribute("aria-expanded", "false");
+    const text = document.createElement("span");
+    text.textContent = "Accounts";
+    entry.append(mark(), text);
+    entry.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    entry.addEventListener("click", () => showDrawer(!showAccounts, true));
+    list.append(entry);
+  }
+  function showDrawer(open, user = false) {
+    if (!accounts || open === showAccounts) return;
+    showAccounts = open;
+    drawer.hidden = !open;
+    entry.setAttribute("aria-expanded", String(open));
+    if (open) {
+      openList(false);
+      loadAccounts();
+    }
+    if (!user) return;
+    if (open) (drawer.querySelector("button.switch:enabled") || closeDrawer).focus({ preventScroll: true });
+    else if (narrow.matches) /** @type {HTMLElement | null} */ (header.querySelector(".title"))?.focus({ preventScroll: true });
+    else entry.focus();
+  }
+
   // The active session, like a terminal tab: the agent's mark, the workspace
   // (dimmer) and the session's own name, when it has one other than the agent's. The agent's name is
   // the view's title.
   // At its left, the active session's round buttons (close, split, restart); at its right, new
-  // sessions, the buttons that were VS Code's title bar's. The accounts tab and an empty view keep only those: the
-  // panel starts with its own seal.
+  // sessions, the buttons that were VS Code's title bar's. An empty view keeps only those.
   function title(session) {
-    const shown = showAccounts ? null : session;
-    const text = shown ? sessionTitle(shown) : document.createElement("span");
-    if (showAccounts) text.textContent = "Accounts";
+    const text = session ? sessionTitle(session) : document.createElement("span");
     text.classList.add("title");
     // Narrow, the list waits under the strip: the title opens it
     const arrow = document.createElement("span");
@@ -424,12 +465,13 @@
         openList(!listOpen);
       });
     }
-    header.replaceChildren(windowButtons(shown), text, titleButtons());
+    header.replaceChildren(windowButtons(session), text, titleButtons());
   }
 
   // Under 750px (the 250px list and 500px of terminal) the list leaves the terminal's side and drops
-  // down under the strip, the full width, from the title; choosing a session, a click outside, Escape
-  // or a wider view puts it away
+  // down under the strip, the full width, from the title; choosing a session, a click outside or on
+  // the strip's buttons, Escape or a wider view puts it away. While it is open, Tab skips what it
+  // covers, and Escape gives the focus back to the title
   const narrow = matchMedia("(max-width: 749px)");
   let listOpen = false;
   const scrim = document.createElement("div");
@@ -439,22 +481,32 @@
   function openList(open) {
     listOpen = open && narrow.matches;
     document.body.classList.toggle("list-open", listOpen);
+    panes.inert = listOpen;
+    if (drawer) drawer.inert = listOpen;
     header.querySelector(".title[role=button]")?.setAttribute("aria-expanded", String(listOpen));
   }
+  header.addEventListener("click", (event) => {
+    if (/** @type {Element} */ (event.target).closest("button")) openList(false);
+  });
   narrow.addEventListener("change", () => {
     openList(false);
     render();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && listOpen) openList(false);
+    if (event.key !== "Escape") return;
+    if (listOpen) {
+      openList(false);
+      /** @type {HTMLElement | null} */ (header.querySelector(".title"))?.focus({ preventScroll: true });
+    } else if (showAccounts && drawer.contains(document.activeElement)) showDrawer(false, true);
   });
 
   // Round buttons for the active session, in the colors of the identity's levels: red closes it,
-  // amber splits it, green restarts it. Each shows its sign, in the icons' line, under the pointer
+  // amber splits it, green restarts it. Each shows its sign, one shape apiece: a cross, a filled
+  // pane beside an empty one, an open arrow back to the start
   const SIGNS = {
-    close: '<path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
-    split: '<rect x="6" y="6" width="12" height="12" rx="3.5"/><path d="M12 6v12"/>',
-    restart: '<path d="M16.5 12A4.5 4.5 0 1 1 12 7.5"/><path d="M10.6 5.9 12.4 7.5l-1.8 1.5"/>',
+    close: '<path d="m5 5 6 6m0-6-6 6"/>',
+    split: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 4h4v8H3zm5.5 0H13v8H8.5zM10 5.5v5h1.5v-5z"/>',
+    restart: '<path d="M4.2 7.3A3.9 3.9 0 1 1 5 10.6M4 4.1v3.4h3.3"/>',
   };
   function windowButtons(session) {
     const el = document.createElement("span");
@@ -466,7 +518,7 @@
       b.className = cls;
       b.title = label;
       b.setAttribute("aria-label", label);
-      b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${SIGNS[cls]}</svg>`;
+      b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGNS[cls]}</svg>`;
       b.addEventListener("click", () => vscode.postMessage(message));
       return b;
     };
@@ -494,27 +546,6 @@
       b.append(img);
       b.addEventListener("click", () => vscode.postMessage({ type: "command", command }));
       el.append(b);
-    }
-    // The accounts, after the new-session buttons: opens the panel, and back to the session when it is open
-    if (accounts) {
-      const sep = document.createElement("span");
-      sep.className = "sep";
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "accounts-button";
-      b.title = "Accounts";
-      b.setAttribute("aria-label", "Accounts");
-      b.setAttribute("aria-pressed", String(showAccounts));
-      const icon = document.createElement("span");
-      icon.className = "accounts-icon";
-      icon.style.maskImage = icon.style.webkitMaskImage = `url("${accounts.icon}")`;
-      b.append(icon);
-      b.addEventListener("click", () => {
-        showAccounts = !showAccounts;
-        render();
-        if (!showAccounts) focus();
-      });
-      el.append(sep, b);
     }
     return el;
   }
@@ -567,23 +598,21 @@
       if (!terminals.has(session.id)) terminals.set(session.id, open(session));
       terminals.get(session.id).el.style.setProperty("--session", theme[session.color] || null); // the line around the focused pane
     }
-    arrange(showAccounts || !active ? null : active.group);
-    accountsPane?.classList.toggle("hidden", !showAccounts);
-    if (showAccounts) loadAccounts();
-    panes.classList.toggle("empty", !showAccounts && !state.sessions.length);
+    arrange(active ? active.group : null);
+    panes.classList.toggle("empty", !state.sessions.length);
     sessionList.render();
-    if (!showAccounts && state.active && state.active !== shownLast) list.querySelector(".item.active")?.scrollIntoView({ block: "nearest" });
+    if (state.active && state.active !== shownLast) list.querySelector(".item.active")?.scrollIntoView({ block: "nearest" });
     title(active);
     viewTitle(active);
     // While a border is dragged, a state that comes in (a title, a folder) waits for the drag to
     // settle like the rest, instead of fitting the panes where the border is now
     if (stopResize) resizing();
     else layoutAll();
-    // The terminal takes the focus when what is in view changes (another session, or the accounts
-    // tab opened or closed), and on any redraw while the view has the focus (a drag, Restart, a
-    // neighbor pane that closed and moved it). With one of VS Code's lists open over the view
-    // (Split Session's, Join Session's), the focus stays there, even when another session comes in.
-    const shown = showAccounts ? "accounts" : state.active;
+    // The terminal takes the focus when another session comes into view, and on any redraw while
+    // the view has the focus (a drag, Restart, a neighbor pane that closed and moved it), unless it is
+    // in the accounts drawer. With one of VS Code's lists open over the view (Split Session's, Join
+    // Session's), the focus stays there, even when another session comes in.
+    const shown = state.active;
     if (!picking && (shown !== shownLast || document.hasFocus())) focus();
     shownLast = shown;
   }
@@ -723,18 +752,17 @@
     return sash;
   }
 
-  // The view's title follows the tab: "Accounts" on the accounts tab, the active session's agent on
-  // a session, "Sidebar" (the manifest's name) with neither
+  // The view's title follows the active session's agent, "Sidebar" (the manifest's name) with none
   let shownTitle = null; // unknown until the first draw, so a reloaded page sets it again
   function viewTitle(session) {
-    const text = showAccounts ? "Accounts" : session ? kind(session).name : "Sidebar";
+    const text = session ? kind(session).name : "Sidebar";
     if (text === shownTitle) return;
     shownTitle = text;
     vscode.postMessage({ type: "view", title: text });
   }
 
   function focus() {
-    if (showAccounts) return;
+    if (drawer?.contains(document.activeElement)) return;
     const terminal = terminals.get(state.active);
     if (terminal && !terminal.el.contains(document.activeElement)) terminal.term.focus();
   }
@@ -770,8 +798,8 @@
       // The panes with a screen to restore are not fitted (nor is the host told a size) until the
       // screen is in: the first render would otherwise resize the agent before it is drawn
       restoring = new Set(Object.keys(msg.screens).filter((id) => msg.screens[id] !== undefined));
-      showAccounts = !!accounts && !state.sessions.length; // with no session yet, the accounts
       render();
+      showDrawer(!state.sessions.length); // with no session yet, the accounts are open
       for (const [id, screen] of Object.entries(msg.screens)) {
         const terminal = terminals.get(id);
         if (!terminal) continue;
@@ -801,8 +829,8 @@
       // drawn earlier would report its size, and the extension, not yet knowing the agent runs,
       // would start it again
       if (!initialized) return;
-      // Another session made active (a click, a new one) leaves the accounts tab
-      if (msg.showSession || msg.state.active !== state.active) showAccounts = false;
+      // Another session made active (a click, a new one) puts the accounts drawer away
+      if (msg.showSession || msg.state.active !== state.active) showDrawer(false);
       state = msg.state;
       render();
     },

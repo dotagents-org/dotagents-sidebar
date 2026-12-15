@@ -1,5 +1,8 @@
 :root {
-  --strip: 30px;
+  /* VS Code's own measures: a view's title bar 35 px, an action 22 px around a 16 px icon. The
+     list's bars take the strip's height, so the first one lines up with it */
+  --bar: 35px;
+  --strip: var(--bar);
   --list-width: 250px;
 }
 
@@ -67,7 +70,7 @@ body:is(.vscode-light, .vscode-high-contrast-light) {
 #header .title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   overflow: hidden;
 }
@@ -79,12 +82,12 @@ body:is(.vscode-light, .vscode-high-contrast-light) {
   cursor: pointer;
 }
 
-/* The active session's round buttons, in the colors of the identity's levels (high, warning, ok);
-   their signs show while the pointer is over them. 16 px, the size of every mark in the view, and
-   26 px apart, as the new-session buttons at the right (24 px each, 2 px between) */
+/* The active session's round buttons, in the colors of the identity's levels (high, warning, ok),
+   each with its sign. 16 px, the size of every mark in the view, and
+   24 px apart, as the new-session buttons at the right (22 px each, 2 px between) */
 #header .window {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   --close: #fe6367;
   --split: #fe9911;
   --restart: #01ca54;
@@ -108,30 +111,23 @@ body.vscode-high-contrast-light #header .window {
   color: var(--sign);
 }
 
-/* The same 24px target as the buttons on the right, around the 16px circle */
+/* The same 22px target as the buttons on the right, around the 16px circle */
 #header .window button::before {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -3px;
 }
 
 #header .window svg {
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-
-#header .window:hover svg,
-#header .window button:focus-visible svg {
-  opacity: 1;
 }
 
 #header .window .close { background: var(--close); }
 #header .window .split { background: var(--split); }
 #header .window .restart { background: var(--restart); }
 
-/* New sessions: 16 px marks, as the round buttons at the left, in a round 24 px hover */
+/* New sessions: 16 px marks in a 22 px action, as VS Code draws its toolbars */
 #header .buttons {
   display: flex;
   justify-content: flex-end;
@@ -142,9 +138,9 @@ body.vscode-high-contrast-light #header .window {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--vscode-cornerRadius-medium, 6px);
   background: none;
 }
 
@@ -153,29 +149,24 @@ body.vscode-high-contrast-light #header .window {
   background: var(--vscode-toolbar-hoverBackground);
 }
 
+#header .buttons button:active {
+  background: var(--vscode-list-inactiveSelectionBackground);
+}
+
 #header .buttons img {
   width: 16px;
   height: 16px;
 }
 
-#header .buttons .sep {
-  align-self: center;
-  width: 1px;
-  height: 16px;
-  margin: 0 4px;
-  background: var(--vscode-panel-border);
+/* One outline follows the keyboard, in the theme's focus color */
+#header button:focus-visible,
+#header .title:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: -2px;
 }
 
-#header .buttons .accounts-button[aria-pressed="true"] {
-  background: var(--vscode-toolbar-hoverBackground);
-}
-
-#header .accounts-icon {
-  width: 16px;
-  height: 16px;
-  background: var(--vscode-icon-foreground);
-  -webkit-mask: center / contain no-repeat;
-  mask: center / contain no-repeat;
+#header .window button:focus-visible {
+  outline-offset: 2px;
 }
 
 #header .workspace,
@@ -184,8 +175,10 @@ body.vscode-high-contrast-light #header .window {
 }
 
 #header .workspace {
+  flex: none;
   min-width: 0;
   max-width: 48%;
+  font-weight: var(--vscode-font-weight);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -196,10 +189,41 @@ body.vscode-high-contrast-light #header .window {
 
 /* The text after the icon: the workspace (or the folder), a slash and the session's name, with no gap */
 #header .name {
+  flex: 1;
   font-weight: 600;
   display: flex;
   min-width: 0;
   overflow: hidden;
+}
+
+/* Narrow, the task takes the strip's second line, and the workspace gives way to it */
+@media (max-width: 499px) {
+  :root:has(#header .window button) {
+    --strip: 57px;
+  }
+
+  #header:has(.window button) {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 35px 22px;
+    gap: 0 8px;
+    padding-inline: 10px;
+  }
+
+  #header:has(.window button) .title {
+    grid-area: 2 / 1 / 3 / -1;
+    min-height: 22px;
+    padding-inline: 4px;
+  }
+
+  #header .window {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 325px) {
+  #header .title:has(.session) .name > :is(.workspace, .slash) {
+    display: none;
+  }
 }
 
 /* A terminal's path, cut on the left (the ellipsis shows there) when it doesn't fit */
@@ -250,7 +274,7 @@ body.vscode-high-contrast-light #header .window {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 12px;
+  padding: 8px;
   overflow: hidden;
 }
 
@@ -259,9 +283,8 @@ body.vscode-high-contrast-light #header .window {
 .pane::after {
   content: "";
   position: absolute;
-  inset: 2px;
-  border: 1px solid var(--session, var(--vscode-focusBorder));
-  border-radius: 6px;
+  inset: 1px;
+  box-shadow: inset 0 0 0 2px var(--session, var(--vscode-focusBorder));
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s;
@@ -269,10 +292,6 @@ body.vscode-high-contrast-light #header .window {
 
 .split .pane:focus-within::after {
   opacity: 1;
-}
-
-.pane.accounts::after {
-  content: none;
 }
 
 .pane.hidden,
@@ -310,8 +329,7 @@ body.vscode-high-contrast-light #header .window {
 }
 
 /* The border between the halves takes no room: a line drawn over the edge of the second half,
-   with a wider band to grab. It keeps the divider's color under the pointer and while dragged:
-   the resize cursor is the only sign */
+   with a wider band to grab, in the focus color under the pointer */
 .sash {
   flex: none;
   position: relative;
@@ -331,7 +349,11 @@ body.vscode-high-contrast-light #header .window {
 .sash::after {
   content: "";
   position: absolute;
-  background: var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
+  background: var(--vscode-descriptionForeground);
+}
+
+.sash:hover::after {
+  background: var(--vscode-focusBorder);
 }
 
 :is(.split.row, body) > .sash::after {
@@ -410,33 +432,39 @@ body.resizing.column * {
   background: var(--vscode-list-hoverBackground);
 }
 
-#list button:focus-visible {
-  outline: 1px solid var(--vscode-focusBorder);
-  outline-offset: -1px;
+#list button:focus-visible,
+#list .section-head:has(.section-toggle:focus-visible) {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: -2px;
+}
+
+#list .section-toggle:focus-visible {
+  outline-color: transparent;
 }
 
 #list [aria-busy="true"] {
   cursor: progress;
-  opacity: 0.65;
-  border-left-color: var(--vscode-progressBar-background);
 }
 
+/* Sessions and Recent are bars like Accounts at the foot of the list: as tall as the title strip,
+   their titles in 11 px bold capitals as VS Code's pane headers, a 16 px mark */
 .section-head {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 30px;
-  padding: 0 6px;
+  height: var(--bar);
+  padding: 0 8px;
   border-block: 1px solid var(--vscode-panel-border);
   font-size: 11px;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+  font-weight: 700;
+  text-transform: uppercase;
+  background: var(--vscode-sideBar-background);
 }
 
 .sessions-head {
-  --mark: url("../../media/dotagents-sidebar-line.svg");
+  --mark: url("../../media/sessions.svg");
   border-top: 0;
 }
 
@@ -450,8 +478,7 @@ body.resizing.column * {
   border: 0;
   background: transparent;
   cursor: pointer;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-transform: inherit;
 }
 
 /* Extend the toggle across the age and arrow. The action sits above it. */
@@ -463,32 +490,31 @@ body.resizing.column * {
 
 .section-icon {
   flex: none;
-  width: 20px;
-  height: 20px;
-  background: var(--vscode-foreground);
-  mask: var(--mark) center / 13px no-repeat;
-  opacity: 0.9;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--mark) center / contain no-repeat;
 }
 
 #list .section-action {
   position: relative;
   flex: none;
-  width: 20px;
-  height: 20px;
-  padding: 2px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--vscode-cornerRadius-medium, 6px);
   cursor: pointer;
   opacity: 0;
 }
 
+.section-head:hover { background: var(--vscode-list-hoverBackground); }
 #list .section-head:is(:hover, :focus-within) .section-action { opacity: 1; }
 #list .section-action:hover { background: var(--vscode-toolbar-hoverBackground); }
 
 .section-head .chevron {
   flex: none;
-  margin-left: 2px;
-  color: var(--vscode-descriptionForeground);
+  margin-left: auto;
   transition: transform 0.12s;
 }
 
@@ -544,26 +570,40 @@ body.resizing.column * {
   background: var(--row-background);
 }
 
+.item:active {
+  background-color: var(--vscode-list-inactiveSelectionBackground);
+}
+
+/* The highlight is the selected session's alone, in the list's selection colors */
 .item.active {
-  --row-background: var(--vscode-list-inactiveSelectionBackground);
+  --row-background: var(--vscode-list-activeSelectionBackground);
   background: var(--row-background);
-  color: var(--vscode-list-inactiveSelectionForeground, var(--vscode-foreground));
-  border-left-color: currentColor;
+  color: var(--vscode-list-activeSelectionForeground, var(--vscode-foreground));
+}
+
+.item.active :is(.age, .detail) {
+  color: inherit;
 }
 
 .item:focus-visible {
-  outline: 1px solid var(--vscode-focusBorder);
-  outline-offset: -1px;
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: -2px;
+}
+
+.item.active:focus-visible {
+  outline-color: var(--vscode-list-activeSelectionForeground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item,
+  #header .title,
+  #header .buttons button {
+    transition: background-color 100ms ease-out;
+  }
 }
 
 .item.active .session-name {
   font-weight: 600;
-}
-
-/* The accounts panel, scrolling in its pane */
-.pane.accounts {
-  padding: 0;
-  overflow-y: auto;
 }
 
 /* Sessions that show together, joined as the terminal panel's tabs join a split: a line down the
@@ -667,24 +707,25 @@ body.moving .item {
 
 @container (min-width: 180px) {
   .item {
-    height: 42px;
+    height: calc(2.7em + 13px);
     justify-content: flex-start;
     gap: 9px;
   }
 
-  :is(#list, .ghost) .item {
-    padding: 0 9px;
-    box-sizing: border-box;
+  .item.recent {
+    height: calc(2.7em + 6px);
   }
 
-  #list .item.grouped, .ghost .item.grouped {
-    padding-left: 16px;
+  /* Grouped or not, the faces line up */
+  :is(#list, .ghost) .item {
+    padding: 0 12px 0 15px;
+    box-sizing: border-box;
   }
 
   .session-avatar,
   .session-avatar canvas {
-    width: 25px;
-    height: 25px;
+    width: 29px;
+    height: 29px;
   }
 
   .session-avatar.profile .icon {
@@ -706,7 +747,7 @@ body.moving .item {
     display: grid;
     flex: 1;
     min-width: 0;
-    gap: 1px;
+    gap: 2px 0;
     grid-template-columns: minmax(0, 1fr) auto;
     text-align: left;
   }
@@ -723,7 +764,12 @@ body.moving .item {
   }
 
   .session-name {
+    grid-area: 1 / 1;
+  }
+
+  .detail {
     grid-column: 1 / -1;
+    min-width: 0;
   }
 
   .session-text:has(.account:empty) {
@@ -744,23 +790,185 @@ body.moving .item {
     text-overflow: ellipsis;
   }
 
-  .account {
+  .agent {
     flex: none;
-    max-width: 55%;
-    margin-left: 4px;
+  }
+
+  .account {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: 2px;
   }
 
   .age, .detail {
-    font-size: 12px;
     color: var(--vscode-descriptionForeground);
   }
 
   .age {
-    grid-area: 2 / 2;
+    grid-area: 1 / 2;
     flex: none;
-    margin-left: auto;
+    margin-left: 8px;
+    font-size: 0.9em;
     font-variant-numeric: tabular-nums;
   }
+
+  /* Descriptions at 0.9em, as VS Code's lists show them */
+  .detail {
+    font-size: 0.9em;
+  }
+
+  /* Working or Ended, at the end of the agent's line */
+  .state {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .state.busy {
+    font-weight: 600;
+  }
+}
+
+/* Tight: the name takes its whole line, the age moves below it */
+@container (min-width: 180px) and (max-width: 325px) {
+  .session-name {
+    grid-column: 1 / -1;
+  }
+
+  .age {
+    grid-area: 2 / 2;
+  }
+
+  .detail {
+    grid-column: 1;
+  }
+
+  :is(#list, .ghost) .item {
+    padding: 0 10px 0 14px;
+    gap: 6px;
+  }
+}
+
+/* Tighter: the state stands in for the agent */
+@container (min-width: 180px) and (max-width: 280px) {
+  .detail:has(.state) .agent {
+    display: none;
+  }
+}
+
+/* Accounts, at the foot of the list, opens the accounts in a drawer under the panes: the terminal
+   keeps its width and stays in view above it */
+#list .accounts-entry {
+  position: sticky;
+  bottom: 0;
+  order: 2;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: var(--bar);
+  padding: 0 8px;
+  border: 0;
+  border-top: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-sideBar-background);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+#list .accounts-entry:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.accounts-entry svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  transition: transform 0.12s;
+}
+
+.accounts-entry[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.accounts-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+#drawer {
+  flex: 0 0 60%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--vscode-panel-border);
+}
+
+#drawer[hidden] {
+  display: none;
+}
+
+@media (min-width: 750px) {
+  #drawer {
+    flex-basis: 65%;
+  }
+}
+
+#drawer .drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bar);
+  padding: 0 6px 0 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+#drawer .drawer-head button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vscode-cornerRadius-medium, 6px);
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+#drawer .drawer-head button:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+#drawer .drawer-head button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: -2px;
+}
+
+#drawer .drawer-head svg {
+  width: 16px;
+  height: 16px;
+}
+
+#accounts {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#accounts .panel {
+  padding-top: 4px;
 }
 
 /* The session hover card (webview/terminals/hover.js), as VS Code's own hovers look */
@@ -778,7 +986,6 @@ body.moving .item {
   border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-widget-border, var(--vscode-panel-border)));
   border-radius: 4px;
   box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
-  font-size: 12px;
   overflow-y: auto;
   pointer-events: auto;
 }
@@ -839,7 +1046,8 @@ body.moving .item {
     position: fixed;
     inset: var(--strip) 0 0 0;
     z-index: 19;
-    background: rgba(0, 0, 0, 0.25);
+    /* The terminal fades into the sidebar's own background, in a light theme as in a dark one */
+    background: color-mix(in srgb, var(--vscode-sideBar-background) 72%, transparent);
   }
 
   #header .title {

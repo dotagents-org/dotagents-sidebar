@@ -4,15 +4,15 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core), one person ho
 
 ## When it shows
 
-The Accounts button in the title strip, its panel and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `$XDG_CONFIG_HOME/dotagents`, or `~/.config/dotagents`). Without it, the view has the sessions only.
+Accounts at the foot of the session list, its panel and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `$XDG_CONFIG_HOME/dotagents`, or `~/.config/dotagents`). Without it, the view has the sessions only.
 
 ## The panel
 
-The Accounts button sits in the title strip after the new-session buttons, apart from them. It opens the full panel and stays lit while the panel is open; a second click, or selecting a session, returns to the session. The panel shows:
+Accounts sits at the foot of the session list, a bar like the Sessions and Recent headings. It opens the full panel in a drawer under the terminal, which keeps its width and stays in view above it; Accounts again, the drawer's ×, Escape while the focus is in it, or selecting a session puts it away. In a narrow sidebar, open the list from the session's title first. With no session open, the drawer starts open. The panel shows:
 
 - the accounts grouped by provider, Claude first, when there are two: a header with the provider's mark (Claude, OpenAI), its name and its plan, by the product's name, with the seats (*Team  2 seats* for Claude, *Business  2 seats* for ChatGPT, whose API still says `team`) when every account of the group has the same known plan, else the count; with one provider there is no header;
-- every account in a card with its avatar and name in its color. Click its mark to open Claude Desktop or the ChatGPT app on Windows, including from WSL when the Windows launcher is set up. Claude cards also show what their sessions are doing (*1 working*, *1 waiting on you*);
-- each usage window as a bar, with its percentage (green below 70%, amber from 70%, red from 90%), reset time and projection (*at this pace, runs out 16:40*). Both providers show the 5-hour and weekly windows. Claude also shows per-model windows when available;
+- every account in a card with its avatar, in the account's color, and its name. Click its mark to open Claude Desktop or the ChatGPT app on Windows, including from WSL when the Windows launcher is set up. Claude cards also show what their sessions are doing (*1 working*, *1 waiting on you*);
+- each usage window as a bar, in the theme's progress color below 70%, amber from 70% and red from 90%, with its percentage, reset time and projection (*at this pace, runs out 16:40*). Both providers show the 5-hour and weekly windows. Claude also shows per-model windows when available;
 - where the account is (*on WSL*, *on Windows and WSL*) and a **switch** button that puts it on both sides of the machine; one side only is `dotagents switch <profile> --here`, in a terminal. After a switch, the panel and the notification say what to do next, in the words `dotagents switch` ends with: Claude's open conversations go on in the new account once you type `continue`, and Codex sessions already open keep the old account until you restart them;
 - above the cards, how old the snapshot is and a ↻ button to run a refresh for both providers, subject to each profile's polling interval and retry delay. When the other side is offline, the same line shows its name and *off*.
 

@@ -44,7 +44,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/list.js` | The session list: collapsible sections with per-workspace state, process dots from the host snapshot and lifecycle messages, and dragging rows; the view hands in the state and what a click does |
 | `webview/terminals/hover.js` | The hover card of a session row: shown beside the row after a short rest, closed on leaving, a click, a key or a scroll |
 | `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time for the panel |
-| `webview/accounts/` | The accounts: the full panel (`panel.js`, `panel.css`), opened by the Accounts button of the title strip, its usage formatting (`usage.js`) and the avatars, drawn live (`avatar.js`) |
+| `webview/accounts/` | The accounts: the full panel (`panel.js`, `panel.css`), in a drawer that Accounts at the foot of the list opens, its usage formatting (`usage.js`) and the avatars, drawn live (`avatar.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |
 | `scripts/avatars/generate.mjs` | The avatars as still pictures and strips, for documents (`assets/avatars/`); the same rules as `avatar.js` |
 | `scripts/readme/generate.mjs` | The README's pictures (`assets/readme/`): how the view works, how a session finds its conversation again, the avatars |

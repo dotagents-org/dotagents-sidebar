@@ -31,7 +31,7 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   vm.runInContext(fs.readFileSync(new URL("../../webview/terminals/list.js", import.meta.url), "utf8"), context);
   const state = { sessions: [], active: null };
   const view = vm.runInContext("agentList", context).create({
-    element: list, state: () => state, theme: {}, accountsShown: () => false,
+    element: list, state: () => state, theme: {},
     kind: () => ({ name: "Codex" }), label: (s) => s.title, post: (msg) => messages.push({ ...msg }),
   });
   const row = { id: "conversation", provider: "codex", title: "Review", accounts: [], running: false };
@@ -102,7 +102,7 @@ test("an open session's row takes the keyboard: Enter and Space open it, other k
   const state = { sessions: [{ id: "s1", name: "Claude Code", group: "s1" }], active: "s1" };
   const opened = [];
   const view = vm.runInContext("agentList", context).create({
-    element: list, state: () => state, theme: {}, accountsShown: () => false,
+    element: list, state: () => state, theme: {},
     kind: () => ({ name: "Claude Code" }), label: (s) => s.name, activate: (s) => opened.push(s.id), post() {},
   });
   view.render();

@@ -2,74 +2,86 @@
    switch and Desktop buttons. */
 
 /* The panel's roles, from the user's VS Code theme. */
-.panel { --card: transparent; --text: var(--vscode-foreground); --muted: var(--vscode-descriptionForeground); --track: var(--vscode-widget-border, var(--vscode-panel-border)); --border: var(--vscode-panel-border); --ok: var(--vscode-charts-green); --warn: var(--vscode-charts-orange); --high: var(--vscode-charts-red); }
+.panel { --card: transparent; --text: var(--vscode-foreground); --muted: var(--vscode-descriptionForeground); --track: var(--vscode-widget-border, var(--vscode-panel-border)); --border: var(--vscode-panel-border); --ok: var(--vscode-progressBar-background); --warn: var(--vscode-charts-orange); --high: var(--vscode-charts-red); }
 .panel, .panel * { box-sizing: border-box; }
 .panel { max-width: 1400px; margin: 0 auto; padding: 10px 12px; --avatar: 36px; display: flex; flex-direction: column; gap: 8px; color: var(--text); font: inherit; line-height: 1.35; font-variant-numeric: tabular-nums; }
 /* The brand and the cards, centered, in a block as wide as the cards side by side (up to 420px
    each, --n of them) could be: one column in a narrow side bar, several in a window, every card
    as tall as the tallest. */
 #accounts { --sheet-width: calc(var(--n, 1) * 420px + (var(--n, 1) - 1) * 12px); }
-.sheet { width: min(100%, var(--sheet-width)); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-.cards { display: grid; grid-template-columns: 1fr; gap: 8px; } /* one account under the other */
+.sheet { width: min(100%, var(--sheet-width)); margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.cards { display: grid; grid-template-columns: 1fr; gap: 4px; } /* one account under the other */
 /* The avatar's size sets the header of a card: the name and the gap beside it are fractions of it, so
    they grow together (panel.js reads it for the canvas). */
 
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
+/* The secondary text at 0.9em of VS Code's font size, as its lists show descriptions. */
+.small { font-size: 0.9em; }
 
-.card { border-top: 1px solid var(--vscode-panel-border); padding: 6px 3px; display: flex; flex-direction: column; gap: 3px; background: var(--card); min-width: 0; container-type: inline-size; }
+.card { border-top: 1px solid var(--vscode-panel-border); padding: 5px 0; display: flex; flex-direction: column; gap: 3px; background: var(--card); min-width: 0; container-type: inline-size; }
+.card:first-child { border-top: 0; }
 .who { display: flex; align-items: center; gap: calc(var(--avatar) / 4); }
 .who .names { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.who .name { font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status.high { color: var(--high); }
 
 /* The avatar: a canvas avatar.js paints, live. */
 .av { flex-shrink: 0; }
 
 /* A window as a line of `dotagents usage`: the label, the bar, the percentage in bold, the
-   reset; the projection on the line under it, under the bar. */
-.window { display: grid; grid-template-columns: var(--label, 2ch) 1fr 4ch 14ch; align-items: center; column-gap: 1ch; }
+   reset; the projection on the line under it, under the bar. The bar alone takes the level's color,
+   so the numbers stay readable. */
+.window { display: grid; grid-template-columns: var(--label, 2ch) minmax(24px, 1fr) 4ch 14ch; align-items: center; column-gap: 5px; font-size: 0.9em; }
 .window .label { color: var(--muted); }
-.bar { height: 3px; overflow: hidden; border-radius: 2px; background: var(--track); }
+.bar { height: 6px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--vscode-foreground) 19%, var(--vscode-sideBar-background)); }
 .bar > span { display: block; height: 100%; background: currentColor; }
 .pct { text-align: right; font-weight: 600; }
 .reset { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.window .note { font-size: 12px; line-height: 1.25; grid-column: 2 / -1; color: var(--muted); }
+.window .note { line-height: 1.35; grid-column: 2 / -1; color: var(--muted); }
 .window .note.warn { color: var(--warn); }
 .ok { color: var(--ok); } .warn { color: var(--warn); } .high { color: var(--high); }
 
-.panel button { font: inherit; font-size: 12px; cursor: pointer; border: 0; background: transparent; color: var(--muted); white-space: nowrap; }
+.panel button { font: inherit; cursor: pointer; border: 0; background: transparent; color: var(--muted); white-space: nowrap; }
 .panel button:hover:not(:disabled) { color: var(--text); }
 .panel button:disabled { opacity: 0.5; cursor: default; }
-/* An icon button: the Desktop's in the card's corner, the refresh in the strip. */
-.panel button.icon { padding: 4px; line-height: 0; border-radius: 6px; }
-.panel button.icon svg { width: 15px; height: 15px; }
+/* An icon button, a VS Code action: a 16 px icon in 22 px. The Desktop's in the card's corner, the
+   refresh in the strip. */
+.panel button.icon { padding: 3px; line-height: 0; border-radius: var(--vscode-cornerRadius-medium, 6px); }
+.panel button.icon svg { width: 16px; height: 16px; }
 /* The name, and the Desktop's button at the end of its line, its icon a fraction of the avatar too. */
-.who .line { display: flex; align-items: center; gap: 10px; }
+.who .line { display: flex; align-items: center; gap: 6px; }
 .who .line .icon { margin-left: auto; }
 .who .line button.icon svg { width: 16px; height: 16px; }
+.who .line button.icon { color: var(--text); }
 /* Where the account is, and its switch, on both sides. */
-.sides { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; font-size: 12px; }
-.sides .switch { font-size: 12px; font-weight: 600; color: var(--text); padding: 2px 0; }
-.sides .switch:enabled { padding: 2px 8px; border-radius: 3px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+.sides { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; font-size: 0.9em; }
+.sides .switch { font-weight: 600; color: var(--text); padding: 2px 0; }
+.sides .switch { min-height: 24px; }
+.sides .switch::first-letter { text-transform: uppercase; }
+.sides .switch:enabled { padding: 2px 12px; border-radius: 3px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
 .sides .switch:enabled:hover { background: var(--vscode-button-secondaryHoverBackground); }
-.sides .switch:disabled { opacity: 1; color: var(--muted); font-weight: 400; }
-.panel button:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+/* The account in use: a check, in the text's color. */
+.sides .switch:disabled { opacity: 1; }
+.sides .switch:disabled::before { content: "\2713  "; }
+.panel button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
+.panel .icon:hover { background: var(--vscode-toolbar-hoverBackground); }
+.panel button:enabled:active { background-color: var(--vscode-list-inactiveSelectionBackground); }
+@media (prefers-reduced-motion: no-preference) { .panel button { transition: background-color 100ms ease-out; } }
 
-/* A provider's header, over its cards, when the panel shows two: its mark, its name and how many
-   accounts; inset like a card's content. */
-.provider { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-weight: 600; }
+/* A provider's header, over its cards, when the panel shows two: its mark, its name and, at the
+   right, how many accounts; a heading on a hairline. */
+.provider { display: flex; align-items: center; gap: 8px; padding: 6px 0 4px; border-bottom: 1px solid var(--vscode-panel-border); font-weight: 600; }
+.provider .muted { margin-left: auto; }
 .provider svg { width: 16px; height: 16px; }
-.provider .muted { font-weight: 400; font-size: 12px; white-space: pre; }
+.provider .muted { font-weight: 400; font-size: 0.9em; white-space: pre; }
 /* A mark that isn't a button (a ChatGPT account has no Desktop): the same place and size. */
-.who .line .icon.mark { padding: 4px; line-height: 0; }
+.who .line .icon.mark { padding: 3px; line-height: 0; }
 .who .line .icon.mark svg { width: 16px; height: 16px; }
 
 /* The strip over the cards: the age of the numbers and the refresh on the right, inset like a
    card's content (its padding and border), so the refresh sits right over the switches; on the
    left, only when the other side is off. */
-.strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; padding: 0 4px; font-size: 12px; color: var(--muted); }
-.strip button.icon { margin-right: -4px; }
+.strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; padding: 0; font-size: 0.9em; color: var(--muted); }
 .strip .line { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 /* An action under way: the button clicked pulses; the refresh turns. */
 .busy { animation: pulse 1.2s ease-in-out infinite; }
@@ -78,11 +90,11 @@
 @keyframes pulse { 50% { opacity: 0.4; } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .busy, button.icon.busy svg { animation: none; } }
-.message { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+.message { margin: 0; text-align: center; font-size: 0.9em; color: var(--muted); }
 .message.high { color: var(--high); }
 
-/* A card too narrow for a window's whole line (a side bar): the reset on the line under the bar. */
-@container (max-width: 310px) {
+/* A card too narrow for a window's whole line: the reset on the line under the bar. */
+@container (max-width: 245px) {
   .window { grid-template-columns: var(--label, 2ch) 1fr 4ch; }
   .window .reset { text-align: left; grid-column: 2 / -1; }
 }

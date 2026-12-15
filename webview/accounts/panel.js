@@ -20,15 +20,6 @@
   const hhmm = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dayTime = (d) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${hhmm(d)}`;
 
-  const dark = () => document.body.classList.contains("vscode-dark") || document.body.classList.contains("vscode-high-contrast") || (!document.body.classList.contains("vscode-light") && matchMedia("(prefers-color-scheme: dark)").matches);
-  // An account's color as text: on a dark background, a third of the way to white, or a dark one
-  // (#376B80) fades into it.
-  function nameColor(hex) {
-    if (!dark() || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
-    const mix = (i) => Math.round(parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) / 3).toString(16).padStart(2, "0");
-    return `#${mix(1)}${mix(3)}${mix(5)}`;
-  }
-
   // The avatar, live: avatar.js paints it on a canvas every animation frame.
   function avatar(name, color, state, working) {
     const canvas = el("canvas", { class: "av", role: "img", "aria-label": `${name}, ${state}${working ? ", working" : ""}` });
@@ -51,8 +42,8 @@
       { class: "window" },
       el("span", { class: "label" }, label(w)),
       el("span", { class: `bar ${tone}` }, el("span", { style: { width: `${Math.max(0, Math.min(100, w.pct))}%` } })),
-      el("span", { class: `pct ${tone}` }, `${w.pct}%`),
-      el("span", { class: `reset ${tone === "ok" ? "muted" : tone}` }, reset),
+      el("span", { class: "pct" }, `${w.pct}%`),
+      el("span", { class: "reset muted" }, reset),
       projection
     );
   }
@@ -138,10 +129,10 @@
             el(
               "div",
               { class: "line" },
-              el("span", { class: "name", style: { color: nameColor(p.color) } }, p.name),
+              el("span", { class: "name" }, p.name),
               planText && el("span", { class: "muted small" }, planText),
               // Every account has its Desktop app on Windows: Claude Desktop, or the ChatGPT app.
-              el("button", { type: "button", class: "icon", style: { color: nameColor(p.color) }, title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name }, null) }, icon([provider.mark]))
+              el("button", { type: "button", class: "icon", title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name }, null) }, icon([provider.mark]))
             ),
             status && el("span", { class: `status small ${p.avatar === "error" ? "high" : "muted"}` }, status)
           )
