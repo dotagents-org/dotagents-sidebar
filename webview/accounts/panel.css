@@ -1,11 +1,10 @@
 /* The accounts tab's panel: every account's usage, the account in each side's slot, and the
    switch and Desktop buttons. */
 
-/* The identity's roles, light by default and dark with VS Code's dark themes, for the panel. */
-.panel { --card: transparent; --text: #171717; --muted: #4d4d4d; --track: #c9c9c9; --border: #e3e3e3; --ok: #107d32; --warn: #a25204; --high: #d50322; }
-body:is(.vscode-dark, .vscode-high-contrast) .panel { --text: #ededed; --muted: #a0a0a0; --track: #454545; --border: #2b2b2b; --ok: #01ca54; --warn: #fe9911; --high: #fe6367; }
+/* The panel's roles, from the user's VS Code theme. */
+.panel { --card: transparent; --text: var(--vscode-foreground); --muted: var(--vscode-descriptionForeground); --track: var(--vscode-widget-border, var(--vscode-panel-border)); --border: var(--vscode-panel-border); --ok: var(--vscode-charts-green); --warn: var(--vscode-charts-orange); --high: var(--vscode-charts-red); }
 .panel, .panel * { box-sizing: border-box; }
-.panel { max-width: 1400px; margin: 0 auto; padding: 10px 12px; --avatar: 36px; display: flex; flex-direction: column; gap: 8px; color: var(--text); font: 13px/1.35 "Geist Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+.panel { max-width: 1400px; margin: 0 auto; padding: 10px 12px; --avatar: 36px; display: flex; flex-direction: column; gap: 8px; color: var(--text); font: inherit; line-height: 1.35; font-variant-numeric: tabular-nums; }
 /* The brand and the cards, centered, in a block as wide as the cards side by side (up to 420px
    each, --n of them) could be: one column in a narrow side bar, several in a window, every card
    as tall as the tallest. */

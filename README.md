@@ -133,7 +133,6 @@ Issues and pull requests are welcome. There is no build step: `npm install`, `np
 - [xterm.js](https://github.com/xtermjs/xterm.js) (MIT).
 - The Claude Code mark in the session list is Anthropic's, and the Codex mark OpenAI's; each belongs to its owner.
 - The shortcut rules follow VS Code's integrated terminal ([MIT](https://github.com/microsoft/vscode/blob/main/LICENSE.txt)).
-- The type is [Geist Mono](https://vercel.com/font) (Regular and SemiBold), bundled under the [SIL Open Font License 1.1](media/GeistMono-OFL.txt).
 
 ## License
 

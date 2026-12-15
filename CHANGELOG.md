@@ -32,8 +32,9 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Changed
 
+- **Your VS Code type and theme.** The list, the title strip and the accounts panel use the workbench's font, size and weight (the system font of the machine the window runs on), and the panel's text, borders and levels take the theme's colors, in place of the bundled Geist Mono and fixed colors. The avatars and the round session buttons keep their own colors.
 - **Collapsible headings.** Sessions, Recent and Accounts remember their state per workspace. The headings drop the counts and show an arrow on the right. Hover or focus Sessions to start Claude Code or Accounts to refresh usage.
-- **Explorer layout.** Sessions and Recent give titles the full row. The list and account cards use compact spacing and Geist Mono.
+- **Explorer layout.** Sessions and Recent give titles the full row. The list and account cards use compact spacing.
 - **Session rows.** Wide sidebars show two lines for each open or recent session, with its name, age, agent and account. A green dot means running and a gray one means ended. With the taller rows, switching sessions scrolls the active row into view.
 - **A missing Codex points to its install page,** as a missing Claude Code does, instead of `npm install -g @openai/codex`.
 - **The seat on each card.** An account card says its plan and seat (`Team Standard`, `Team Premium`, `Business`), also with one provider, where there is no group header, so two seats of one plan are told apart. Refusing a core older than API 3, the view says to end the `dotagents start` it left running too.

@@ -1,14 +1,3 @@
-@font-face {
-  font-family: "Geist Mono";
-  src: url("../../media/GeistMono-Regular.ttf");
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("../../media/GeistMono-SemiBold.ttf");
-  font-weight: 600 900;
-}
-
 :root {
   --strip: 30px;
   --list-width: 250px;
@@ -26,16 +15,13 @@ body {
 body {
   display: flex;
   color: var(--vscode-foreground);
-  font: 13px/1.35 "Geist Mono", monospace;
-  letter-spacing: -0.025em;
+  /* The user's own VS Code type: the font, size and weight of the workbench. */
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  font-weight: var(--vscode-font-weight);
+  line-height: 1.35;
   --account-weight: 66%;
   --account-mix: white;
-}
-
-/* The terminal sets its own spacing from terminal.integrated.letterSpacing; the list's tighter
-   Geist Mono spacing stays out of it. */
-.xterm {
-  letter-spacing: normal;
 }
 
 body:is(.vscode-light, .vscode-high-contrast-light) {
@@ -180,10 +166,6 @@ body.vscode-high-contrast-light #header .window {
   background: var(--vscode-panel-border);
 }
 
-body:is(.vscode-dark, .vscode-high-contrast) #header .accounts-icon {
-  background: #c5c5c5;
-}
-
 #header .buttons .accounts-button[aria-pressed="true"] {
   background: var(--vscode-toolbar-hoverBackground);
 }
@@ -191,7 +173,7 @@ body:is(.vscode-dark, .vscode-high-contrast) #header .accounts-icon {
 #header .accounts-icon {
   width: 16px;
   height: 16px;
-  background: #424242; /* the color of the other buttons' icons (media/*-light.svg, *-dark.svg) */
+  background: var(--vscode-icon-foreground);
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
 }
