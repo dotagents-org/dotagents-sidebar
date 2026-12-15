@@ -94,14 +94,3 @@ body:is(.vscode-dark, .vscode-high-contrast) .panel { --text: #ededed; --muted: 
   .who { flex-direction: column; align-items: stretch; gap: 6px; }
   .sides { flex-direction: column; align-items: flex-start; }
 }
-
-/* The workspace list shares the cards' width and scrolls with them. */
-#workspaces {
-  max-width: min(1392px, calc(100% - 8px), var(--sheet-width));
-  margin: 0 auto;
-}
-#workspaces section { border-top: 1px solid var(--vscode-panel-border); padding: 6px 0; }
-#workspaces h3 { margin: 4px 12px; font-size: 1em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#workspaces summary { padding: 6px 12px; cursor: pointer; color: var(--vscode-descriptionForeground); }
-#workspaces summary:hover { background: var(--vscode-list-hoverBackground); }
-#workspaces summary:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }

@@ -340,7 +340,6 @@ const agentList = (() => {
 
     return {
       render,
-      conversationButton,
       restore(ids, sessionsOpen = true) {
         open.sessions = sessionsOpen;
         live = new Set(ids);

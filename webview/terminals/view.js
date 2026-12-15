@@ -394,15 +394,6 @@
     post: (message) => vscode.postMessage(message),
   });
 
-  const drawWorkspaces = accounts && agentWorkspaces.create(document.getElementById("workspaces"), sessionList.conversationButton, (msg) => vscode.postMessage(msg));
-  let workspaceTimer;
-  function refreshWorkspaces() {
-    // A launch can change the list, conversation id and process state in quick succession.
-    clearTimeout(workspaceTimer);
-    if (showAccounts) workspaceTimer = setTimeout(() => {
-      if (showAccounts) vscode.postMessage({ type: "workspaces" });
-    }, 150);
-  }
 
   // The active session, like a terminal tab: the agent's mark, the workspace
   // (dimmer) and the session's own name, when it has one other than the agent's. The agent's name is
@@ -538,10 +529,7 @@
     }
     arrange(showAccounts || !active ? null : active.group);
     accountsPane?.classList.toggle("hidden", !showAccounts);
-    if (showAccounts) {
-      loadAccounts();
-      if (shownLast !== "accounts") refreshWorkspaces();
-    }
+    if (showAccounts) loadAccounts();
     panes.classList.toggle("empty", !showAccounts && !state.sessions.length);
     sessionList.render();
     if (!showAccounts && state.active && state.active !== shownLast) list.querySelector(".item.active")?.scrollIntoView({ block: "nearest" });
@@ -729,14 +717,10 @@
   // What the extension sends, by message type. A type with no handler is ignored
   const EXTENSION_MESSAGES = {
     usage(msg) {
-      sessionList.usage(msg.data, drawWorkspaces);
-    },
-    workspaces(msg) {
-      drawWorkspaces?.(msg.groups);
+      sessionList.usage(msg.data);
     },
     stopped(msg) {
       sessionList.running(msg.id, false);
-      refreshWorkspaces();
     },
     init(msg) {
       sessionList.restore(msg.live, msg.sessionsOpen);
@@ -768,8 +752,6 @@
     },
     working(msg) {
       sessionList.working(msg.ids);
-      drawWorkspaces?.();
-      if (!msg.ids.length) refreshWorkspaces();
     },
     history(msg) {
       sessionList.history(msg.rows, msg.open, msg.failed);
@@ -781,8 +763,6 @@
       if (!initialized) return;
       // Another session made active (a click, a new one) leaves the accounts tab
       if (msg.showSession || msg.state.active !== state.active) showAccounts = false;
-      if (showAccounts && (state.sessions.length !== msg.state.sessions.length ||
-        state.sessions.some((s, i) => s.conversation !== msg.state.sessions[i].conversation))) refreshWorkspaces();
       state = msg.state;
       render();
     },
@@ -796,7 +776,6 @@
     },
     clear(msg) {
       sessionList.running(msg.id, true);
-      refreshWorkspaces();
       terminals.get(msg.id)?.term.reset();
     },
     // Copy and Paste from a pane's menu: the selection goes to the extension, which has the clipboard

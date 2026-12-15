@@ -405,7 +405,7 @@ body.resizing.column * {
   user-select: none;
 }
 
-:is(#list, #workspaces) button {
+#list button {
   width: 100%;
   font: inherit;
   color: inherit;
@@ -415,16 +415,16 @@ body.resizing.column * {
   border-width: 0 0 0 2px;
 }
 
-:is(#list, #workspaces) button:hover {
+#list button:hover {
   background: var(--vscode-list-hoverBackground);
 }
 
-:is(#list, #workspaces) button:focus-visible {
+#list button:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: -1px;
 }
 
-:is(#list, #workspaces) [aria-busy="true"] {
+#list [aria-busy="true"] {
   cursor: progress;
   opacity: 0.65;
   border-left-color: var(--vscode-progressBar-background);
@@ -608,7 +608,6 @@ body.resizing.column * {
 /* The agent's mark, painted with the session's color (not the accounts panel's icon buttons) */
 .ghost .icon,
 #list .icon,
-#workspaces .icon,
 #header .icon {
   flex: none;
   width: 16px;
@@ -664,8 +663,7 @@ body.moving .item {
   background: var(--ok, var(--vscode-testing-iconPassed, #00b84d));
 }
 
-#list,
-#workspaces {
+#list {
   container-type: inline-size;
 }
 
@@ -676,7 +674,7 @@ body.moving .item {
     gap: 9px;
   }
 
-  :is(#list, #workspaces, .ghost) .item {
+  :is(#list, .ghost) .item {
     padding: 0 9px;
     box-sizing: border-box;
   }

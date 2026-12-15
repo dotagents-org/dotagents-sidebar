@@ -93,33 +93,4 @@ async function sessionAction(vscode, view, action, menu) {
   }
 }
 
-// Only the snapshot can supply a folder to VS Code. The page identifies a row in it.
-async function openWorkspaceSession(vscode, view, msg) {
-  const group = view.groups.find((g) => g.folder === msg.folder);
-  const row = group && [...group.running, ...group.recent].find((s) => s.id === msg.conversation && s.side === msg.side && s.provider === msg.provider);
-  if (!row || view.working.has(row.id)) return;
-  try {
-    if (!group.current) {
-      await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(group.folder), { forceNewWindow: true });
-      return;
-    }
-    // /resume can change both the row to activate and which conversation is free to resume.
-    let state = view.state;
-    for (const s of state.sessions) {
-      if (s.kind === "terminal" || agentOf(s).id !== row.provider) continue;
-      state = reconcileTold(state, s, view.told(s.id));
-    }
-    if (state !== view.state) view.update(state);
-    const open = !row.remote && state.sessions.find((s) => agentOf(s).id === row.provider && s.conversation === row.id);
-    if (open) {
-      view.update(sessions.activate(view.state, open.id), true);
-      return;
-    }
-    const next = resume(view.state, [row], row.id, group.folder);
-    if (next !== view.state) view.open(() => next);
-  } catch (err) {
-    vscode.window.showWarningMessage(err.message);
-  }
-}
-
-module.exports = { sessionAction, openWorkspaceSession };
+module.exports = { sessionAction };
