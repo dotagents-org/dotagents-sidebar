@@ -113,7 +113,7 @@
       const everywhere = sides.length > 0 && here.length === sides.length;
       const key = `switch ${p.name}`;
       const where = el("span", { class: "muted" }, here.length ? `on ${here.join(" and ")}` : "");
-      const button = el("button", { type: "button", class: `switch${busy(key)}`, title: `Use ${p.name} on ${sides.join(" and ") || "this machine"}` }, everywhere ? "in use" : "switch");
+      const button = el("button", { type: "button", class: `switch${busy(key)}`, title: `${everywhere ? "Using" : "Use"} ${p.name} on ${sides.join(" and ") || "this machine"}` }, everywhere ? "in use" : "switch");
       if (everywhere) button.disabled = true;
       else button.addEventListener("click", run("switch", { profile: p.name }, key));
       const card = el(
