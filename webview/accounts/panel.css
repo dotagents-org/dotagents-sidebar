@@ -11,7 +11,7 @@ body:is(.vscode-dark, .vscode-high-contrast) .panel { --text: #ededed; --muted: 
    as tall as the tallest. */
 #accounts { --sheet-width: calc(var(--n, 1) * 420px + (var(--n, 1) - 1) * 12px); }
 .sheet { width: min(100%, var(--sheet-width)); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.cards { display: grid; grid-template-columns: 1fr; gap: 8px; } /* one account under the other */
 /* The avatar's size sets the header of a card: the name and the gap beside it are fractions of it, so
    they grow together (panel.js reads it for the canvas). */
 

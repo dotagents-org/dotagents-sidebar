@@ -172,6 +172,10 @@ body.vscode-high-contrast-light #header .window {
   background: var(--vscode-panel-border);
 }
 
+body:is(.vscode-dark, .vscode-high-contrast) #header .accounts-icon {
+  background: #c5c5c5;
+}
+
 #header .buttons .accounts-button[aria-pressed="true"] {
   background: var(--vscode-toolbar-hoverBackground);
 }
@@ -179,7 +183,7 @@ body.vscode-high-contrast-light #header .window {
 #header .accounts-icon {
   width: 16px;
   height: 16px;
-  background: var(--vscode-icon-foreground, var(--vscode-foreground));
+  background: #424242; /* the color of the other buttons' icons (media/*-light.svg, *-dark.svg) */
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
 }
