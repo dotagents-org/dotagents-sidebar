@@ -164,6 +164,26 @@ body.vscode-high-contrast-light #header .window {
   height: 16px;
 }
 
+#header .buttons .sep {
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--vscode-panel-border);
+}
+
+#header .buttons .accounts-button[aria-pressed="true"] {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+#header .accounts-icon {
+  width: 16px;
+  height: 16px;
+  background: var(--vscode-icon-foreground, var(--vscode-foreground));
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
 #header .workspace,
 #header .slash {
   color: var(--vscode-descriptionForeground);
@@ -420,10 +440,6 @@ body.resizing.column * {
   background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
 }
 
-.section-head:hover {
-  background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
-}
-
 .sessions-head {
   --mark: url("../../media/dotagents-sidebar-line.svg");
   border-top: 0;
@@ -431,7 +447,8 @@ body.resizing.column * {
 
 .recent-head { --mark: url("../../media/recent.svg"); }
 
-#list .section-toggle {
+#list .section-toggle,
+#list .section-toggle:hover {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -472,13 +489,6 @@ body.resizing.column * {
 
 #list .section-head:is(:hover, :focus-within) .section-action { opacity: 1; }
 #list .section-action:hover { background: var(--vscode-toolbar-hoverBackground); }
-
-.account-age {
-  margin-left: 4px;
-  font-weight: 400;
-  letter-spacing: normal;
-  color: var(--vscode-descriptionForeground);
-}
 
 .section-head .chevron {
   flex: none;

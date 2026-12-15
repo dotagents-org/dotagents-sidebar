@@ -82,8 +82,7 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   assert.equal(timers.length, 1);
   timers.shift()();
   assert.equal(sessions.children[0].children[0].children.at(-1).className, "dot");
-  heading.children[1].click();
-  assert.deepEqual(messages.at(-1), { type: "command", command: "dotagentsSidebar.new" });
+  assert.equal(heading.children[1].className, "chevron");
   heading.children[0].click();
   assert.deepEqual(messages.at(-1), { type: "sessionsOpen", open: false });
   assert.equal(heading.children[0]["aria-expanded"], "false");
@@ -133,48 +132,4 @@ test("Accounts paints running rows immediately and remembers each folder's Recen
   assert.deepEqual(messages, [{ type: "openWorkspaceSession", folder: "/one", conversation: "b", provider: "codex", side: "WSL" }]);
   draw([]);
   assert.equal(root.children.length, 0);
-});
-
-test("the account summary updates live usage without changing the session profile or opening the panel", () => {
-  const list = element();
-  const faces = [];
-  const messages = [];
-  let opened = 0;
-  const context = vm.createContext({
-    document: { createElement: element }, agentRecent, setInterval() {},
-    ResizeObserver: class { observe() {} },
-    window: { dotagentsAvatar: { mount: (_, options) => faces.push(options) } },
-  });
-  for (const file of ["accounts/usage", "accounts/summary", "terminals/list"]) {
-    vm.runInContext(fs.readFileSync(new URL(`../../webview/${file}.js`, import.meta.url), "utf8"), context);
-  }
-  const view = vm.runInContext("agentList", context).create({
-    element: list, state: () => ({ sessions: [] }), accounts: { icon: "accounts.svg" },
-    accountsShown: () => false, openAccounts: () => opened++, post: (msg) => messages.push(msg),
-  });
-  const profile = { name: "work", color: "#123456", avatar: "ok", windows: [{ kind: "session", pct: 12 }] };
-  view.usage({ profiles: [profile] });
-  const [head, rows] = list.children.at(-1).children;
-  assert.match(rows.children[0].title, /5h 12%/);
-  profile.avatar = "warn";
-  profile.working = true;
-  profile.windows[0].pct = 80;
-  view.usage({ profiles: [profile] });
-  assert.match(rows.children[0].title, /5h 80%/);
-  assert.equal(faces.at(-1).state, "warn");
-  assert.equal(faces.at(-1).working, true);
-  assert.equal(opened, 0);
-  const [toggle, refresh] = head.children;
-  refresh.click();
-  assert.equal(messages.at(-1).message.action, "refresh");
-  assert.equal(toggle["aria-expanded"], "true");
-  toggle.click();
-  assert.equal(messages.at(-1).type, "accountsOpen");
-  assert.equal(toggle["aria-expanded"], "false");
-  assert.equal(rows.hidden, true);
-  assert.equal(opened, 0);
-  toggle.click();
-  assert.equal(rows.hidden, false);
-  rows.children[0].click();
-  assert.equal(opened, 1);
 });

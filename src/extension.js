@@ -152,9 +152,6 @@ const PAGE_MESSAGES = {
   sessionsOpen(msg) {
     if (typeof msg.open === "boolean") this.context.workspaceState.update("sessionsOpen", msg.open);
   },
-  accountsOpen(msg) {
-    if (typeof msg.open === "boolean") this.context.workspaceState.update("accountsOpen", msg.open);
-  },
   recentOpen(msg) {
     if (typeof msg.open !== "boolean") return;
     this.context.workspaceState.update("recentOpen", msg.open);
@@ -319,7 +316,7 @@ class SidebarView {
     this.accounts = undefined; // the accounts (src/accounts/accounts.js), when dotagents is set up here
   }
 
-  // With dotagents set up on this side, the account summary opens the panel.
+  // With dotagents set up on this side, the Accounts button opens the panel.
   // src/accounts/accounts.js talks to the server, this view draws the panel and passes the messages both ways.
   connectAccounts() {
     const api = startAccounts(vscode, this.context);
@@ -535,8 +532,7 @@ class SidebarView {
     }
     const live = Object.keys(running).filter((id) => running[id].running);
     const sessionsOpen = this.context.workspaceState.get("sessionsOpen") !== false;
-    const accountsOpen = this.context.workspaceState.get("accountsOpen") !== false;
-    this.post({ type: "init", sessionsOpen, accountsOpen, state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
+    this.post({ type: "init", sessionsOpen, state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
   }
 
   start(id, fresh = false) {
@@ -966,8 +962,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <script nonce="${nonce}" src="${uri("src", "shared", "drag.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("usage.js")}"></script>
-<script nonce="${nonce}" src="${panel("avatar.js")}"></script>
-<script nonce="${nonce}" src="${panel("summary.js")}"></script>` : ""}
+<script nonce="${nonce}" src="${panel("avatar.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "hover.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("workspaces.js")}"></script>` : ""}

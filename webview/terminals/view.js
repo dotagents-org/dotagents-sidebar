@@ -108,7 +108,7 @@
     };
   }
 
-  // The dotagents accounts panel, opened from the foot of the list when configured:
+  // The dotagents accounts panel, opened by the Accounts button of the title strip when configured:
   // its scripts load the first time the tab opens, into #accounts. A webview gets one acquireVsCodeApi, so the
   // panel gets this page's, its messages marked as the accounts'; the answers come back as they are
   // (usage, result, down). The list also reads the profiles in usage.
@@ -391,10 +391,6 @@
       vscode.postMessage({ type: "activate", id: session.id });
       if (session.id === state.active) focus(); // another one takes it when the new state comes in
     },
-    openAccounts() {
-      showAccounts = true;
-      render();
-    },
     post: (message) => vscode.postMessage(message),
   });
 
@@ -467,6 +463,27 @@
       b.append(img);
       b.addEventListener("click", () => vscode.postMessage({ type: "command", command }));
       el.append(b);
+    }
+    // The accounts, after the new-session buttons: opens the panel, and back to the session when it is open
+    if (accounts) {
+      const sep = document.createElement("span");
+      sep.className = "sep";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "accounts-button";
+      b.title = "Accounts";
+      b.setAttribute("aria-label", "Accounts");
+      b.setAttribute("aria-pressed", String(showAccounts));
+      const icon = document.createElement("span");
+      icon.className = "accounts-icon";
+      icon.style.maskImage = icon.style.webkitMaskImage = `url("${accounts.icon}")`;
+      b.append(icon);
+      b.addEventListener("click", () => {
+        showAccounts = !showAccounts;
+        render();
+        if (!showAccounts) focus();
+      });
+      el.append(sep, b);
     }
     return el;
   }
@@ -722,7 +739,7 @@
       refreshWorkspaces();
     },
     init(msg) {
-      sessionList.restore(msg.live, msg.sessionsOpen, msg.accountsOpen);
+      sessionList.restore(msg.live, msg.sessionsOpen);
       initialized = true;
       state = msg.state;
       picking = !!msg.picking;

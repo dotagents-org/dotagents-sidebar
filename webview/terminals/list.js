@@ -1,5 +1,4 @@
-// The session list: open sessions, recent conversations, the account summary's place
-// (webview/accounts/summary.js draws it) and dragging the rows. The view owns what the rows show (the sessions, the active one, the accounts
+// The session list: open sessions, recent conversations and dragging the rows. The view owns what the rows show (the sessions, the active one, the accounts
 // tab) and what a click does, and hands them in; the list owns the rows and the drag in progress.
 //
 // A script that declares agentList, loaded before the view.
@@ -9,9 +8,9 @@ const agentList = (() => {
   // state(): { sessions, active }, as the view has it now. accountsShown(): the accounts tab is in view.
   // accounts: { icon } when the tab exists, else falsy. theme: the colors by name, and foreground.
   // kind(session), label(session): what the session runs and its name.
-  // activate(session): a row was clicked. openAccounts(): the accounts row was clicked.
+  // activate(session): a row was clicked.
   // post(message): to the extension, for list actions.
-  function create({ element: list, state, accountsShown, accounts, theme, kind, label, activate, openAccounts, post, hover = { set(_el, _build) {} } }) {
+  function create({ element: list, state, accountsShown, accounts, theme, kind, label, activate, post, hover = { set(_el, _build) {} } }) {
     // Dragging in the list. Pointer events rather than the browser's drag and drop, so it works the
     // same in every webview, scrolls the list near its edges and is cancelled by Escape. What a drop
     // does is src/shared/drag.js, as the terminal panel's tabs do it: a session's whole group goes next
@@ -42,7 +41,7 @@ const agentList = (() => {
       const box = list.getBoundingClientRect();
       if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) {
         const hit = document.elementFromPoint(event.clientX, event.clientY);
-        const row = /** @type {HTMLElement | null} */ (hit?.closest(".item, .sessions-head, .account-summary"));
+        const row = /** @type {HTMLElement | null} */ (hit?.closest(".item, .sessions-head"));
         if (!row || row.closest(".history")) found = agentDrag.planEnd(sessions, drag.id, shift); // below the last session: the end
         else if (row.dataset.session) {
           target = row.dataset.session;
@@ -102,7 +101,7 @@ const agentList = (() => {
           const box = list.getBoundingClientRect();
           const y = drag.last.clientY;
           if (y < box.top + 24) list.scrollTop -= 10;
-          else if (y > box.bottom - (footer?.offsetHeight || 0) - 24) list.scrollTop += 10;
+          else if (y > box.bottom - 24) list.scrollTop += 10;
           else return;
           track(drag.last, drag.shift);
         }, 30);
@@ -162,7 +161,6 @@ const agentList = (() => {
     // Update the labels in place so time passing never interrupts a click or a drag.
     setInterval(() => {
       const now = Date.now();
-      summary?.tick(now);
       for (const age of document.querySelectorAll(".age")) age.textContent = agentRecent.age(Number(age.getAttribute("data-time")), now);
     }, 60000);
 
@@ -246,8 +244,7 @@ const agentList = (() => {
       return el;
     }
 
-    const accountAge = span("account-age");
-    const open = { sessions: true, recent: false, accounts: true };
+    const open = { sessions: true, recent: false };
 
     function heading(name, action = null) {
       const key = name.toLowerCase();
@@ -274,21 +271,13 @@ const agentList = (() => {
         button.addEventListener("click", () => post(action.message));
         head.append(button);
       }
-      if (key === "accounts") head.append(accountAge);
       const arrow = span("chevron");
       arrow.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       head.append(arrow);
       return { head, toggle };
     }
 
-    const sessionsHead = heading("Sessions", {
-      label: "New Claude Code Session", path: "M8 3.5v9M3.5 8h9",
-      message: { type: "command", command: "dotagentsSidebar.new" },
-    });
-    const accountHead = accounts && heading("Accounts", {
-      label: "Refresh", path: "M12.6 8A4.6 4.6 0 1 1 8 3.4c1.5 0 2.8.7 3.7 1.8M12 2.6v2.8H9.2",
-      message: { type: "accounts", message: { type: "action", action: "refresh", body: {} } },
-    });
+    const sessionsHead = heading("Sessions");
     // Keep the headings mounted so a redraw preserves keyboard focus and the arrow transition.
     const sessionRows = document.createElement("div");
     const recentHead = heading("Recent");
@@ -298,15 +287,6 @@ const agentList = (() => {
     const recentRows = document.createElement("div");
     section.append(recentHead.head, recentRows);
     list.append(sessionsHead.head, sessionRows, section);
-    const summary = accounts && agentSummary.create({ ...accountHead, age: accountAge, icon: accounts.icon, openAccounts });
-    const footer = summary?.element;
-    if (footer) {
-      list.append(footer);
-      // Keep scrollIntoView and keyboard navigation above the sticky rows.
-      new ResizeObserver(() => {
-        list.style.scrollPaddingBottom = `${footer.offsetHeight}px`;
-      }).observe(footer);
-    }
 
     // A title change in an open session should not repaint every transcript's canvas.
     const recentItems = new Map();
@@ -353,7 +333,6 @@ const agentList = (() => {
     // Draw the rows for the state as it is now
     function render() {
       sessionsHead.toggle.setAttribute("aria-expanded", String(open.sessions));
-      summary?.open(open.accounts);
       sessionRows.replaceChildren(...(open.sessions ? state().sessions.map(item) : []));
       section.hidden = !history;
       if (history) recent();
@@ -362,9 +341,8 @@ const agentList = (() => {
     return {
       render,
       conversationButton,
-      restore(ids, sessionsOpen = true, accountsOpen = true) {
+      restore(ids, sessionsOpen = true) {
         open.sessions = sessionsOpen;
-        open.accounts = accountsOpen;
         live = new Set(ids);
       },
       running(id, running) {
@@ -374,7 +352,6 @@ const agentList = (() => {
       },
       usage(data, onChange) {
         const { sides, slots } = data;
-        summary?.update(data);
         const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
         const next = { sides, slots, profiles };
         if (JSON.stringify(next) === JSON.stringify(usage)) return;

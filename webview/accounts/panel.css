@@ -1,9 +1,9 @@
 /* The accounts tab's panel: every account's usage, the account in each side's slot, and the
    switch and Desktop buttons. */
 
-/* The identity's roles, light by default and dark with VS Code's dark themes, shared by the panel and the list summary. */
-:is(.panel, .account-summary) { --card: transparent; --text: #171717; --muted: #4d4d4d; --track: #c9c9c9; --border: #e3e3e3; --ok: #107d32; --warn: #a25204; --high: #d50322; }
-body:is(.vscode-dark, .vscode-high-contrast) :is(.panel, .account-summary) { --text: #ededed; --muted: #a0a0a0; --track: #454545; --border: #2b2b2b; --ok: #01ca54; --warn: #fe9911; --high: #fe6367; }
+/* The identity's roles, light by default and dark with VS Code's dark themes, for the panel. */
+.panel { --card: transparent; --text: #171717; --muted: #4d4d4d; --track: #c9c9c9; --border: #e3e3e3; --ok: #107d32; --warn: #a25204; --high: #d50322; }
+body:is(.vscode-dark, .vscode-high-contrast) .panel { --text: #ededed; --muted: #a0a0a0; --track: #454545; --border: #2b2b2b; --ok: #01ca54; --warn: #fe9911; --high: #fe6367; }
 .panel, .panel * { box-sizing: border-box; }
 .panel { max-width: 1400px; margin: 0 auto; padding: 10px 12px; --avatar: 36px; display: flex; flex-direction: column; gap: 8px; color: var(--text); font: 13px/1.35 "Geist Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
 /* The brand and the cards, centered, in a block as wide as the cards side by side (up to 420px
@@ -105,55 +105,3 @@ body:is(.vscode-dark, .vscode-high-contrast) :is(.panel, .account-summary) { --t
 #workspaces summary { padding: 6px 12px; cursor: pointer; color: var(--vscode-descriptionForeground); }
 #workspaces summary:hover { background: var(--vscode-list-hoverBackground); }
 #workspaces summary:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
-
-/* The summary stays below the session rows, even when Recent fills the list. */
-.account-summary {
-  order: 2;
-  position: sticky;
-  bottom: 0;
-  max-height: 50%;
-  overflow-y: auto;
-  background: var(--vscode-sideBar-background);
-}
-
-.account-rows { padding-bottom: 6px; }
-
-#list .account-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 14px;
-  cursor: pointer;
-}
-
-.account-row .profile-name {
-  width: 8ch;
-  flex: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-  font-size: 12px;
-  /* The same weight per theme as the account names in the session rows (view.css, body) */
-  color: color-mix(in srgb, var(--profile-color, var(--vscode-foreground)) var(--account-weight), var(--account-mix));
-}
-
-.account-row .windows {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 3px 6px;
-  font-size: 11px;
-}
-
-.account-row .period { color: var(--vscode-descriptionForeground); }
-.account-row .pct { min-width: 4ch; }
-.account-row .slot { flex: none; width: 6px; height: 6px; border-radius: 50%; }
-.account-row .in-use { background: currentColor; opacity: 0.8; }
-
-@container (width < 220px) {
-  #list .account-row { gap: 4px; padding-inline: 4px; }
-  .account-row .profile-name { width: 7ch; }
-}

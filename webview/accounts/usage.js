@@ -9,13 +9,6 @@ const agentUsage = (() => {
     return h < 24 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`;
   };
 
-  function summary(profile, slots) {
-    const windows = (profile.windows || []).filter((w) => w.kind === "session" || w.kind === "week");
-    const worst = windows.reduce((a, b) => !a || b.pct > a.pct ? b : a, undefined);
-    const inUse = Object.values(slots?.[profile.provider || "claude"] || {}).includes(profile.name);
-    return { windows, worst, inUse };
-  }
-
-  return { level, label, span, summary };
+  return { level, label, span };
 })();
 if (typeof module === "object") module.exports = { ...agentUsage };
