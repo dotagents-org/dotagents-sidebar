@@ -384,6 +384,7 @@
     kind,
     label,
     activate(session) {
+      openList(false);
       if (showAccounts) {
         showAccounts = false;
         render();
@@ -406,8 +407,47 @@
     const text = shown ? sessionTitle(shown) : document.createElement("span");
     if (showAccounts) text.textContent = "Accounts";
     text.classList.add("title");
+    // Narrow, the list waits under the strip: the title opens it
+    const arrow = document.createElement("span");
+    arrow.className = "menu-arrow";
+    arrow.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    text.append(arrow);
+    text.addEventListener("click", () => openList(!listOpen));
+    text.setAttribute("aria-controls", "list");
+    if (narrow.matches) {
+      text.setAttribute("role", "button");
+      text.tabIndex = 0;
+      text.setAttribute("aria-expanded", String(listOpen));
+      text.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openList(!listOpen);
+      });
+    }
     header.replaceChildren(windowButtons(shown), text, titleButtons());
   }
+
+  // Under 750px (the 250px list and 500px of terminal) the list leaves the terminal's side and drops
+  // down under the strip, the full width, from the title; choosing a session, a click outside, Escape
+  // or a wider view puts it away
+  const narrow = matchMedia("(max-width: 749px)");
+  let listOpen = false;
+  const scrim = document.createElement("div");
+  scrim.className = "scrim";
+  scrim.addEventListener("click", () => openList(false));
+  document.body.append(scrim);
+  function openList(open) {
+    listOpen = open && narrow.matches;
+    document.body.classList.toggle("list-open", listOpen);
+    header.querySelector(".title[role=button]")?.setAttribute("aria-expanded", String(listOpen));
+  }
+  narrow.addEventListener("change", () => {
+    openList(false);
+    render();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && listOpen) openList(false);
+  });
 
   // Round buttons for the active session, in the colors of the identity's levels: red closes it,
   // amber splits it, green restarts it. Each shows its sign, in the icons' line, under the pointer

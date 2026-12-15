@@ -809,3 +809,67 @@ body.moving .item {
 .hover-card .hover-dot.running {
   background: var(--ok, var(--vscode-testing-iconPassed, #00b84d));
 }
+
+/* Narrow: the list drops down under the strip from the session's title */
+#header .menu-arrow,
+.scrim {
+  display: none;
+}
+
+@media (max-width: 749px) {
+  #list {
+    position: fixed;
+    top: var(--strip);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: none;
+    width: auto;
+    max-height: calc(100% - var(--strip) - 48px);
+    border-left: 0;
+    border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
+    box-shadow: 0 8px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+  }
+
+  body.list-open #list {
+    display: flex;
+  }
+
+  body.list-open .scrim {
+    display: block;
+    position: fixed;
+    inset: var(--strip) 0 0 0;
+    z-index: 19;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  #header .title {
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  #header .title:hover,
+  #header .title:focus-visible,
+  body.list-open #header .title {
+    background: var(--vscode-toolbar-hoverBackground);
+  }
+
+  #header .menu-arrow {
+    display: flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: 2px;
+    opacity: 0.8;
+    transition: transform 0.12s;
+  }
+
+  #header .menu-arrow svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  body.list-open #header .menu-arrow {
+    transform: rotate(180deg);
+  }
+}
