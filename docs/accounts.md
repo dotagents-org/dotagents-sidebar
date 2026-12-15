@@ -4,13 +4,11 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core), one person ho
 
 ## When it shows
 
-The account summary at the foot of the session list, its panel and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `$XDG_CONFIG_HOME/dotagents`, or `~/.config/dotagents`). Without it, the view has the sessions only.
+The Accounts button in the title strip, its panel and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `$XDG_CONFIG_HOME/dotagents`, or `~/.config/dotagents`). Without it, the view has the sessions only.
 
-## The summary and the panel
+## The panel
 
-The Accounts heading at the foot of the session list shows how old the usage data is. Each row shows a live avatar and the 5h and 7d percentages. A dot marks an account in use on either side.
-
-The heading collapses the summary. Hover or focus it to reveal Refresh. Click an account row or use Tab and Enter to open the full panel. Select a session to return. The panel shows:
+The Accounts button sits in the title strip after the new-session buttons, apart from them. It opens the full panel and stays lit while the panel is open; a second click, or selecting a session, returns to the session. The panel shows:
 
 - the accounts grouped by provider, Claude first, when there are two: a header with the provider's mark (Claude, OpenAI), its name and its plan, by the product's name, with the seats (*Team  2 seats* for Claude, *Business  2 seats* for ChatGPT, whose API still says `team`) when every account of the group has the same known plan, else the count; with one provider there is no header;
 - every account in a card with its avatar and name in its color. Click its mark to open Claude Desktop or the ChatGPT app on Windows, including from WSL when the Windows launcher is set up. Claude cards also show what their sessions are doing (*1 working*, *1 waiting on you*);
