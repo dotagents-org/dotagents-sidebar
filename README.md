@@ -35,7 +35,7 @@ The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core)
 **Sessions**
 
 - **Sessions like terminals.** Each session is an agent in its own terminal. The Claude Code and Codex buttons open one, and the list moves between them while the others keep running.
-- **List width.** The list is always 250px wide, with full rows.
+- **List width.** The list is 250px wide, with full rows, beside the terminal. Under 750px of sidebar it leaves the terminal the whole width and drops down from the session's title instead, the full width; choosing a session, a click outside or Escape puts it away.
 - **Section headings.** Click Sessions, Recent or Accounts, or focus the heading and press Enter or Space, to collapse or expand it. Each workspace remembers all three choices. Hover or focus Sessions to start a Claude Code session with **+**, or Accounts to refresh usage.
 - **Session rows.** The title has a line of its own above the time since launch (last activity for recent conversations), the agent and the account. The face uses the account color. A green dot means running and a gray dot means ended. Switching sessions scrolls the active row into view. Rest the pointer on a row for a card with its full name, agent, account, state and age.
 - **Archive and delete.** With dotagents, right-click an open or recent conversation. **Archive Session** writes Markdown in the workspace’s `.artifacts/sessions/` folder and offers to open it. The conversation stays available. **Delete Session** asks for confirmation, closes an open session and permanently removes its conversation on the selected side. Deletion waits up to five seconds for the agent to exit. If it is still running, retry from **Recent** after it stops.

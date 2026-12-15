@@ -11,6 +11,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 ### Added
 
 - **Session hover card.** Resting on a session row shows its full name, agent, account, state and age in a card like VS Code's hovers, in place of the browser tooltip.
+- **A narrow sidebar keeps its terminal.** Under 750px the session list leaves the terminal's side and drops down from the session's title, the full width; choosing a session, a click outside or Escape puts it away.
 - **An Accounts button in the title strip.** After the new-session buttons, apart from them, it opens the accounts panel and stays lit while it is open; a second click returns to the session. The session list keeps its whole height for the sessions.
 - **Archive Session and Delete Session.** Right-click an open or recent session to save a Markdown copy in the workspace or permanently delete the conversation after confirmation. Deletion waits for the agent to stop and suggests retrying from Recent if it is still running.
 - **Recent workspace conversations.** Expand Recent below the open sessions to resume a conversation in a new session. The section starts collapsed and remembers your choice per workspace. It stays hidden with an older core. A conversation running elsewhere shows a warning when clicked.
