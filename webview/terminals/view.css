@@ -602,7 +602,7 @@ body.resizing.column * {
 
 /* Sessions that show together, joined as the terminal panel's tabs join a split: a line down the
    left, a corner on the first (starts at the middle of its row), a branch on each one between
-   and a corner on the last (ends at the middle of its row). 2 px thick, as the marks' strokes;
+   and a corner on the last (ends at the middle of its row, or at its mark's, in two-line rows). 2 px thick, as the marks' strokes;
    the branch is centered on the middle of the row, and the corners end on its edges */
 .item.grouped::before,
 .item.grouped::after {
@@ -617,7 +617,7 @@ body.resizing.column * {
 }
 
 .item.group-first::before {
-  top: calc(50% - 1px);
+  top: calc(var(--mark-y, 50%) - 1px);
   bottom: 0;
 }
 
@@ -628,11 +628,11 @@ body.resizing.column * {
 
 .item.group-last::before {
   top: 0;
-  bottom: calc(50% - 1px);
+  bottom: calc(100% - var(--mark-y, 50%) - 1px);
 }
 
 .item.grouped::after {
-  top: calc(50% - 1px);
+  top: calc(var(--mark-y, 50%) - 1px);
   width: 7px;
   height: 2px;
 }
@@ -699,46 +699,33 @@ body.moving .item {
 }
 
 @container (min-width: 180px) {
+  /* VS Code's own agent sessions list: a 54 px row with 8 px around, a 16 px icon level with the
+     title (not centered on the row), 6 px to the text, the title on a 17 px line and 4 px under it,
+     the details at 12 px on a 15 px line */
   .item {
-    height: calc(2.7em + 13px);
+    --mark-y: 16.5px;
+    height: 54px;
+    align-items: flex-start;
     justify-content: flex-start;
-    gap: 9px;
+    gap: 6px;
   }
 
-  .item.recent {
-    height: calc(2.7em + 6px);
-  }
-
-  /* Grouped or not, the faces line up */
+  /* Grouped or not, the marks line up: the left keeps room for the group's line */
   :is(#list, .ghost) .item {
-    padding: 0 12px 0 15px;
+    padding: 8px 8px 8px 15px;
     box-sizing: border-box;
   }
 
   .session-avatar {
-    width: 29px;
-    height: 29px;
-  }
-
-  /* The agent's mark fills most of the box, centered beside the row's two lines */
-  #list .session-avatar .icon,
-  .ghost .session-avatar .icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .session-avatar .dot {
-    width: 8px;
-    height: 8px;
-    right: 1px;
-    bottom: 1px;
+    width: 16px;
+    height: 17px;
   }
 
   .session-text {
     display: grid;
     flex: 1;
     min-width: 0;
-    gap: 2px 0;
+    gap: 4px 0;
     grid-template-columns: minmax(0, 1fr) auto;
     text-align: left;
   }
@@ -756,6 +743,7 @@ body.moving .item {
 
   .session-name {
     grid-area: 1 / 1;
+    line-height: 17px;
   }
 
   .detail {
@@ -787,13 +775,15 @@ body.moving .item {
     grid-area: 1 / 2;
     flex: none;
     margin-left: 8px;
-    font-size: 0.9em;
+    font-size: 12px;
+    line-height: 17px;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Descriptions at 0.9em, as VS Code's lists show them */
+  /* The details at 12 px, as VS Code's agent sessions list shows them */
   .detail {
-    font-size: 0.9em;
+    font-size: 12px;
+    line-height: 15px;
   }
 
   /* Working or Ended, at the end of the agent's line */
@@ -822,8 +812,7 @@ body.moving .item {
   }
 
   :is(#list, .ghost) .item {
-    padding: 0 10px 0 14px;
-    gap: 6px;
+    padding: 8px 8px 8px 14px;
   }
 }
 
