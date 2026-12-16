@@ -23,13 +23,6 @@ body {
   font-size: var(--vscode-font-size);
   font-weight: var(--vscode-font-weight);
   line-height: 1.35;
-  --account-weight: 66%;
-  --account-mix: white;
-}
-
-body:is(.vscode-light, .vscode-high-contrast-light) {
-  --account-weight: 75%;
-  --account-mix: black;
 }
 
 #list, #accounts {
@@ -682,7 +675,6 @@ body.moving .item {
   height: 20px;
 }
 
-.session-avatar canvas,
 .session-text {
   display: none;
 }
@@ -723,18 +715,9 @@ body.moving .item {
     box-sizing: border-box;
   }
 
-  .session-avatar,
-  .session-avatar canvas {
+  .session-avatar {
     width: 29px;
     height: 29px;
-  }
-
-  .session-avatar.profile .icon {
-    display: none;
-  }
-
-  .session-avatar canvas {
-    display: block;
   }
 
   .session-avatar .dot {
@@ -773,19 +756,7 @@ body.moving .item {
     min-width: 0;
   }
 
-  .session-text:has(.account:empty) {
-    display: block;
-  }
-
-  .session-text:has(.account:empty) .session-line:first-child {
-    display: flex;
-  }
-
-  .detail:has(.account:empty) {
-    display: none;
-  }
-
-  .session-name, .agent, .account {
+  .session-name, .agent, .remote {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -795,7 +766,7 @@ body.moving .item {
     flex: none;
   }
 
-  .account {
+  .remote {
     flex: 0 1 auto;
     min-width: 0;
     margin-left: 2px;

@@ -111,7 +111,7 @@
   // The dotagents accounts panel, in a drawer under the panes that Accounts at the foot of the list
   // opens when configured: its scripts load the first time the drawer opens, into #accounts. A webview gets one acquireVsCodeApi, so the
   // panel gets this page's, its messages marked as the accounts'; the answers come back as they are
-  // (usage, result, down). The list also reads the profiles in usage.
+  // (usage, result, down).
   const accounts = settings.accounts;
   const drawer = document.getElementById("drawer");
   let showAccounts = false; // the drawer is open
@@ -786,9 +786,6 @@
 
   // What the extension sends, by message type. A type with no handler is ignored
   const EXTENSION_MESSAGES = {
-    usage(msg) {
-      sessionList.usage(msg.data);
-    },
     stopped(msg) {
       sessionList.running(msg.id, false);
     },

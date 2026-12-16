@@ -1,6 +1,6 @@
 # Sessions
 
-Each session is an agent running in its own terminal. The list on the right shows each one as the account avatar or the agent's mark; a click switches to it, and the others keep running.
+Each session is an agent running in its own terminal. The list on the right shows each one with the agent's mark in the session's color, as a terminal tab does (no account: a switch can change it while the session runs); a click switches to it, and the others keep running.
 
 ## Sessions and splits
 

@@ -88,7 +88,6 @@ const agentList = (() => {
         try {
           list.setPointerCapture(event.pointerId);
         } catch {}
-        // A cloned canvas loses its pixels, so draw the avatar again for the drag.
         // The list would clip a fixed descendant, so give the copy its own query container.
         drag.ghost = document.createElement("div");
         drag.ghost.className = "ghost";
@@ -148,7 +147,6 @@ const agentList = (() => {
 
     let working = new Set();
     let live = new Set();
-    let usage;
     let records = new Map();
 
     function span(className, text = "") {
@@ -169,18 +167,13 @@ const agentList = (() => {
       const name = (open && label(session)) || record?.title || agent.name;
       const time = session.startedAt || record?.time;
       const running = open ? live.has(session.id) : record.running;
-      const account = agentRecent.account(session, record, usage, open);
+      // The agent's mark in the session's own color, as a terminal tab shows it. Not the account's:
+      // an account can be switched while the session goes on
       const avatar = span("session-avatar");
       const icon = span("icon");
       icon.style.maskImage = `url("${agent.icon}")`;
-      icon.style.backgroundColor = theme[session.color] || account.color || theme.foreground;
+      icon.style.backgroundColor = theme[session.color] || theme.foreground;
       avatar.append(icon);
-      if (account.color) {
-        const face = document.createElement("canvas");
-        window.dotagentsAvatar.still(face, account.who, account.color, 34);
-        avatar.append(face);
-        avatar.classList.add("profile");
-      }
       avatar.append(span(running ? "dot running" : "dot"));
       const text = span("session-text");
       const first = span("session-line");
@@ -188,18 +181,15 @@ const agentList = (() => {
       age.dataset.time = String(time || 0);
       first.append(span("session-name", name), age);
       const second = span("session-line detail");
-      const source = [account.name, record?.remote].filter(Boolean).join("  ");
-      const accountColor = account.color && `color-mix(in srgb, ${account.color} var(--account-weight), var(--account-mix))`;
-      second.append(span("agent", agent.name), span("account", source));
+      const remote = record?.remote || "";
+      second.append(span("agent", agent.name), span("remote", remote));
       text.append(first, second);
       const busy = working.has(open ? session.conversation : record.id);
       const status = busy ? "Working…" : running ? "Running" : "Ended";
-      el.setAttribute("aria-label", [name, name !== agent.name && agent.name, source, status].filter(Boolean).join(", "));
+      el.setAttribute("aria-label", [name, name !== agent.name && agent.name, remote, status].filter(Boolean).join(", "));
       hover.set(el, () => {
         const who = span("hover-line");
-        const accountLine = span("hover-account", account.name || "");
-        if (accountColor) accountLine.style.color = accountColor;
-        who.append(span("hover-agent", agent.name), accountLine);
+        who.append(span("hover-agent", agent.name));
         const state = span("hover-line hover-muted");
         state.append(span(busy || running ? "hover-dot running" : "hover-dot"), span("", status));
         const lines = [span("hover-title", name), who, state];
@@ -208,7 +198,7 @@ const agentList = (() => {
         if (record?.remote) lines.push(span("hover-line hover-muted", record.remote));
         return lines;
       });
-      // Working, or Ended for an open session whose agent stopped, beside the agent and the account
+      // Working, or Ended for an open session whose agent stopped, at the end of the agent's line
       if (busy) {
         el.setAttribute("aria-busy", "true");
         second.append(span("state busy", "Working…"));
@@ -353,16 +343,6 @@ const agentList = (() => {
         if (running) live.add(id);
         else live.delete(id);
         refresh();
-      },
-      usage(data, onChange) {
-        const { sides, slots } = data;
-        const profiles = data.profiles.map(({ name, color, provider }) => ({ name, color, provider }));
-        const next = { sides, slots, profiles };
-        if (JSON.stringify(next) === JSON.stringify(usage)) return;
-        usage = next;
-        recentItems.clear();
-        refresh();
-        onChange?.();
       },
       working(ids) {
         working = new Set(ids);

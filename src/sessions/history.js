@@ -19,7 +19,6 @@ function historyOf(records, peer = undefined) {
       title: s.title,
       started: Date.parse(s.started),
       time: Date.parse(s.ended) || Date.parse(s.started) || 0,
-      accounts: s.accounts.map((a) => a.label?.split(" (")[0] || "Unknown"),
       running: s.running,
     }))
     .sort((a, b) => b.time - a.time);

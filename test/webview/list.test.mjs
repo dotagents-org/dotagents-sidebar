@@ -71,11 +71,6 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   assert.equal(open.children[0].children.at(-1).className, "dot running");
   list.pointerdown({ button: 0, pointerId: 1, target: { closest: () => open } });
   view.running("s1", false);
-  let changes = 0;
-  const changed = () => changes++;
-  view.usage({ profiles: [] }, changed);
-  view.usage({ profiles: [] }, changed);
-  assert.equal(changes, 1);
   assert.equal(sessions.children[0], open);
   window.pointerup({ pointerId: 1 });
   assert.equal(sessions.children[0], open);

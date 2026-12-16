@@ -15,7 +15,7 @@ test("the newest activity wins, including across sides, with unknown dates last"
   const history = historyOf([record, { ...record, id: "b", started: null }, { ...record, ended: "2026-01-03" }, { ...record, id: "c", started: "2026-01-02" }]);
   assert.deepEqual(available(history, []).map((s) => s.id), ["a", "c", "b"]);
   assert.deepEqual(available(history, [{ id: "c", conversation: "a" }]).map((s) => s.id), ["c", "b"]);
-  assert.deepEqual(history[0].accounts, ["work"]);
+  assert.equal(history[0].accounts, undefined, "no account reaches the page: a session's account can change while it runs");
 });
 
 test("the workspace path is encoded and an old or incompatible server gives no section", async () => {
@@ -92,21 +92,3 @@ test("a transient error can be retried instead of hiding the section", async () 
   await assert.rejects(readHistory({ call: async () => ({ ok: false, status: 500 }) }, "/project"));
 });
 
-test("the transcript takes precedence over the local slot and shared accounts stay visible", () => {
-  const usage = {
-    sides: ["WSL", "Windows"],
-    slots: { claude: { WSL: "work" }, chatgpt: { WSL: "home", Windows: "work" } },
-    profiles: [
-      { name: "work", provider: "claude", color: "#123456" },
-      { name: "work", provider: "chatgpt", color: "#abcdef" },
-      { name: "home", provider: "chatgpt", color: "#555555" },
-    ],
-  };
-  const codex = { provider: "codex" };
-  assert.equal(recent.account({}, undefined, usage, true).color, "#123456");
-  assert.equal(recent.account(codex, undefined, usage, true).name, "home");
-  assert.deepEqual(recent.account(codex, { accounts: ["work", "home"] }, usage, true), { name: "work, home", color: "#abcdef", who: "work" });
-  assert.equal(recent.account(codex, { accounts: [] }, usage, false).name, "");
-  assert.equal(recent.account({ kind: "terminal" }, undefined, usage, true).name, "");
-  assert.equal(recent.account(codex, { accounts: ["former"] }, undefined, false).name, "former");
-});
