@@ -3,6 +3,7 @@
 
 declare const agentLayout: typeof import("../src/shared/layout.js");
 declare const agentRecent: typeof import("../src/shared/recent.js");
+declare const agentColors: typeof import("../src/shared/colors.js");
 declare const agentDrag: typeof import("../src/shared/drag.js");
 declare const agentKeys: typeof import("../src/shared/keys.js");
 declare const agentLinks: typeof import("./terminals/links.js");

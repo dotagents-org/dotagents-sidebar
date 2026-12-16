@@ -24,6 +24,11 @@
     theme[name.toLowerCase()] = color(`terminal-ansi${name}`, xtermDefaults[i]);
     theme[`bright${name}`] = color(`terminal-ansiBright${name}`, xtermDefaults[i + 8]);
   });
+  // Each session color in the shade for this theme (src/shared/colors.js), and the foreground for none.
+  // A theme change reloads the view
+  const light = document.body.classList.contains("vscode-light") || document.body.classList.contains("vscode-high-contrast-light");
+  const sessionColors = { foreground: theme.foreground };
+  for (const name of agentColors.COLORS) sessionColors[name] = agentColors.of(name, light);
 
   const header = document.getElementById("header");
   const panes = document.getElementById("panes");
@@ -379,7 +384,7 @@
     element: list,
     state: () => state,
     accounts,
-    theme,
+    colors: sessionColors,
     kind,
     label,
     activate(session) {
@@ -561,7 +566,7 @@
     };
     const icon = part("icon", "");
     icon.style.maskImage = `url("${kind(session).icon}")`;
-    icon.style.backgroundColor = theme[session.color] || theme.foreground;
+    icon.style.backgroundColor = sessionColors[session.color] || sessionColors.foreground;
     const parts = []; // what follows the icon, joined without a gap
     if (session.kind === "terminal" && session.cwd) {
       // A terminal's title is the folder it is in, from the workspace; a long one is cut on the left,
@@ -598,7 +603,7 @@
     const active = state.sessions.find((s) => s.id === state.active);
     for (const session of state.sessions) {
       if (!terminals.has(session.id)) terminals.set(session.id, open(session));
-      terminals.get(session.id).el.style.setProperty("--session", theme[session.color] || null); // the line around the focused pane
+      terminals.get(session.id).el.style.setProperty("--session", sessionColors[session.color] || null); // the line around the focused pane
     }
     arrange(active ? active.group : null);
     panes.classList.toggle("empty", !state.sessions.length);
@@ -887,7 +892,5 @@
   });
   window.addEventListener("focus", focus);
 
-  // The theme's colors, so the color picker can show each one as it looks here
-  vscode.postMessage({ type: "palette", colors: Object.fromEntries(ansiNames.map((n) => [n.toLowerCase(), theme[n.toLowerCase()]])) });
   document.fonts.ready.then(() => vscode.postMessage({ type: "ready" }));
 })();

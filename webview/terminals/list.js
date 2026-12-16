@@ -6,11 +6,11 @@
 const agentList = (() => {
   // element: the list's own element.
   // state(): { sessions, active }, as the view has it now.
-  // accounts: { icon } when the tab exists, else falsy. theme: the colors by name, and foreground.
+  // accounts: { icon } when the tab exists, else falsy. colors: the session colors by name, and foreground.
   // kind(session), label(session): what the session runs and its name.
   // activate(session): a row was clicked.
   // post(message): to the extension, for list actions.
-  function create({ element: list, state, accounts, theme, kind, label, activate, post, hover = { set(_el, _build) {} } }) {
+  function create({ element: list, state, accounts, colors, kind, label, activate, post, hover = { set(_el, _build) {} } }) {
     // Dragging in the list. Pointer events rather than the browser's drag and drop, so it works the
     // same in every webview, scrolls the list near its edges and is cancelled by Escape. What a drop
     // does is src/shared/drag.js, as the terminal panel's tabs do it: a session's whole group goes next
@@ -172,7 +172,7 @@ const agentList = (() => {
       const avatar = span("session-avatar");
       const icon = span("icon");
       icon.style.maskImage = `url("${agent.icon}")`;
-      icon.style.backgroundColor = theme[session.color] || theme.foreground;
+      icon.style.backgroundColor = colors[session.color] || colors.foreground;
       avatar.append(icon);
       avatar.append(span(running ? "dot running" : "dot"));
       const text = span("session-text");

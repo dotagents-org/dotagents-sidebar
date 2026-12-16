@@ -5,10 +5,9 @@ import { test } from "node:test";
 const { EMPTY, COLORS, ROTATION, add, split, close, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore } = createRequire(import.meta.url)("../../src/sessions/sessions.js");
 const { leaves, shape, DEPTH } = createRequire(import.meta.url)("../../src/shared/layout.js");
 
-test("the colors are the terminal panel's, in its order; new sessions take turns among the bright ones", () => {
-  assert.deepEqual(COLORS, ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]);
-  assert.ok(ROTATION.every((c) => COLORS.includes(c)));
-  assert.ok(!ROTATION.includes("black") && !ROTATION.includes("white"));
+test("the colors are eight named hues; new sessions take turns among all of them", () => {
+  assert.deepEqual(COLORS, ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink"]);
+  assert.deepEqual([...ROTATION].sort(), [...COLORS].sort());
   let state = EMPTY;
   for (let i = 0; i < ROTATION.length + 1; i++) state = add(state, "A");
   assert.deepEqual(state.sessions.map((s) => s.color), [...ROTATION, ROTATION[0]]);
@@ -78,6 +77,11 @@ test("rename and recolor change one session; an empty name is ignored", () => {
 test("activate ignores a session that is not there", () => {
   const state = add(EMPTY, "A");
   assert.equal(activate(state, "s9"), state);
+});
+
+test("restore moves the colors of the ANSI builds: magenta to purple, black and white to the default", () => {
+  const saved = { sessions: ["magenta", "black", "white", "blue", null].map((color, i) => ({ id: `s${i + 1}`, name: "A", color, group: `s${i + 1}` })), active: "s1", next: 6 };
+  assert.deepEqual(restore(saved).sessions.map((s) => s.color), ["purple", null, null, "blue", null]);
 });
 
 test("restore keeps a saved state, and shows the first session when the active one is gone", () => {

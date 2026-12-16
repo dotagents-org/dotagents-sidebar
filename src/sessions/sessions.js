@@ -5,15 +5,17 @@
 
 const drag = require("../shared/drag.js");
 const layout = require("../shared/layout.js");
+const colors = require("../shared/colors.js");
 
 const EMPTY = { sessions: [], active: null, next: 1, layouts: {} };
 
-// The colors a session can take: the terminal panel's (the theme's ANSI colors but the bright
-// ones, getStandardColors in VS Code), in its order. A new session takes, among those that stand
-// out on dark and light themes alike, the one the open sessions use least, so they are easy to
-// tell apart
-const COLORS = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
-const ROTATION = ["blue", "green", "yellow", "magenta", "cyan", "red"];
+// The colors a session can take (src/shared/colors.js). A new session takes the one the open
+// sessions use least, so they are easy to tell apart
+const COLORS = colors.COLORS;
+const ROTATION = ["blue", "green", "orange", "purple", "cyan", "pink", "yellow", "red"];
+// The colors of builds that took the theme's ANSI colors: magenta is now purple, and black and
+// white, which vanished on one kind of theme, go back to the default
+const RENAMED = { magenta: "purple" };
 
 // A terminal session has kind "terminal"; an agent session has none. An agent session has the
 // provider "codex" or, when it has none, "claude" (the sessions saved before Codex)
@@ -169,6 +171,12 @@ function visible(state) {
 }
 
 // A state read back from storage
+function recolored(session) {
+  const color = Object.hasOwn(RENAMED, session.color) ? RENAMED[session.color] : session.color;
+  if (color === session.color && (color == null || COLORS.includes(color))) return session;
+  return { ...session, color: COLORS.includes(color) ? color : null };
+}
+
 function restore(saved) {
   if (!saved || !Array.isArray(saved.sessions)) return EMPTY;
   // The sessions of a group are neighbors; a state saved by a build that let one move away is put right
@@ -185,7 +193,7 @@ function restore(saved) {
     layouts[group] = tree;
     groups.set(group, layout.leaves(tree).map((id) => members.find((s) => s.id === id)));
   }
-  const sessions = [...groups.values()].flat();
+  const sessions = [...groups.values()].flat().map(recolored);
   const active = sessions.some((s) => s.id === saved.active) ? saved.active : (sessions[0] || { id: null }).id;
   return { sessions, active, next: saved.next, layouts };
 }

@@ -12,6 +12,7 @@ const sessions = require("./sessions/sessions.js");
 const layout = require("./shared/layout.js");
 const codexSessions = require("./sessions/codex-sessions.js");
 const keys = require("./shared/keys.js");
+const colors = require("./shared/colors.js");
 const sessionHook = require("./sessions/session-hook.js");
 
 const { startAccounts, stateDir } = require("./accounts/accounts.js");
@@ -220,9 +221,6 @@ const PAGE_MESSAGES = {
     this.copied(this.copying.id, msg.request, msg.text);
     this.copying = undefined;
   },
-  palette(msg) {
-    this.palette = msg.colors;
-  },
   title(msg) {
     if (this.session(msg.id).title !== msg.title) this.update(sessions.remember(this.state, msg.id, { title: String(msg.title).slice(0, 200) }));
   },
@@ -289,7 +287,6 @@ class SidebarView {
       log: (text) => this.log?.info(text),
     });
     this.keys = undefined; // the keys VS Code keeps, once worked out
-    this.palette = undefined; // the theme colors the page reported, for the color picker's dots
     // The output channel, and sidebar.log for when the window is gone (src/log.js)
     const channel = vscode.window.createOutputChannel("dotagents-sidebar");
     const file = writer("sidebar");
@@ -817,8 +814,7 @@ class SidebarView {
     const items = [
       ...sessions.COLORS.map((c) => ({
         label: name(c),
-        description: `terminal.ansi${name(c)}`,
-        iconPath: dots[c] || new vscode.ThemeIcon("circle-filled"),
+        iconPath: dots[c],
         color: c,
       })),
       { label: "", kind: vscode.QuickPickItemKind.Separator },
@@ -828,18 +824,17 @@ class SidebarView {
     if (pick && this.session(id)) this.update(sessions.recolor(this.state, id, pick.color));
   }
 
-  // A dot of each color as the theme paints it, for the color picker, which ignores the color of
-  // a theme icon. They are files, one per color value, in the extension's storage
+  // A dot of each color in the shade for this theme, for the color picker, which ignores the color
+  // of a theme icon. They are files, one per color value, in the extension's storage
   async dots() {
     const dots = {};
-    if (!this.palette) return dots;
+    const light = [vscode.ColorThemeKind.Light, vscode.ColorThemeKind.HighContrastLight].includes(vscode.window.activeColorTheme.kind);
     const folder = vscode.Uri.joinPath(this.context.globalStorageUri, "dots");
     await vscode.workspace.fs.createDirectory(folder);
-    for (const [name, value] of Object.entries(this.palette)) {
-      // A color of the theme as CSS gives it: #hex or rgb(a); anything else is skipped
-      if (typeof value !== "string" || !/^(#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))$/i.test(value.trim())) continue;
-      const file = vscode.Uri.joinPath(folder, `${crypto.createHash("sha256").update(value).digest("hex").slice(0, 12)}.svg`);
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="5" fill="${value.trim()}"/></svg>`;
+    for (const name of sessions.COLORS) {
+      const value = colors.of(name, light);
+      const file = vscode.Uri.joinPath(folder, `${value.slice(1)}.svg`);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="5" fill="${value}"/></svg>`;
       try {
         await vscode.workspace.fs.stat(file);
       } catch {
@@ -923,6 +918,7 @@ ${accounts ? `<div class="drawer-scrim"></div><section id="drawer" aria-label="A
 <script nonce="${nonce}" src="${uri("webview", "terminals", "title.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "canvas-font.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "recent.js")}"></script>
+<script nonce="${nonce}" src="${uri("src", "shared", "colors.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "drag.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
 ${accounts ? `<script nonce="${nonce}" src="${panel("usage.js")}"></script>
