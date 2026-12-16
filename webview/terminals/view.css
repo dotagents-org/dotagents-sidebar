@@ -699,13 +699,12 @@ body.moving .item {
 }
 
 @container (min-width: 180px) {
-  /* VS Code's own agent sessions list: a 54 px row with 8 px around, a 16 px icon level with the
-     title (not centered on the row), 6 px to the text, the title on a 17 px line and 4 px under it,
-     the details at 12 px on a 15 px line */
+  /* VS Code's own agent sessions list: a 54 px row with 8 px around, a 16 px icon, 6 px to the
+     text, the title on a 17 px line and 4 px under it, the details at 12 px on a 15 px line. The
+     mark sits on the middle of the row, beside both lines */
   .item {
-    --mark-y: 16.5px;
     height: 54px;
-    align-items: flex-start;
+    align-items: center;
     justify-content: flex-start;
     gap: 6px;
   }
@@ -718,7 +717,7 @@ body.moving .item {
 
   .session-avatar {
     width: 16px;
-    height: 17px;
+    height: 16px;
   }
 
   .session-text {
