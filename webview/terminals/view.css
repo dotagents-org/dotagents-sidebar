@@ -608,7 +608,7 @@ body.resizing.column * {
 .item.grouped::after {
   content: "";
   position: absolute;
-  left: 6px;
+  left: 0;
   background: var(--vscode-descriptionForeground);
 }
 
@@ -633,7 +633,7 @@ body.resizing.column * {
 
 .item.grouped::after {
   top: calc(var(--mark-y, 50%) - 1px);
-  width: 7px;
+  width: 4px;
   height: 2px;
 }
 
@@ -699,19 +699,19 @@ body.moving .item {
 }
 
 @container (min-width: 180px) {
-  /* VS Code's own agent sessions list: a 54 px row with 8 px around, a 16 px icon, 6 px to the
-     text, the title on a 17 px line and 4 px under it, the details at 12 px on a 15 px line. The
-     mark sits on the middle of the row, beside both lines */
+  /* VS Code's own agent sessions list: a 54 px row with 8 px around, a 16 px icon, the title on a
+     17 px line and 4 px under it, the details at 12 px on a 15 px line. The mark sits on the middle
+     of the row, 10 px from the text (VS Code has 6), so it stands apart from the name */
   .item {
     height: 54px;
     align-items: center;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 10px;
   }
 
-  /* Grouped or not, the marks line up: the left keeps room for the group's line */
+  /* The marks line up with the headings' icons, grouped or not; the group's line runs at the very edge */
   :is(#list, .ghost) .item {
-    padding: 8px 8px 8px 15px;
+    padding: 8px 8px 8px 6px;
     box-sizing: border-box;
   }
 
@@ -808,10 +808,6 @@ body.moving .item {
 
   .detail {
     grid-column: 1;
-  }
-
-  :is(#list, .ghost) .item {
-    padding: 8px 8px 8px 14px;
   }
 }
 
