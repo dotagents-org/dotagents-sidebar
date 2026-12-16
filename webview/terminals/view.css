@@ -720,6 +720,13 @@ body.moving .item {
     height: 29px;
   }
 
+  /* The agent's mark fills most of the box, centered beside the row's two lines */
+  #list .session-avatar .icon,
+  .ghost .session-avatar .icon {
+    width: 22px;
+    height: 22px;
+  }
+
   .session-avatar .dot {
     width: 8px;
     height: 8px;
