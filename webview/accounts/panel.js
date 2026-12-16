@@ -111,11 +111,13 @@
       // Where the account is, and one switch that puts it on every side (the command's --here,
       // for one side only, stays in the terminal).
       const everywhere = sides.length > 0 && here.length === sides.length;
-      const key = `switch ${p.name}`;
+      // A Claude and a ChatGPT profile may share a name: the provider tells them apart
+      const id = p.provider || "claude";
+      const key = `switch ${id} ${p.name}`;
       const where = el("span", { class: "muted" }, here.length ? `on ${here.join(" and ")}` : "");
       const button = el("button", { type: "button", class: `switch${busy(key)}`, title: `${everywhere ? "Using" : "Use"} ${p.name} on ${sides.join(" and ") || "this machine"}` }, everywhere ? "in use" : "switch");
       if (everywhere) button.disabled = true;
-      else button.addEventListener("click", run("switch", { profile: p.name }, key));
+      else button.addEventListener("click", run("switch", { profile: p.name, provider: id }, key));
       const card = el(
         "article",
         { class: "card" },
@@ -132,7 +134,7 @@
               el("span", { class: "name" }, p.name),
               planText && el("span", { class: "muted small" }, planText),
               // Every account has its Desktop app on Windows: Claude Desktop, or the ChatGPT app.
-              el("button", { type: "button", class: "icon", title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name }, null) }, icon([provider.mark]))
+              el("button", { type: "button", class: "icon", title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name, provider: id }, null) }, icon([provider.mark]))
             ),
             status && el("span", { class: `status small ${p.avatar === "error" ? "high" : "muted"}` }, status)
           )

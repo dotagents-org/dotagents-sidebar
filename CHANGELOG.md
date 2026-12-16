@@ -10,6 +10,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
+- **A Claude and a ChatGPT profile with the same name.** The accounts panel and the status bar's switch send the provider with the profile, so switching or opening the Desktop of one doesn't hit the other, and the two cards don't share their busy state. It needs a dotagents that knows the `provider` field; an older one ignores it.
 - **Session hover card.** Resting on a session row shows its full name, agent, account, state and age in a card like VS Code's hovers, in place of the browser tooltip.
 - **A narrow sidebar keeps its terminal.** Under 750px the session list leaves the terminal's side and drops down from the session's title, the full width; choosing a session, a click outside or Escape puts it away.
 - **Accounts in a drawer.** Accounts, a bar at the foot of the session list styled like the Sessions and Recent headings, opens the accounts panel in a drawer that rises over the lower part of the terminal, which dims behind it and keeps its size, so the agent doesn't redraw; Accounts again, the drawer's ×, a click on the dimmed terminal, Escape inside it or choosing a session puts it away. In a narrow sidebar, open the list from the title first.
