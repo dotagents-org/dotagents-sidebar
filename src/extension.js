@@ -909,7 +909,7 @@ ${accounts ? `<link rel="stylesheet" href="${panel("panel.css")}">` : ""}
 <div id="main">
 <div id="header"></div>
 <div id="panes"></div>
-${accounts ? `<section id="drawer" aria-label="Accounts" hidden><div class="drawer-head"></div><div id="accounts"><main id="panel" class="panel" aria-live="polite"></main></div></section>` : ""}
+${accounts ? `<div class="drawer-scrim"></div><section id="drawer" aria-label="Accounts"><div class="drawer-head"></div><div id="accounts"><main id="panel" class="panel" aria-live="polite"></main></div></section>` : ""}
 </div>
 <div id="list"></div>
 <script nonce="${nonce}">window.DOTAGENTS_SIDEBAR_SETTINGS = ${settings};</script>

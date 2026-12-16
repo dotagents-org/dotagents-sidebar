@@ -247,6 +247,7 @@ body.vscode-high-contrast-light #header .window {
 
 /* The title over the panes; the session list runs the full height beside them */
 #main {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -901,21 +902,61 @@ body.moving .item {
   mask: center / contain no-repeat;
 }
 
+/* A sheet that rises over the panes, which keep their size: a terminal resized on every frame would
+   make the agent redraw its screen on each one. The panes dim behind it, and a click there closes it */
 #drawer {
-  flex: 0 0 60%;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: 60%;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  background: var(--vscode-sideBar-background);
   border-top: 1px solid var(--vscode-panel-border);
+  box-shadow: 0 -6px 18px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+  transform: translateY(calc(100% + 18px));
+  visibility: hidden;
 }
 
-#drawer[hidden] {
-  display: none;
+#drawer.open {
+  transform: none;
+  visibility: visible;
+}
+
+.drawer-scrim {
+  position: absolute;
+  inset: var(--strip) 0 0 0;
+  z-index: 9;
+  background: var(--vscode-sideBar-background);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.drawer-open .drawer-scrim {
+  opacity: 0.55;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #drawer {
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 180ms;
+  }
+
+  #drawer.open {
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s;
+  }
+
+  .drawer-scrim {
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
 }
 
 @media (min-width: 750px) {
   #drawer {
-    flex-basis: 65%;
+    height: 65%;
   }
 }
 

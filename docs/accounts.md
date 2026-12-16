@@ -8,7 +8,7 @@ Accounts at the foot of the session list, its panel and the status bar appear wh
 
 ## The panel
 
-Accounts sits at the foot of the session list, a bar like the Sessions and Recent headings. It opens the full panel in a drawer under the terminal, which keeps its width and stays in view above it; Accounts again, the drawer's ×, Escape while the focus is in it, or selecting a session puts it away. In a narrow sidebar, open the list from the session's title first. With no session open, the drawer starts open. The panel shows:
+Accounts sits at the foot of the session list, a bar like the Sessions and Recent headings. It opens the full panel in a drawer that rises over the lower part of the terminal; the terminal dims behind it and keeps its size, so the agent doesn't redraw its screen. Accounts again, the drawer's ×, a click on the dimmed terminal, Escape while the focus is in it, or selecting a session puts it away. In a narrow sidebar, open the list from the session's title first. With no session open, the drawer starts open. The panel shows:
 
 - the accounts grouped by provider, Claude first, when there are two: a header with the provider's mark (Claude, OpenAI), its name and its plan, by the product's name, with the seats (*Team  2 seats* for Claude, *Business  2 seats* for ChatGPT, whose API still says `team`) when every account of the group has the same known plan, else the count; with one provider there is no header;
 - every account in a card with its avatar, in the account's color, and its name. Click its mark to open Claude Desktop or the ChatGPT app on Windows, including from WSL when the Windows launcher is set up. Claude cards also show what their sessions are doing (*1 working*, *1 waiting on you*);

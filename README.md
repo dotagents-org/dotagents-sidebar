@@ -28,7 +28,7 @@
 
 The official Claude Code and Codex extensions put the agent in a chat panel or a terminal tab. This extension gives each one a view of its own in the secondary sidebar, laid out like VS Code's terminal panel: the agent's terminal on the left, the session list on the right. The agents keep working while the window reloads.
 
-The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core), which the extension needs. With accounts set up in it, the view also shows your Claude and ChatGPT accounts: their usage in a drawer that Accounts, at the foot of the session list, opens under the terminal, the current one in the status bar, and the switch.
+The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core), which the extension needs. With accounts set up in it, the view also shows your Claude and ChatGPT accounts: their usage in a drawer that Accounts, at the foot of the session list, opens over the terminal, the current one in the status bar, and the switch.
 
 ## Features
 
@@ -47,7 +47,7 @@ The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core)
 
 **Your Claude and ChatGPT accounts, with dotagents**
 
-- **Accounts.** Accounts, at the foot of the session list, opens the panel in a drawer under the terminal; click it again, its ×, Escape inside it, or select a session to put it away.
+- **Accounts.** Accounts, at the foot of the session list, opens the panel in a drawer over the terminal; click it again, its ×, the dimmed terminal, Escape inside it, or select a session to put it away.
 - **The accounts panel.** Every account with its plan, its 5-hour, weekly and per-model windows, the projection to the reset, and a switch that applies to both sides of the machine and then says what to do with the sessions already open.
 - **Avatars that show the state.** Each account has its own color and shape. The eyes and the corner dot give its state, and it hops while a session works.
 - **The status bar.** One group per provider, with its current account and usage; a click opens the switch.

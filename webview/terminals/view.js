@@ -424,11 +424,13 @@
     entry.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     entry.addEventListener("click", () => showDrawer(!showAccounts, true));
     list.append(entry);
+    document.querySelector(".drawer-scrim").addEventListener("click", () => showDrawer(false, true));
   }
   function showDrawer(open, user = false) {
     if (!accounts || open === showAccounts) return;
     showAccounts = open;
-    drawer.hidden = !open;
+    drawer.classList.toggle("open", open);
+    document.body.classList.toggle("drawer-open", open);
     entry.setAttribute("aria-expanded", String(open));
     if (open) {
       openList(false);
