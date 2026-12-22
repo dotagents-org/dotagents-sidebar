@@ -714,6 +714,29 @@ class SidebarView {
     if (text && this.session(id)) this.post({ type: "paste", id, text });
   }
 
+  // The id the agent itself uses (claude --resume <id>, codex resume <id>), not the view's own
+  async copySessionId(menu) {
+    let id = menu?.conversation;
+    if (menu?.webviewSection !== "recent") {
+      const session = this.session(menu?.sessionId ?? this.state.active);
+      if (!session || session.kind === "terminal") return;
+      // A Codex conversation only guessed from the rollouts might be another session's
+      const guessed = session.provider === "codex" && session.guessed !== false;
+      const told = this.told(session.id);
+      id = told ? told.conversation : guessed ? undefined : session.conversation;
+    }
+    if (!id) {
+      vscode.window.showWarningMessage("The agent has not reported this session's ID yet.");
+      return;
+    }
+    try {
+      await vscode.env.clipboard.writeText(id);
+    } catch (err) {
+      this.log.error("Could not copy the session ID", err);
+      vscode.window.showWarningMessage("Could not copy the session ID.");
+    }
+  }
+
   // The agent of a new session: the one asked for, else Claude Code
   open(action, kind, provider) {
     this.update(kind === "terminal" ? action(this.state, TERMINAL.name, "terminal") : action(this.state, agentOf({ provider }).name, undefined, provider));
@@ -976,6 +999,7 @@ async function activate(context) {
     onSession("split", (id) => view.split(id)),
     onSession("copy", (id) => view.copy(id)),
     onSession("paste", (id) => view.paste(id)),
+    vscode.commands.registerCommand("dotagentsSidebar.copySessionId", (menu) => view.copySessionId(menu)),
     vscode.commands.registerCommand("dotagentsSidebar.archive", (menu) => sessionAction(vscode, view, "archive", menu)),
     vscode.commands.registerCommand("dotagentsSidebar.delete", (menu) => sessionAction(vscode, view, "delete", menu)),
     onSession("close", (id) => view.close(id)),

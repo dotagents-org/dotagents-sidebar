@@ -240,6 +240,41 @@ test("Copy and Paste in a pane's menu go through VS Code's clipboard", async () 
   assert.deepEqual(messages.at(-1), { type: "paste", id: "s1", text: "pasted" });
 });
 
+test("Copy Session ID copies the agent's conversation id: the hook's over the remembered one, never a guess", async () => {
+  const { view: sidebar, clipboard, warned } = view();
+  const id = sidebar.state.active;
+  sidebar.state = sessions.remember(sidebar.state, id, { conversation: "remembered" });
+  await sidebar.copySessionId(); // the palette: the active session
+  sidebar.told = () => ({ conversation: "told" }); // after /clear
+  await sidebar.copySessionId({ webviewSection: "session", sessionId: id, conversation: "remembered" });
+  await sidebar.copySessionId({ webviewSection: "recent", conversation: "recent" });
+  assert.deepEqual(clipboard, ["remembered", "told", "recent"]);
+  assert.deepEqual(warned, []);
+
+  sidebar.told = () => undefined;
+  sidebar.state = sessions.add(sidebar.state, "Codex", undefined, "codex");
+  const codex = sidebar.state.active;
+  sidebar.state = sessions.remember(sidebar.state, codex, { conversation: "guess", guessed: true });
+  await sidebar.copySessionId({ webviewSection: "pane", sessionId: codex });
+  assert.equal(clipboard.length, 3);
+  assert.match(warned[0], /not reported/);
+  sidebar.state = sessions.remember(sidebar.state, codex, { guessed: false });
+  await sidebar.copySessionId({ webviewSection: "pane", sessionId: codex });
+  assert.equal(clipboard[3], "guess");
+
+  sidebar.state = sessions.add(sidebar.state, "Terminal", "terminal");
+  await sidebar.copySessionId();
+  assert.equal(clipboard.length, 4);
+  assert.equal(warned.length, 1);
+});
+
+test("a session ID the clipboard refuses says so", async () => {
+  const { view: sidebar, warned, vscode } = view();
+  vscode.env.clipboard.writeText = async () => { throw new Error("denied"); };
+  await sidebar.copySessionId({ webviewSection: "recent", conversation: "recent" });
+  assert.deepEqual(warned, ["Could not copy the session ID."]);
+});
+
 test("a Copy the clipboard refuses says so and leaves the selection", async () => {
   const { view: sidebar, messages, warned, vscode } = view();
   vscode.env.clipboard.writeText = async () => { throw new Error("denied"); };

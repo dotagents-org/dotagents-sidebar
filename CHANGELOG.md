@@ -10,6 +10,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
+- **Copy Session ID.** Right-click an open or recent session, or a pane, to copy the id its agent knows the conversation by, the one `claude --resume` and `codex resume` take. The command palette copies the active session's.
 - **A Claude and a ChatGPT profile with the same name.** The accounts panel and the status bar's switch send the provider with the profile, so switching or opening the Desktop of one doesn't hit the other, and the two cards don't share their busy state. It needs a dotagents that knows the `provider` field; an older one ignores it.
 - **Session hover card.** Resting on a session row shows its full name, agent, state and age in a card like VS Code's hovers, in place of the browser tooltip.
 - **A narrow sidebar keeps its terminal.** Under 750px the session list leaves the terminal's side and drops down from the session's title, the full width; choosing a session, a click outside or Escape puts it away.

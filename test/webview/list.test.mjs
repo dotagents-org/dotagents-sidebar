@@ -49,6 +49,7 @@ test("the list resumes a recent conversation and keeps the process dot and sessi
   assert.match(recent["aria-label"], /Review, Codex, Ended/);
   const menu = JSON.parse(recent.dataset.vscodeContext);
   assert.equal(menu.webviewSection, "recent");
+  assert.equal(menu.agentSession, true);
   assert.equal(menu.conversation, row.id);
   recent.click();
   view.working([row.id]);

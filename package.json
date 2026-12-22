@@ -109,6 +109,11 @@
         "category": "dotagents-sidebar"
       },
       {
+        "command": "dotagentsSidebar.copySessionId",
+        "title": "Copy Session ID",
+        "category": "dotagents-sidebar"
+      },
+      {
         "command": "dotagentsSidebar.close",
         "title": "Close Session",
         "icon": {
@@ -186,6 +191,11 @@
           "command": "dotagentsSidebar.paste",
           "when": "webviewId == 'dotagentsSidebar.view' && webviewSection == 'pane'",
           "group": "1_clipboard@2"
+        },
+        {
+          "command": "dotagentsSidebar.copySessionId",
+          "when": "webviewId == 'dotagentsSidebar.view' && webviewSection =~ /^(session|pane|recent)$/ && agentSession",
+          "group": "1_clipboard@3"
         },
         {
           "command": "dotagentsSidebar.rename",

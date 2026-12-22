@@ -60,6 +60,7 @@ Right-click a session for *Rename*, *Change Color* (the terminal panel's eight c
 | `dotagents-sidebar: Close Session` | title strip's red button, pane and session menus | Stops the agent and closes the session |
 | `dotagents-sidebar: Rename Session...` | pane and session menus | Names the session; the title shows it |
 | `dotagents-sidebar: Change Session Color...` | pane and session menus | One of the terminal panel's colors, or none |
+| `dotagents-sidebar: Copy Session ID` | pane, session and recent menus | Copies the conversation's id, for `claude --resume <id>` or `codex resume <id>`; not in a terminal session |
 | Copy, Paste | pane menu | Copies the pane's selection, or pastes into it |
 | `dotagents-sidebar: Switch Account` | status bar | Lists the accounts and switches, on both sides ([Accounts](accounts.md)) |
 

@@ -224,6 +224,7 @@ const agentList = (() => {
       el.dataset.vscodeContext = JSON.stringify({
         webviewSection: "session",
         sessionId: session.id,
+        agentSession: session.kind !== "terminal",
         agentConversation: !!accounts && session.kind !== "terminal",
         conversation: session.conversation,
         preventDefaultContextMenuItems: true,
@@ -313,6 +314,7 @@ const agentList = (() => {
           const el = conversationButton(row, () => post({ type: "resumeRecent", conversation: row.id }));
           el.dataset.vscodeContext = JSON.stringify({
             webviewSection: "recent",
+            agentSession: true,
             agentConversation: true,
             conversation: row.id,
             side: row.side,

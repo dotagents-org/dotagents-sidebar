@@ -141,7 +141,7 @@
     const el = document.createElement("div");
     el.className = "pane";
     // The pane's menu (Split Session..., Copy, Paste and the session's commands) is VS Code's own
-    el.dataset.vscodeContext = JSON.stringify({ webviewSection: "pane", sessionId: session.id, preventDefaultContextMenuItems: true });
+    el.dataset.vscodeContext = JSON.stringify({ webviewSection: "pane", sessionId: session.id, agentSession: session.kind !== "terminal", preventDefaultContextMenuItems: true });
     stash.appendChild(el);
 
     const term = new Terminal({
