@@ -373,7 +373,7 @@
   // shows it whole. Says how it went: "renamed", "busy" (nothing was typed) or "unsent"
   async function renameConversation(term, id, name) {
     if (!term?.modes.bracketedPasteMode || !agentPrompt.empty(term.buffer.active)) return "busy";
-    const command = `/rename ${name}`;
+    const command = `/rename ${name}`.trim(); // with no name, the agent suggests one
     term.paste(command);
     for (let i = 0; i < 40; i++) {
       await new Promise((resolve) => setTimeout(resolve, 50));

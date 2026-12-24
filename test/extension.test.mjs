@@ -293,8 +293,13 @@ test("Rename Session asks the agent to name its conversation, and the name shows
   messages.length = 0;
   await sidebar.rename(id); // Escape
   assert.equal(asked[1].options.value, "fix the login");
-  await sidebar.rename(id); // blank
-  assert.deepEqual([messages, warned], [[], []]);
+  assert.deepEqual(messages, []);
+  sidebar.state = sessions.rename(sidebar.state, id, "an old label");
+  await sidebar.rename(id); // blank: the agent suggests one
+  assert.deepEqual(messages, [{ type: "rename", id, name: "" }]);
+  sidebar.onMessage({ type: "renamed", id, name: "", result: "renamed" });
+  assert.deepEqual([sidebar.session(id).name, sidebar.session(id).title], ["Claude Code", "fix the login"], "the title stays until the agent's comes");
+  assert.deepEqual(warned, []);
 });
 
 test("a rename the agent can't take changes nothing and says why", async () => {
@@ -313,9 +318,10 @@ test("a rename the agent can't take changes nothing and says why", async () => {
 });
 
 test("a terminal's name is kept in the view", async () => {
-  const { view: sidebar, messages } = view("terminal", { picks: ["server"] });
+  const { view: sidebar, messages } = view("terminal", { picks: ["server", " "] });
   const { id } = sidebar.state.sessions[0];
   await sidebar.rename(id);
+  await sidebar.rename(id); // blank: ignored
   assert.equal(sidebar.session(id).name, "server");
   assert.equal(messages.some((m) => m.type === "rename"), false);
 });
