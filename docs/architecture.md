@@ -27,8 +27,9 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `src/sessions/codex-sessions.js` | Guesses the conversation a Codex session started when its hook told nothing: reads the rollouts in `$CODEX_HOME/sessions/` and gives each pending session the first one in its folder no other session took. Pure apart from the reading, so it is tested without VS Code |
 | `src/sessions/actions.js` | Resolves menu actions and workspace clicks against the current snapshot, reconciles conversation changes, archives or deletes through the core, and selects, resumes or opens a workspace session |
 | `src/sessions/history.js` | Reads workspace conversations through the accounts client, sorts them by last activity and resumes a conversation selected from that snapshot |
-| `src/shared/recent.js` | Filters out open and duplicate conversations, formats elapsed time and matches transcript labels to usage profiles, falling back to the local slot for open agents |
+| `src/shared/recent.js` | Filters out open and duplicate conversations and formats elapsed time |
 | `src/sessions/sessions.js` | The session list: add, split, close, rename, colors, restore, and each split's layout |
+| `src/accounts/current.js` | The account a session opens in: the current one, read from dotagents' `current.json` at each launch |
 | `src/accounts/accounts.js` | The Claude and ChatGPT accounts: the status bar, the switch, what the accounts panel is told |
 | `src/accounts/server-client.js` | The client of `dotagents start`: finds the server in `start.json`, calls it with the token, starts one in the background when none answers, refuses an answer of another `apiVersion`. Needs no VS Code |
 | `src/log.js` | The sidebar's logs, `sidebar.log` and `host.log`, in the format of the core's `docs/logs.md` (a copy of its writer) |

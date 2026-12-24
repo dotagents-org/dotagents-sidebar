@@ -85,7 +85,7 @@ test("the switch lists every account with its usage and where it is, the current
   const items = accounts.pickItems(data);
   assert.deepEqual(items.map((i) => i.label), ["$(check) personal", "work"]);
   assert.equal(items[0].description, "Claude  5h 79%  7d 38%");
-  assert.equal(items[1].detail, "in the slot on Windows");
+  assert.equal(items[1].detail, "current on Windows");
   assert.equal(items[1].profile, "work");
 });
 
@@ -142,7 +142,7 @@ test("the switch lists both providers' accounts, Claude first, the provider name
   const items = accounts.pickItems(both);
   assert.deepEqual(items.map((i) => [i.label, i.provider]), [["$(check) personal", "claude"], ["work", "claude"], ["$(check) hopper", "chatgpt"], ["dijkstra", "chatgpt"]]);
   assert.equal(items[2].description, "ChatGPT  5h 40%  7d 95%");
-  assert.equal(items[2].detail, "in the slot on WSL");
+  assert.equal(items[2].detail, "current on WSL");
   assert.equal(items[3].description, "ChatGPT");
   assert.equal(items[3].profile, "dijkstra", "the switch posts the profile, whichever the provider");
 });

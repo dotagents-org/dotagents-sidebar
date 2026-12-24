@@ -1,6 +1,8 @@
 # Sessions
 
-Each session is an agent running in its own terminal. The list on the right shows each one with the agent's mark in the session's color, as a terminal tab does (no account: a switch can change it while the session runs); a click switches to it, and the others keep running.
+Each session is an agent running in its own terminal. The list on the right shows each one with the agent's mark in the session's color, as a terminal tab does (no account is shown); a click switches to it, and the others keep running.
+
+With accounts set up in dotagents, a session opens in the current account of its provider (`src/accounts/current.js` reads `current.json` in dotagents' state folder at each launch and sets or removes `CLAUDE_CONFIG_DIR` or `CODEX_HOME`) and stays in it: a switch changes only the sessions opened or restarted after it. A restarted session goes on with its conversation in the current account.
 
 ## Sessions and splits
 
