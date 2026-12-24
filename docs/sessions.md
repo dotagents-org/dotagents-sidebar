@@ -44,7 +44,7 @@ The view uses `terminal.integrated.fontFamily`, `fontSize`, `lineHeight`, `lette
 
 Right-click a session for *Rename*, *Change Color* (the terminal panel's eight colors, or none), *Restart* and *Close*.
 
-*Rename* names the conversation in the agent itself, with its `/rename`, so the name is also in `claude --resume`, `codex resume` and `dotagents sessions`. It works while the agent works, but needs an empty prompt: with a draft in it, or a question open, the view types nothing and says so. A terminal's name is kept only in the view.
+*Rename* names the conversation in the agent itself, with its `/rename`, so the name is also in `claude --resume`, `codex resume` and `dotagents sessions`. It works while the agent works, but needs an empty prompt: with a draft in it, or a question open, the view types nothing and says so. Left empty, the agent finds the name: Claude Code takes one from the conversation, and Codex opens its own box with a suggestion. A terminal's name is kept only in the view.
 
 ## Terminal profiles
 
