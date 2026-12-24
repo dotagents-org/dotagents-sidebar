@@ -30,6 +30,10 @@ function view(kind, { picks = [], config = {}, storage, folder = true, workspace
       createOutputChannel: () => ({ appendLine() {}, dispose() { disposed++; } }),
       showInformationMessage: (text) => told.push(text),
       showWarningMessage: (text) => warned.push(text),
+      showInputBox: async (options) => {
+        asked.push({ options });
+        return picks.shift();
+      },
       // Each list answers with the item whose label the test gave, in order (undefined: Escape); a
       // function stands for what happens while the list is open, and returns the label
       showQuickPick: async (items, options) => {
@@ -273,6 +277,47 @@ test("a session ID the clipboard refuses says so", async () => {
   vscode.env.clipboard.writeText = async () => { throw new Error("denied"); };
   await sidebar.copySessionId({ webviewSection: "recent", conversation: "recent" });
   assert.deepEqual(warned, ["Could not copy the session ID."]);
+});
+
+test("Rename Session asks the agent to name its conversation, and the name shows once it has", async () => {
+  const { view: sidebar, messages, asked, warned } = view(undefined, { picks: ["  fix\n the\x1b login ", undefined, "  "] });
+  const { id } = sidebar.state.sessions[0];
+  Object.assign(sidebar.terminal(id), { started: true });
+  sidebar.state = sessions.remember(sessions.rename(sidebar.state, id, "an old label"), id, { title: "its topic" });
+  await sidebar.rename(id);
+  assert.equal(asked[0].options.value, "an old label");
+  assert.deepEqual(messages, [{ type: "rename", id, name: "fix the login" }], "in one line, with no control characters");
+  assert.equal(sidebar.session(id).name, "an old label", "nothing changes before the agent has it");
+  sidebar.onMessage({ type: "renamed", id, name: "fix the login", result: "renamed" });
+  assert.deepEqual([sidebar.session(id).name, sidebar.session(id).title], ["Claude Code", "fix the login"]);
+  messages.length = 0;
+  await sidebar.rename(id); // Escape
+  assert.equal(asked[1].options.value, "fix the login");
+  await sidebar.rename(id); // blank
+  assert.deepEqual([messages, warned], [[], []]);
+});
+
+test("a rename the agent can't take changes nothing and says why", async () => {
+  const { view: sidebar, messages, warned } = view(undefined, { picks: ["a", "b"] });
+  const { id } = sidebar.state.sessions[0];
+  const before = sidebar.state;
+  await sidebar.rename(id); // not started
+  Object.assign(sidebar.terminal(id), { started: true, exited: true });
+  await sidebar.rename(id);
+  sidebar.onMessage({ type: "renamed", id, name: "a", result: "busy" });
+  sidebar.onMessage({ type: "renamed", id, name: "a", result: "unsent" });
+  sidebar.onMessage({ type: "renamed", id: "gone", name: "a", result: "renamed" });
+  assert.equal(sidebar.state, before);
+  assert.deepEqual(messages, []);
+  assert.deepEqual(warned.map((w) => /isn't running|has to be empty|didn't take/.exec(w)?.[0]), ["isn't running", "isn't running", "has to be empty", "didn't take"]);
+});
+
+test("a terminal's name is kept in the view", async () => {
+  const { view: sidebar, messages } = view("terminal", { picks: ["server"] });
+  const { id } = sidebar.state.sessions[0];
+  await sidebar.rename(id);
+  assert.equal(sidebar.session(id).name, "server");
+  assert.equal(messages.some((m) => m.type === "rename"), false);
 });
 
 test("a Copy the clipboard refuses says so and leaves the selection", async () => {

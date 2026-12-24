@@ -224,6 +224,20 @@ const PAGE_MESSAGES = {
   title(msg) {
     if (this.session(msg.id).title !== msg.title) this.update(sessions.remember(this.state, msg.id, { title: String(msg.title).slice(0, 200) }));
   },
+  renamed(msg) {
+    // the answer to the rename an agent's session was asked for
+    const session = this.session(msg.id);
+    if (!session) return;
+    const agent = agentOf(session).name;
+    if (msg.result === "renamed") {
+      // The agent has the name now, and its title shows it: a name kept only here gives way
+      this.update(sessions.remember(sessions.rename(this.state, msg.id, agent), msg.id, { title: String(msg.name).slice(0, 200) }));
+    } else if (msg.result === "busy") {
+      vscode.window.showWarningMessage(`Not renamed: ${agent}'s prompt has to be empty. Send or clear what is in it, or answer its question, and rename again.`);
+    } else {
+      vscode.window.showWarningMessage(`Not renamed: ${agent} didn't take the command. It may still be in its prompt.`);
+    }
+  },
   cwd(msg) {
     // the folder a terminal session's shell reported
     if (this.session(msg.id).kind === "terminal" && typeof msg.cwd === "string" && msg.cwd.length <= 1024 && this.session(msg.id).cwd !== msg.cwd) {
@@ -828,8 +842,17 @@ class SidebarView {
   async rename(id = this.state.active) {
     const session = this.session(id);
     if (!session) return;
-    const name = await vscode.window.showInputBox({ prompt: "Session name", value: session.name });
-    if (name !== undefined && this.session(id)) this.update(sessions.rename(this.state, id, name));
+    // An agent's session shows the conversation's title, unless it has a name kept only here
+    const terminal = session.kind === "terminal";
+    const value = terminal || session.name !== agentOf(session).name ? session.name : session.title || "";
+    const answer = await vscode.window.showInputBox({ prompt: "Session name", value });
+    const name = answer?.replace(/[\s\p{Cc}]+/gu, " ").trim();
+    if (!name || !this.session(id)) return;
+    if (terminal) return this.update(sessions.rename(this.state, id, name));
+    // The agent names its conversation (webview/terminals/view.js), and "renamed" comes back
+    const { started, exited } = this.terminal(id);
+    if (started && !exited) this.post({ type: "rename", id, name });
+    else vscode.window.showWarningMessage(`Not renamed: ${agentOf(session).name} isn't running in this session. Restart it and rename again.`);
   }
 
   async recolor(id = this.state.active) {
@@ -942,6 +965,7 @@ ${accounts ? `<div class="drawer-scrim"></div><section id="drawer" aria-label="A
 <script nonce="${nonce}" src="${uri("webview", "terminals", "links.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "cwd.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "title.js")}"></script>
+<script nonce="${nonce}" src="${uri("webview", "terminals", "prompt.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "canvas-font.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "recent.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "colors.js")}"></script>

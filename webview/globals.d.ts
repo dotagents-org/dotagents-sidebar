@@ -9,6 +9,7 @@ declare const agentKeys: typeof import("../src/shared/keys.js");
 declare const agentLinks: typeof import("./terminals/links.js");
 declare const agentCwd: typeof import("./terminals/cwd.js");
 declare const agentTitle: typeof import("./terminals/title.js");
+declare const agentPrompt: typeof import("./terminals/prompt.js");
 declare const agentCanvasFont: typeof import("./terminals/canvas-font.js");
 declare const agentUsage: typeof import("./accounts/usage.js");
 declare const agentList: typeof import("./terminals/list.js");

@@ -40,6 +40,7 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `shell/bash-cwd.sh` | Run by a terminal session's bash after `~/.bashrc`: reports the current folder (OSC 7) at each prompt |
 | `webview/terminals/cwd.js` | The folder a terminal reports (OSC 7, OSC 9;9) and the path its title shows |
 | `webview/terminals/links.js` | The file paths in a terminal line, as candidates for links; the extension says which exist and opens them |
+| `webview/terminals/prompt.js` | What an agent's prompt holds, read from the screen: empty, or a given command, so Rename never types over a draft or into a question |
 | `webview/terminals/title.js` | What an agent's window title says about its conversation: the status mark dropped, and for Codex the project part, the last one when it is the session's folder's name |
 | `webview/terminals/list.js` | The session list: collapsible sections with per-workspace state, process dots from the host snapshot and lifecycle messages, and dragging rows; the view hands in the state and what a click does |
 | `webview/terminals/hover.js` | The hover card of a session row: shown beside the row after a short rest, closed on leaving, a click, a key or a scroll |
