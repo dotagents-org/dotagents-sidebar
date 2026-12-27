@@ -191,14 +191,14 @@ class HostClient {
     (await this.connect()).send(msg);
   }
 
-  // What the host is running for this window, by session id, each screen with at most `scrollback`
-  // lines of history; null when it can't be reached, or is lost before it answers
-  async snapshot(scrollback) {
+  // What the host is running for this window, by session id, each screen with
+  // all its history; null when it can't be reached, or is lost before it answers
+  async snapshot() {
     try {
       const link = await this.connect();
       return await new Promise((resolve) => {
         this.snapshots.push(resolve);
-        link.send(scrollback === undefined ? { type: "snapshot" } : { type: "snapshot", scrollback });
+        link.send({ type: "snapshot" });
       });
     } catch {
       return null;

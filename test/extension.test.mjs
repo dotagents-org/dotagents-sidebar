@@ -558,12 +558,12 @@ test("a Codex conversation saved before the hook counts as a guess: Codex's list
     sidebar.dispose();
   }));
 
-test("a reload asks the host for as many lines of history as VS Code's own terminals keep", async () => {
+test("a reload asks the host for all the history, whatever VS Code's own terminals keep", async () => {
   const made = view(undefined, { config: { "terminal.integrated.persistentSessionScrollback": 256 } });
   let asked;
-  made.view.hostClient.snapshot = async (lines) => ((asked = lines), {});
+  made.view.hostClient.snapshot = async (...limit) => ((asked = limit), {});
   await made.view.replay();
-  assert.equal(asked, 256);
+  assert.deepEqual(asked, []);
 });
 
 test("a window with sessions greets the host as it starts, before its view is shown; one without them doesn't", () => {
