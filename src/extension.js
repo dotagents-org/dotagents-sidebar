@@ -485,8 +485,8 @@ class SidebarView {
       this.context.workspaceState.update("sessions", this.state);
     }
     this.watchCodex(); // a Codex session found no conversation before the window reloaded
-    // As much history as VS Code's own terminals bring back after a reload
-    const answer = await this.hostClient.snapshot(vscode.workspace.getConfiguration("terminal.integrated").get("persistentSessionScrollback"));
+    // With all the history the host keeps of each screen
+    const answer = await this.hostClient.snapshot();
     const running = answer || {}; // none reached: nothing runs that the page could show
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)
