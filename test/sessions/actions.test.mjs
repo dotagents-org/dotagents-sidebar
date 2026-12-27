@@ -25,7 +25,6 @@ function fixture() {
     },
   };
   const view = {
-    hostClient: { waitForStop: () => Promise.resolve() },
     working: new Set(),
     accounts: { api: { client, message: () => ({ data: { sides: ["WSL", "Windows"] } }) } },
     state: { sessions: [session] },
@@ -52,8 +51,8 @@ test("archiving a recent peer copy keeps the conversation and offers its file wi
 test("deleting confirms, closes the selected session first and reports the core refusal", async () => {
   const { run, calls, client, view } = fixture();
   const stopped = Promise.withResolvers();
-  view.hostClient.waitForStop = (id) => {
-    assert.equal(id, "s1");
+  view.close = (id) => {
+    calls.push(id);
     return stopped.promise;
   };
   client.call = async (...args) => {

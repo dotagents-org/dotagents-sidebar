@@ -66,11 +66,7 @@ async function sessionAction(vscode, view, action, menu) {
   view.post({ type: "working", ids: [...view.working] });
   try {
     const closing = action === "delete" && menu.webviewSection === "session";
-    if (closing) {
-      const stopped = view.hostClient.waitForStop(menu.sessionId);
-      view.close(menu.sessionId);
-      await stopped;
-    }
+    if (closing) await view.close(menu.sessionId);
     const body = action === "archive" ? { ...selected, under: folder.fsPath } : selected;
     const { ok, status, json } = await api.client.call("POST", `/api/sessions/${action}`, body, { timeout: 150_000 });
     const reason = json ? refusal(json) : "No response from dotagents.";

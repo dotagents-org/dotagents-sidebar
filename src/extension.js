@@ -759,8 +759,10 @@ class SidebarView {
     vscode.commands.executeCommand("dotagentsSidebar.view.focus");
   }
 
+  // Resolves once its process ended, with Recent read again: read before that, it still says running
   close(id = this.state.active) {
     if (!this.session(id)) return;
+    const stopped = this.hostClient.waitForStop(id);
     // Out of reach, the host keeps it running: the next replay stops it
     this.hostClient.send({ type: "kill", id }).catch(() => {
       const orphans = this.context.workspaceState.get("orphans");
@@ -777,6 +779,7 @@ class SidebarView {
     for (const name of names) if (name === `${id}.json` || name.startsWith(`${id}-`)) sessionHook.forget(path.join(this.hookFolder, name));
     this.update(sessions.close(this.state, id));
     this.refreshHistory();
+    return stopped.then(() => this.refreshHistory());
   }
 
   // Codex tells nothing of its conversation, so the sessions still without one look for it in the

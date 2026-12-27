@@ -62,7 +62,7 @@ function view(kind, { picks = [], config = {}, storage, folder = true, workspace
   view.state = sessions.add(view.state, kind === "terminal" ? "Terminal" : "Claude Code", kind);
   view.view = { webview: { postMessage: (msg) => messages.push(msg) } };
   const realHostClient = view.hostClient;
-  view.hostClient = { send: async (msg) => messages.push(msg), snapshot: async () => ({}), close() {} };
+  view.hostClient = { send: async (msg) => messages.push(msg), snapshot: async () => ({}), waitForStop: async () => {}, close() {} };
   return { view, realHostClient, messages, ran, asked, clipboard, told, warned, global, vscode, extension, disposed: () => disposed };
 }
 
@@ -693,6 +693,22 @@ test("Sessions starts open and keeps a boolean choice per workspace", async () =
   assert.equal(await reload(), true);
 });
 
+
+test("closing a session reads Recent again once its process ended, so it can be resumed at once", async () => {
+  const { view: sidebar } = view();
+  const stopped = Promise.withResolvers();
+  const asked = [];
+  sidebar.hostClient.waitForStop = (id) => (asked.push(id), stopped.promise);
+  let reads = 0;
+  sidebar.refreshHistory = async () => { reads++; };
+  const id = sidebar.state.active;
+  const closing = sidebar.close(id);
+  assert.deepEqual(asked, [id]);
+  assert.equal(reads, 1);
+  stopped.resolve();
+  await closing;
+  assert.equal(reads, 2);
+});
 
 test("a replay leaves another window's sessions on the same folder alone, and stops one this window closed while the host was away", async () => {
   const workspace = new Map();
