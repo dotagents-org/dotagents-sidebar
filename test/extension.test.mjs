@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const sessions = require("../src/sessions/sessions.js");
 const { AGENTS, command, conversationArgs, env, terminalCommand } = require("../src/sessions/agent.js");
 const sessionHook = require("../src/sessions/session-hook.js");
+const { sessionAction } = require("../src/sessions/actions.js");
 
 // Never this machine's accounts: a state folder of the tests' own, with no account chosen
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "dotagents-sidebar-state-"));
@@ -755,4 +756,91 @@ test("a replay leaves another window's sessions on the same folder alone, and st
   await next.view.replay();
   assert.deepEqual(next.messages.filter((m) => m.type === "kill").map((m) => m.id), [id]);
   assert.equal(workspace.get("orphans"), undefined);
+});
+
+// The real view and the real actions, against a core that keeps its conversations in a list
+function recentFlow() {
+  const made = view();
+  const { view: sidebar, vscode, messages } = made;
+  const row = (id, extra) => ({ id, agent: "claude", side: "WSL", cwd: "/work/project", title: id, started: "2026-01-02T10:00:00Z", ended: "2026-01-02T10:05:00Z", accounts: [], running: false, ...extra });
+  const core = { sessions: [row("one"), row("two", { agent: "codex" })], calls: [], answer: undefined, listing: undefined };
+  const client = {
+    async call(method, route, body) {
+      if (method === "GET") {
+        const sessions = [...core.sessions];
+        await core.listing;
+        return { ok: true, status: 200, json: { apiVersion: 3, sessions } };
+      }
+      core.calls.push([route, body]);
+      if (core.answer) return core.answer;
+      if (route.endsWith("/delete")) core.sessions = core.sessions.filter((s) => s.id !== body.id);
+      return { ok: true, status: 200, json: { apiVersion: 3, ok: true, path: "/work/project/.artifacts/sessions/one.md" } };
+    },
+  };
+  sidebar.accounts = { api: { client, message: () => ({ type: "usage", data: { sides: ["WSL"] } }) } };
+  vscode.window.showWarningMessage = async (text, ...rest) => (made.warned.push(text), rest.at(-1));
+  vscode.window.showInformationMessage = async (text) => void made.told.push(text);
+  const shown = () => messages.filter((m) => m.type === "history").at(-1)?.rows.map((r) => r.id);
+  const act = (action, menu) => sessionAction(vscode, sidebar, action, menu);
+  const recent = (id, provider = "claude") => ({ webviewSection: "recent", conversation: id, provider, side: "WSL" });
+  return { ...made, core, row, shown, act, recent };
+}
+
+test("deleting from Recent takes the row off the page at once, and a slow listing does not bring it back", async () => {
+  const { view: sidebar, core, shown, act, recent, warned, messages } = recentFlow();
+  await sidebar.refreshHistory();
+  assert.deepEqual(shown(), ["one", "two"]);
+  const slow = Promise.withResolvers();
+  core.listing = slow.promise;
+  const stale = sidebar.refreshHistory(); // read before the deletion, answered after it
+  await act("delete", recent("one"));
+  assert.deepEqual(core.calls, [["/api/sessions/delete", { id: "one", agent: "claude", side: "WSL", confirmed: true }]]);
+  assert.deepEqual(shown(), ["two"], "before any listing answers");
+  slow.resolve();
+  await stale;
+  await new Promise(setImmediate);
+  assert.deepEqual(shown(), ["two"]);
+  assert.deepEqual(messages.filter((m) => m.type === "working").map((m) => m.ids), [["one"], []]);
+  assert.equal(warned.length, 1, "only the confirmation");
+});
+
+test("deleting an open session closes it, waits for its process, then deletes only its conversation", async () => {
+  const { view: sidebar, core, row, shown, act, messages } = recentFlow();
+  const id = sidebar.state.active;
+  sidebar.update(sessions.remember(sidebar.state, id, { conversation: "mine", guessed: false }));
+  core.sessions.push(row("mine"));
+  await sidebar.refreshHistory();
+  const stopped = Promise.withResolvers();
+  sidebar.hostClient.waitForStop = () => stopped.promise;
+  const deleting = act("delete", { webviewSection: "session", sessionId: id, conversation: "mine" });
+  await new Promise(setImmediate);
+  assert.deepEqual(messages.filter((m) => m.type === "kill"), [{ type: "kill", id }]);
+  assert.deepEqual(core.calls, [], "its agent may still write");
+  stopped.resolve();
+  await deleting;
+  await new Promise(setImmediate);
+  assert.equal(sidebar.session(id), undefined);
+  assert.deepEqual(core.sessions.map((s) => s.id), ["one", "two"]);
+  assert.deepEqual(shown(), ["one", "two"]);
+});
+
+test("a refused deletion keeps the row, frees it and says why, so it can be tried again", async () => {
+  const { view: sidebar, core, shown, act, recent, warned } = recentFlow();
+  await sidebar.refreshHistory();
+  core.answer = { ok: false, status: 409, json: { apiVersion: 3, ok: false, detail: "one is still running; close it first" } };
+  await act("delete", recent("one"));
+  assert.equal(warned.at(-1), "one is still running; close it first");
+  assert.deepEqual(shown(), ["one", "two"]);
+  core.answer = undefined;
+  await act("delete", recent("one"));
+  assert.deepEqual(shown(), ["two"]);
+});
+
+test("archiving from Recent keeps the row, and a second click while it works asks nothing", async () => {
+  const { view: sidebar, core, shown, act, recent, told } = recentFlow();
+  await sidebar.refreshHistory();
+  await Promise.all([act("archive", recent("two", "codex")), act("archive", recent("two", "codex")), act("delete", recent("two", "codex"))]);
+  assert.deepEqual(core.calls, [["/api/sessions/archive", { id: "two", agent: "codex", side: "WSL", under: "/work/project" }]]);
+  assert.deepEqual(shown(), ["one", "two"]);
+  assert.match(told.at(-1), /Session archived to/);
 });
