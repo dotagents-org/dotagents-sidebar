@@ -491,11 +491,11 @@
     header.replaceChildren(windowButtons(session), text, titleButtons());
   }
 
-  // Under 750px (the 250px list and 500px of terminal) the list leaves the terminal's side and drops
+  // Under 800px (the 300px list and 500px of terminal) the list leaves the terminal's side and drops
   // down under the strip, the full width, from the title; choosing a session, a click outside or on
   // the strip's buttons, Escape or a wider view puts it away. While it is open, Tab skips what it
   // covers, and Escape gives the focus back to the title
-  const narrow = matchMedia("(max-width: 749px)");
+  const narrow = matchMedia("(max-width: 799px)");
   let listOpen = false;
   const scrim = document.createElement("div");
   scrim.className = "scrim";

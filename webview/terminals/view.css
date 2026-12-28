@@ -3,7 +3,7 @@
      list's bars take the strip's height, so the first one lines up with it */
   --bar: 35px;
   --strip: var(--bar);
-  --list-width: 250px;
+  --list-width: 300px;
 }
 
 html,
@@ -916,7 +916,7 @@ body.drawer-open .drawer-scrim {
   }
 }
 
-@media (min-width: 750px) {
+@media (min-width: 800px) {
   #drawer {
     height: 65%;
   }
@@ -1025,7 +1025,7 @@ body.drawer-open .drawer-scrim {
   display: none;
 }
 
-@media (max-width: 749px) {
+@media (max-width: 799px) {
   #list {
     position: fixed;
     top: var(--strip);
