@@ -72,4 +72,5 @@ Right-click a session for *Rename*, *Change Color* (the terminal panel's eight c
 |---|---|---|
 | `dotagentsSidebar.renderer` | `webgl` | `webgl` or `dom`: how the view draws the terminal. WebGL draws block characters without hairlines between rows |
 | `dotagentsSidebar.rightClickBehavior` | `terminal` | What a right click on a pane does: `terminal` (as `terminal.integrated.rightClickBehavior`), `copyPaste`, `paste` or `menu`. Shift + right click always opens the menu |
+| `dotagentsSidebar.maximizePanelWithoutFiles` | `false` | With the view moved to the panel (**Move To** > **Panel**), maximizes the panel when the last open file closes, so no empty editor area stays on the screen. Opening a file brings the editor back |
 | `dotagentsSidebar.keysForVsCode` | `[]` | Keys that go to VS Code on top of the worked-out ones (`"ctrl+e"`), or back to the agent (`"-ctrl+p"`) |

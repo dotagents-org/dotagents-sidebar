@@ -276,6 +276,11 @@
           ],
           "markdownDescription": "What a right click on a session's pane does. Shift + right click always opens the pane's menu."
         },
+        "dotagentsSidebar.maximizePanelWithoutFiles": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Maximize the panel when the last open file closes, so no empty editor area stays on the screen; opening a file brings the editor back. For the view moved to the panel (**Move To** > **Panel**)."
+        },
         "dotagentsSidebar.keysForVsCode": {
           "type": "array",
           "items": {

@@ -414,6 +414,17 @@ class SidebarView {
     });
   }
 
+  // In the panel, take the empty editor area's place once the last file closes. VS Code only has the
+  // toggle, but opening a file always shows the editor area, so here the panel isn't maximized yet;
+  // the wait lets a tab that replaces the closed one open.
+  onTabs({ closed }) {
+    if (!closed.length || !vscode.workspace.getConfiguration("dotagentsSidebar").get("maximizePanelWithoutFiles")) return;
+    clearTimeout(this.emptied);
+    this.emptied = setTimeout(() => {
+      if (this.view?.visible && vscode.window.tabGroups.all.every((group) => !group.tabs.length)) vscode.commands.executeCommand("workbench.action.toggleMaximizedPanel");
+    }, 100);
+  }
+
   // Build the page, or rebuild it with the new settings; the running agents are kept and replayed
   reload() {
     if (!this.view) return;
@@ -1025,6 +1036,7 @@ async function activate(context) {
       await view.workOutKeys().catch(() => {});
       view.reload();
     }),
+    vscode.window.tabGroups.onDidChangeTabs((event) => view.onTabs(event)),
     // The view reads the theme's colors when it loads
     vscode.window.onDidChangeActiveColorTheme(() => view.reload()),
     vscode.commands.registerCommand("dotagentsSidebar.new", () => view.open(sessions.add)),
