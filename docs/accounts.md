@@ -1,6 +1,6 @@
 # Accounts
 
-With [dotagents](https://github.com/dotagents-org/dotagents-core), one person holds several Claude accounts (and, with the Codex support, ChatGPT accounts for Codex) on one machine: `dotagents switch` puts an account's login in `~/.claude` or `~/.codex`, and `dotagents usage` says how much of each plan is used. The view shows the same, live, and switches.
+With [dotagents](https://github.com/dotagents-org/dotagents-core), one person holds several Claude accounts (and, with the Codex support, ChatGPT accounts for Codex) on one machine: each signed in in a folder of its own, `dotagents switch` chooses the one new sessions open in, and `dotagents usage` says how much of each plan is used. The view shows the same, live, and switches.
 
 ## When it shows
 
@@ -13,7 +13,7 @@ Accounts sits at the foot of the session list, a bar like the Sessions and Recen
 - the accounts grouped by provider, Claude first, when there are two: a header with the provider's mark (Claude, OpenAI), its name and its plan, by the product's name, with the seats (*Team  2 seats* for Claude, *Business  2 seats* for ChatGPT, whose API still says `team`) when every account of the group has the same known plan, else the count; with one provider there is no header;
 - every account in a card with its avatar, in the account's color, and its name. Click its mark to open Claude Desktop or the ChatGPT app on Windows, including from WSL when the Windows launcher is set up. Claude cards also show what their sessions are doing (*1 working*, *1 waiting on you*);
 - each usage window as a bar, in the theme's progress color below 70%, amber from 70% and red from 90%, with its percentage, reset time and projection (*at this pace, runs out 16:40*). Both providers show the 5-hour and weekly windows. Claude also shows per-model windows when available;
-- where the account is (*on WSL*, *on Windows and WSL*) and a **switch** button that puts it on both sides of the machine; one side only is `dotagents switch <profile> --here`, in a terminal. After a switch, the panel and the notification say what to do next, in the words `dotagents switch` ends with: Claude's open conversations go on in the new account once you send a message in each and choose **Continue, and don't ask again** in Claude Code's account dialog, and Codex sessions already open keep the old account until you restart them;
+- where the account is (*on WSL*, *on Windows and WSL*) and a **switch** button that puts it on both sides of the machine; one side only is `dotagents switch <profile> --here`, in a terminal. After a switch, the panel and the notification say what to do next, in the words `dotagents switch` ends with: new sessions open in that account, and the ones already open stay in theirs until you restart them;
 - above the cards, how old the snapshot is and a ↻ button to run a refresh for both providers, subject to each profile's polling interval and retry delay. When the other side is offline, the same line shows its name and *off*.
 
 ## The avatars
@@ -22,7 +22,7 @@ Each account has an avatar in its color and shape. Turing is a rounded square, L
 
 ## The status bar
 
-One group per provider, side by side: Claude's, and ChatGPT's only when there is a ChatGPT account. Each group shows the current account of its provider (the one in the slot, the worse of the two sides) as the statusLine shows it: the provider's mark (Claude's, or OpenAI's on a ChatGPT account) and the name in its color, the state as the avatars' dot, and each window's bar and percentage, with ↻ and the time to the reset from 70% on (`personal ● 5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%`). The tooltip lists its provider's accounts. Click the account name to pick from both providers and switch the chosen account on every side, even if it is already current on one side. All the items share one priority, so no other extension's item lands between them.
+One group per provider, side by side: Claude's, and ChatGPT's only when there is a ChatGPT account. Each group shows the current account of its provider (each side's, the worse of the two) as the statusLine shows it: the provider's mark (Claude's, or OpenAI's on a ChatGPT account) and the name in its color, the state as the avatars' dot, and each window's bar and percentage, with ↻ and the time to the reset from 70% on (`personal ● 5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%`). The tooltip lists its provider's accounts. Click the account name to pick from both providers and switch the chosen account on every side, even if it is already current on one side. All the items share one priority, so no other extension's item lands between them.
 
 The marks are glyphs of `media/icons.woff`, which `scripts/vscode-icon.py` writes (the status bar takes icons only from fonts).
 

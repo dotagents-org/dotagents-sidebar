@@ -16,6 +16,7 @@ const colors = require("./shared/colors.js");
 const sessionHook = require("./sessions/session-hook.js");
 
 const { startAccounts, stateDir } = require("./accounts/accounts.js");
+const { accountEnv } = require("./accounts/current.js");
 const SKIP_SHELL = require("./skip-shell.json");
 const { contributes } = require("../package.json");
 
@@ -470,7 +471,34 @@ class SidebarView {
         this.exited(msg.id, msg.exitCode);
         if (this.terminals.get(msg.id)?.exited) this.post({ type: "stopped", id: msg.id });
         break;
+      case "child":
+        this.child(msg.id, msg.child, msg.opened === true);
+        break;
+      case "closed": // a child, by the agent that opened it
+        if (!this.session(msg.id)?.parent) break;
+        this.terminals.delete(msg.id);
+        this.update(sessions.close(this.state, msg.id));
+        this.refreshHistory();
+        break;
     }
+  }
+
+  // A session an agent opened with `dotagents agent` (the core's docs/host-protocol.md): the host runs it
+  // already, and the view shows it like any other. No child: it was restarted here, or in another window
+  // of this workspace, and is the person's from then on
+  child(id, child, opened) {
+    const session = this.session(id);
+    if (!child) return session?.parent && this.update(sessions.remember(this.state, id, { parent: undefined, task: undefined }));
+    const { conversation, state: task } = child;
+    if (!session && !opened) return; // closed here while the word about it was on the way
+    if (!session) this.update(sessions.adopt(this.state, id, agentOf({ provider: child.agent }).name, child));
+    else this.update(sessions.remember(this.state, id, { parent: child.parent, task, ...(conversation ? { conversation, guessed: false } : {}) }));
+    if (!opened) return;
+    const terminal = this.terminal(id);
+    Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
+    this.update(sessions.remember(this.state, id, { startedAt: terminal.startedAt }));
+    this.post({ type: "clear", id });
+    if (session) this.send({ type: "resize", id, ...terminal.size }); // its pane is there and says its size only when it changes
   }
 
   // The host stopped (killed, or the machine is low on memory): the agents stopped with it
@@ -481,6 +509,8 @@ class SidebarView {
       this.post({ type: "stopped", id });
       this.post({ type: "output", id, data: notice("The agents' host stopped. Press Enter to resume the session.") });
     }
+    // Nothing directs the agents a session opened any more: they are sessions to resume, like it
+    for (const { id } of this.state.sessions.filter((s) => s.parent)) this.update(sessions.remember(this.state, id, { parent: undefined, task: undefined }));
   }
 
   onMessage(msg) {
@@ -513,6 +543,21 @@ class SidebarView {
     const orphans = this.context.workspaceState.get("orphans");
     const closed = new Set(Array.isArray(orphans) ? orphans : []);
     if (answer && closed.size) this.context.workspaceState.update("orphans", undefined); // kept for a host that answers
+    // The children closed, or opened, by their agents while the window was away
+    let state = this.state;
+    // With the session that asked gone too (the host stopped), they are sessions to resume, like it
+    for (const { id, parent } of answer ? this.state.sessions.filter((s) => s.parent && !running[s.id]) : []) {
+      state = running[parent] ? sessions.close(state, id) : sessions.remember(state, id, { parent: undefined, task: undefined });
+    }
+    for (const [id, s] of Object.entries(running)) {
+      if (closed.has(id) || !s.child) continue;
+      if (!this.session(id)) state = sessions.adopt(state, id, agentOf({ provider: s.child.agent }).name, s.child);
+      else state = sessions.remember(state, id, { task: s.child.state, ...(s.child.conversation ? { conversation: s.child.conversation } : {}) });
+    }
+    if (state !== this.state) {
+      this.state = state;
+      this.context.workspaceState.update("sessions", state);
+    }
     for (const [id, s] of Object.entries(running)) {
       if (!this.session(id)) {
         if (closed.has(id)) this.send({ type: "kill", id });
@@ -538,7 +583,7 @@ class SidebarView {
     // Told by the hook: confirmed, also when it is the conversation a guess had found
     if (told && (told.conversation !== this.session(id).conversation || this.session(id).guessed !== false)) this.update(sessions.remember(this.state, id, { conversation: told.conversation, guessed: false }));
     if (this.hookFile(id)) sessionHook.forget(this.hookFile(id));
-    this.update(sessions.remember(this.state, id, { launch: crypto.randomBytes(4).toString("hex") }));
+    this.update(sessions.remember(this.state, id, { launch: crypto.randomBytes(4).toString("hex"), parent: undefined, task: undefined }));
     if (agent.id === "codex" && !fresh) this.dropClaimedGuesses(); // never resume another session's conversation
     // A Codex conversation only guessed from the rollouts is never resumed on its own: Codex's own
     // list of the folder's conversations asks which one, and its hook then tells the view
@@ -559,7 +604,7 @@ class SidebarView {
     Object.assign(terminal, { started: true, exited: false, resume, startedAt });
     const hook = this.hook(id, agent);
     const { file, args } = command(process.platform, agent, [...hook.args, ...(guessed ? ["resume"] : conversationArgs(agent, conversation, resume))]);
-    this.createProcess(id, terminal, file, args, hook.env);
+    this.createProcess(id, terminal, file, args, { ...accountEnv(env(process.env), agent.id, stateDir()), ...hook.env });
   }
 
   // An id for a window with no folder, kept in its own state across reloads
@@ -618,7 +663,7 @@ class SidebarView {
     this.createProcess(id, terminal, file, args);
   }
 
-  createProcess(id, terminal, file, args, extraEnv = {}) {
+  createProcess(id, terminal, file, args, environment = env(process.env)) {
     this.post({ type: "clear", id });
     this.send({
       type: "create",
@@ -626,7 +671,8 @@ class SidebarView {
       file,
       args,
       cwd: this.session(id).resumeCwd || cwd(),
-      env: { ...env(process.env), ...extraEnv },
+      // So that `dotagents agent`, run in it, opens the agent beside it
+      env: { ...environment, DOTAGENTS_HOST_OWNER: hostOwner(this.windowId()), DOTAGENTS_HOST_SESSION: id },
       cols: terminal.size.cols,
       rows: terminal.size.rows,
       scrollback: terminalSettings().scrollback,

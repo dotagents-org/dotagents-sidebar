@@ -19,8 +19,7 @@ const RENAMED = { magenta: "purple" };
 
 // A terminal session has kind "terminal"; an agent session has none. An agent session has the
 // provider "codex" or, when it has none, "claude" (the sessions saved before Codex)
-function create(state, name, group, kind, provider) {
-  const id = `s${state.next}`;
+function create(state, name, group, kind, provider, id = `s${state.next}`) {
   const uses = (c) => state.sessions.filter((s) => s.color === c).length;
   const color = ROTATION.reduce((best, c) => (uses(c) < uses(best) ? c : best));
   const session = { id, name, color, group: group || id, ...(kind ? { kind } : {}), ...(provider === "codex" ? { provider } : {}) };
@@ -59,24 +58,34 @@ function relabel(sessions, layouts) {
   return out;
 }
 
-function add(state, name, kind, provider) {
-  const { session, next } = create(state, name, undefined, kind, provider);
+function add(state, name, kind, provider, id) {
+  const { session, next } = create(state, name, undefined, kind, provider, id);
   return { ...state, sessions: [...state.sessions, session], active: session.id, next, layouts: layoutsOf(state) };
 }
 
 // The new session joins the group of `target` (the active one by default), on the side `dir`
 // says: right after it in the list for right and down, right before it for left and up. Nothing
 // changes when `target` already sits as deep as a split may go
-function split(state, name, kind, provider, dir = "right", target = state.active) {
+function split(state, name, kind, provider, dir = "right", target = state.active, id = undefined) {
   const at = state.sessions.findIndex((s) => s.id === target);
-  if (at < 0) return add(state, name, kind, provider);
+  if (at < 0) return add(state, name, kind, provider, id);
   const { group } = state.sessions[at];
   if (!roomBeside(treeOf(state, group), target)) return state;
-  const { session, next } = create(state, name, group, kind, provider);
+  const { session, next } = create(state, name, group, kind, provider, id);
   const where = dir === "left" || dir === "up" ? at : at + 1;
   const sessions = [...state.sessions.slice(0, where), session, ...state.sessions.slice(where)];
   const tree = layout.insert(layoutsOf(state)[group] || target, target, session.id, dir);
   return { ...state, sessions, active: session.id, next, layouts: setLayout(layoutsOf(state), group, tree) };
+}
+
+// A session an agent opened (dotagents agent), under the id the host gave it: beside the session that asked,
+// the next ones below it, or alone when that one is gone or can't be split again. What is active stays so
+function adopt(state, id, name, { parent, agent, cwd, conversation, state: task }) {
+  const last = state.sessions.findLast((s) => s.parent === parent);
+  const mother = state.sessions.find((s) => s.id === parent);
+  const target = last && last.group === mother?.group ? last : mother;
+  const opened = target && canSplit(state, target.id) ? split(state, name, undefined, agent, last === target ? "down" : "right", target.id, id) : add(state, name, undefined, agent, id);
+  return { ...change(opened, id, { parent, task, conversation, guessed: false, ...(cwd ? { resumeCwd: cwd } : {}) }), active: state.active ?? id };
 }
 
 function close(state, id) {
@@ -198,4 +207,4 @@ function restore(saved) {
   return { sessions, active, next: saved.next, layouts };
 }
 
-module.exports = { EMPTY, COLORS, ROTATION, add, split, canSplit, close, remember, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore };
+module.exports = { EMPTY, COLORS, ROTATION, add, split, adopt, canSplit, close, remember, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore };

@@ -11,6 +11,11 @@ const { AGENTS, command, conversationArgs, env, terminalCommand } = require("../
 const sessionHook = require("../src/sessions/session-hook.js");
 const { sessionAction } = require("../src/sessions/actions.js");
 
+// Never this machine's accounts: a state folder of the tests' own, with no account chosen
+const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "dotagents-sidebar-state-"));
+process.env.DOTAGENTS_STATE_DIR = stateDir;
+process.on("exit", () => fs.rmSync(stateDir, { recursive: true, force: true }));
+
 // Load the real view with VS Code and logging replaced; keep its class private in production.
 function view(kind, { picks = [], config = {}, storage, folder = true, workspace = new Map() } = {}) {
   const messages = [];
@@ -103,7 +108,7 @@ test("a message of an unknown type, or named like an inherited key, is ignored",
 
 for (const kind of [undefined, "terminal"]) {
   test(`starting ${kind || "an agent"} clears its pane and sends the full host create message`, async () => {
-    const { view: sidebar, messages } = view(kind);
+    const { view: sidebar, messages, extension } = view(kind);
     const id = sidebar.state.active;
     sidebar.terminal(id).size = { cols: 123, rows: 45 };
     sidebar.start(id);
@@ -112,13 +117,33 @@ for (const kind of [undefined, "terminal"]) {
     const launch = kind === "terminal" ? terminalCommand(process.platform, process.env) : command(process.platform, AGENTS.claude, conversationArgs(AGENTS.claude, conversation, false));
     assert.deepEqual(messages.slice(-2), [
       { type: "clear", id },
-      { type: "create", id, ...launch, cwd: "/work/project", env: env(process.env), cols: 123, rows: 45, scrollback: 4321 },
+      { type: "create", id, ...launch, cwd: "/work/project", env: { ...env(process.env), DOTAGENTS_HOST_OWNER: extension.exports.hostOwner(sidebar.windowId()), DOTAGENTS_HOST_SESSION: id }, cols: 123, rows: 45, scrollback: 4321 },
     ]);
     assert.equal(sidebar.terminal(id).started, true);
     assert.equal(sidebar.terminal(id).exited, false);
     sidebar.dispose();
   });
 }
+
+test("an agent starts in the current account's folder, chosen again at each start; a terminal doesn't", async (t) => {
+  const file = path.join(stateDir, "current.json");
+  t.after(() => fs.rmSync(file));
+  const choose = (folder) => fs.writeFileSync(file, JSON.stringify({ version: 1, claude: { profile: "x", env: { CLAUDE_CONFIG_DIR: folder } } }));
+  const started = async (kind) => {
+    const { view: sidebar, messages } = view(kind);
+    const id = sidebar.state.active;
+    sidebar.terminal(id).size = { cols: 80, rows: 24 };
+    sidebar.start(id);
+    await Promise.resolve();
+    sidebar.dispose();
+    return messages.find((m) => m.type === "create").env.CLAUDE_CONFIG_DIR;
+  };
+  choose("/home/me/.claude-personal");
+  assert.equal(await started(), "/home/me/.claude-personal");
+  assert.equal(await started("terminal"), process.env.CLAUDE_CONFIG_DIR);
+  choose("/home/me/.claude-other");
+  assert.equal(await started(), "/home/me/.claude-other");
+});
 
 test("the host client greets dotagents' host as the workspace, and passes the host's messages and loss to the view", () => {
   const made = view();
@@ -747,6 +772,81 @@ test("a replay leaves another window's sessions on the same folder alone, and st
   await next.view.replay();
   assert.deepEqual(next.messages.filter((m) => m.type === "kill").map((m) => m.id), [id]);
   assert.equal(workspace.get("orphans"), undefined);
+});
+
+const CHILD = { parent: "s1", agent: "codex", state: "working" };
+
+test("an agent opened by a session shows beside it, running, and the session you type in stays the active one", async () => {
+  const { view: sidebar, messages } = view();
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, cwd: "/work/project/sub" }, opened: true });
+  assert.equal(sidebar.state.active, "s1");
+  const [mother, child] = sidebar.state.sessions;
+  assert.deepEqual([child.id, child.group, child.provider, child.task], ["agent-a", mother.group, "codex", "working"]);
+  assert.deepEqual(messages.at(-1), { type: "clear", id: "agent-a" }, "its row says it runs");
+  sidebar.onHost({ type: "output", id: "agent-a", data: "hi" });
+  assert.equal(messages.at(-1).data, "hi");
+  // Its pane says its size, and typing goes to it: the host runs it already, so nothing is started
+  sidebar.onMessage({ type: "resize", id: "agent-a", cols: 90, rows: 30 });
+  sidebar.onMessage({ type: "input", id: "agent-a", data: "y" });
+  assert.deepEqual(messages.slice(-2).map((m) => m.type), ["resize", "input"]);
+  assert.equal(sidebar.codexWaiting(), false, "its conversation is told, never guessed");
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "done", conversation: "abc" } });
+  assert.deepEqual([sidebar.session("agent-a").task, sidebar.session("agent-a").conversation], ["done", "abc"]);
+  assert.equal(messages.filter((m) => m.type === "clear").length, 1, "its screen stays");
+  // It ended: the word about its task leaves what the screen says, and Enter starts it again
+  sidebar.onHost({ type: "exit", id: "agent-a", exitCode: 3 });
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "error" } });
+  assert.equal(sidebar.session("agent-a").task, "error");
+  assert.equal(sidebar.terminal("agent-a").exited, true);
+  assert.equal(messages.filter((m) => m.type === "clear").length, 1);
+  // Opened again for the next message, in the pane it has
+  sidebar.onHost({ type: "child", id: "agent-a", child: CHILD, opened: true });
+  assert.deepEqual([messages.at(-2).type, messages.at(-1)], ["clear", { type: "resize", id: "agent-a", cols: 90, rows: 30 }]);
+  sidebar.onHost({ type: "closed", id: "agent-a" });
+  assert.deepEqual(sidebar.state.sessions.map((s) => s.id), ["s1"]);
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "error" } });
+  assert.equal(sidebar.state.sessions.length, 1, "a late word doesn't bring it back");
+});
+
+test("a child restarted is a session like any other: it goes on in its conversation, and its agent can't close it", async () => {
+  const { view: sidebar, messages } = view();
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, agent: "claude", cwd: "/work/project/sub", conversation: "abc" }, opened: true });
+  sidebar.restart("agent-a");
+  await Promise.resolve();
+  const create = messages.findLast((m) => m.type === "create");
+  assert.equal(create.child, undefined);
+  assert.match(create.args.join(" "), /--resume abc/);
+  assert.equal(create.cwd, "/work/project/sub", "in its own folder");
+  assert.deepEqual([sidebar.session("agent-a").parent, sidebar.session("agent-a").task], [undefined, undefined]);
+  sidebar.onHost({ type: "closed", id: "agent-a" });
+  assert.ok(sidebar.session("agent-a"));
+});
+
+test("after a reload the children are the ones the host runs", async () => {
+  const { view: sidebar, messages } = view();
+  sidebar.onHost({ type: "child", id: "agent-gone", child: CHILD, opened: true });
+  sidebar.hostClient.snapshot = async () => ({ s1: { running: true, screen: "" }, "agent-new": { running: true, screen: "new", child: { ...CHILD, conversation: "abc" } } });
+  await sidebar.replay();
+  const init = messages.findLast((m) => m.type === "init");
+  assert.deepEqual(init.state.sessions.map((s) => s.id), ["s1", "agent-new"]);
+  assert.deepEqual([init.live, init.screens["agent-new"]], [["s1", "agent-new"], "new"]);
+  // With no host in reach nothing is known, so nothing is closed
+  sidebar.hostClient.snapshot = async () => null;
+  await sidebar.replay();
+  assert.equal(sidebar.state.sessions.length, 2);
+  // A host that started again runs neither: both are there to resume
+  sidebar.hostClient.snapshot = async () => ({});
+  await sidebar.replay();
+  assert.deepEqual(sidebar.state.sessions.map((s) => [s.id, s.parent, s.task]), [["s1", undefined, undefined], ["agent-new", undefined, undefined]]);
+});
+
+test("when the host stops, the children are sessions to resume, and a reload keeps them", async () => {
+  const { view: sidebar } = view();
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, conversation: "abc" }, opened: true });
+  sidebar.onHostLost();
+  sidebar.hostClient.snapshot = async () => ({ s1: { running: true, screen: "" } }); // only the one resumed
+  await sidebar.replay();
+  assert.deepEqual(sidebar.state.sessions.map((s) => [s.id, s.parent, s.task]), [["s1", undefined, undefined], ["agent-a", undefined, undefined]]);
 });
 
 // The real view and the real actions, against a core that keeps its conversations in a list
