@@ -460,7 +460,7 @@ class SidebarView {
         if (this.terminals.get(msg.id)?.exited) this.post({ type: "stopped", id: msg.id });
         break;
       case "child":
-        this.child(msg.id, msg.child);
+        this.child(msg.id, msg.child, msg.opened === true);
         break;
       case "closed": // a child, by the agent that opened it
         if (!this.session(msg.id)?.parent) break;
@@ -474,14 +474,15 @@ class SidebarView {
   // A session an agent opened with `dotagents agent` (the core's docs/host-protocol.md): the host runs it
   // already, and the view shows it like any other. No child: it was restarted here, or in another window
   // of this workspace, and is the person's from then on
-  child(id, child) {
+  child(id, child, opened) {
     const session = this.session(id);
     if (!child) return session?.parent && this.update(sessions.remember(this.state, id, { parent: undefined, task: undefined }));
     const { conversation, state: task } = child;
+    if (!session && !opened) return; // closed here while the word about it was on the way
     if (!session) this.update(sessions.adopt(this.state, id, agentOf({ provider: child.agent }).name, child));
     else this.update(sessions.remember(this.state, id, { parent: child.parent, task, ...(conversation ? { conversation, guessed: false } : {}) }));
+    if (!opened) return;
     const terminal = this.terminal(id);
-    if (terminal.started && !terminal.exited) return;
     Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
     this.update(sessions.remember(this.state, id, { startedAt: terminal.startedAt }));
     this.post({ type: "clear", id });
@@ -529,7 +530,10 @@ class SidebarView {
     if (answer && closed.size) this.context.workspaceState.update("orphans", undefined); // kept for a host that answers
     // The children closed, or opened, by their agents while the window was away
     let state = this.state;
-    if (answer) for (const { id } of this.state.sessions.filter((s) => s.parent && !running[s.id])) state = sessions.close(state, id);
+    // With the session that asked gone too (the host stopped), they are sessions to resume, like it
+    for (const { id, parent } of answer ? this.state.sessions.filter((s) => s.parent && !running[s.id]) : []) {
+      state = running[parent] ? sessions.close(state, id) : sessions.remember(state, id, { parent: undefined, task: undefined });
+    }
     for (const [id, s] of Object.entries(running)) {
       if (closed.has(id) || !s.child) continue;
       if (!this.session(id)) state = sessions.adopt(state, id, agentOf({ provider: s.child.agent }).name, s.child);

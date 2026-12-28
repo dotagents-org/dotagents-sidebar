@@ -762,7 +762,7 @@ const CHILD = { parent: "s1", agent: "codex", state: "working" };
 
 test("an agent opened by a session shows beside it, running, and the session you type in stays the active one", async () => {
   const { view: sidebar, messages } = view();
-  sidebar.onHost({ type: "child", id: "agent-a", child: CHILD });
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, cwd: "/work/project/sub" }, opened: true });
   assert.equal(sidebar.state.active, "s1");
   const [mother, child] = sidebar.state.sessions;
   assert.deepEqual([child.id, child.group, child.provider, child.task], ["agent-a", mother.group, "codex", "working"]);
@@ -777,18 +777,27 @@ test("an agent opened by a session shows beside it, running, and the session you
   sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "done", conversation: "abc" } });
   assert.deepEqual([sidebar.session("agent-a").task, sidebar.session("agent-a").conversation], ["done", "abc"]);
   assert.equal(messages.filter((m) => m.type === "clear").length, 1, "its screen stays");
+  // It ended: the word about its task leaves what the screen says, and Enter starts it again
+  sidebar.onHost({ type: "exit", id: "agent-a", exitCode: 3 });
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "error" } });
+  assert.equal(sidebar.session("agent-a").task, "error");
+  assert.equal(sidebar.terminal("agent-a").exited, true);
+  assert.equal(messages.filter((m) => m.type === "clear").length, 1);
   sidebar.onHost({ type: "closed", id: "agent-a" });
   assert.deepEqual(sidebar.state.sessions.map((s) => s.id), ["s1"]);
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "error" } });
+  assert.equal(sidebar.state.sessions.length, 1, "a late word doesn't bring it back");
 });
 
 test("a child restarted is a session like any other: it goes on in its conversation, and its agent can't close it", async () => {
   const { view: sidebar, messages } = view();
-  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, agent: "claude", conversation: "abc" } });
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, agent: "claude", cwd: "/work/project/sub", conversation: "abc" }, opened: true });
   sidebar.restart("agent-a");
   await Promise.resolve();
   const create = messages.findLast((m) => m.type === "create");
   assert.equal(create.child, undefined);
   assert.match(create.args.join(" "), /--resume abc/);
+  assert.equal(create.cwd, "/work/project/sub", "in its own folder");
   assert.deepEqual([sidebar.session("agent-a").parent, sidebar.session("agent-a").task], [undefined, undefined]);
   sidebar.onHost({ type: "closed", id: "agent-a" });
   assert.ok(sidebar.session("agent-a"));
@@ -796,7 +805,7 @@ test("a child restarted is a session like any other: it goes on in its conversat
 
 test("after a reload the children are the ones the host runs", async () => {
   const { view: sidebar, messages } = view();
-  sidebar.onHost({ type: "child", id: "agent-gone", child: CHILD });
+  sidebar.onHost({ type: "child", id: "agent-gone", child: CHILD, opened: true });
   sidebar.hostClient.snapshot = async () => ({ s1: { running: true, screen: "" }, "agent-new": { running: true, screen: "new", child: { ...CHILD, conversation: "abc" } } });
   await sidebar.replay();
   const init = messages.findLast((m) => m.type === "init");
@@ -806,6 +815,10 @@ test("after a reload the children are the ones the host runs", async () => {
   sidebar.hostClient.snapshot = async () => null;
   await sidebar.replay();
   assert.equal(sidebar.state.sessions.length, 2);
+  // A host that started again runs neither: both are there to resume
+  sidebar.hostClient.snapshot = async () => ({});
+  await sidebar.replay();
+  assert.deepEqual(sidebar.state.sessions.map((s) => [s.id, s.parent, s.task]), [["s1", undefined, undefined], ["agent-new", undefined, undefined]]);
 });
 
 // The real view and the real actions, against a core that keeps its conversations in a list

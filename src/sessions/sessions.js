@@ -80,12 +80,12 @@ function split(state, name, kind, provider, dir = "right", target = state.active
 
 // A session an agent opened (dotagents agent), under the id the host gave it: beside the session that asked,
 // the next ones below it, or alone when that one is gone or can't be split again. What is active stays so
-function adopt(state, id, name, { parent, agent, conversation, state: task }) {
+function adopt(state, id, name, { parent, agent, cwd, conversation, state: task }) {
   const last = state.sessions.findLast((s) => s.parent === parent);
   const mother = state.sessions.find((s) => s.id === parent);
   const target = last && last.group === mother?.group ? last : mother;
   const opened = target && canSplit(state, target.id) ? split(state, name, undefined, agent, last === target ? "down" : "right", target.id, id) : add(state, name, undefined, agent, id);
-  return { ...change(opened, id, { parent, task, conversation, guessed: false }), active: state.active ?? id };
+  return { ...change(opened, id, { parent, task, conversation, guessed: false, ...(cwd ? { resumeCwd: cwd } : {}) }), active: state.active ?? id };
 }
 
 function close(state, id) {
