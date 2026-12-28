@@ -185,7 +185,9 @@ const agentList = (() => {
       second.append(span("agent", agent.name), span("remote", remote));
       text.append(first, second);
       const busy = working.has(open ? session.conversation : record.id);
-      const status = busy ? "Working…" : running ? "Running" : "Ended";
+      // What another agent asked of it, until the person restarts it
+      const task = running && { working: "Working…", done: "Done", error: "Failed" }[session.task];
+      const status = busy ? "Working…" : task || (running ? "Running" : "Ended");
       el.setAttribute("aria-label", [name, name !== agent.name && agent.name, remote, status].filter(Boolean).join(", "));
       hover.set(el, () => {
         const who = span("hover-line");
@@ -202,7 +204,7 @@ const agentList = (() => {
       if (busy) {
         el.setAttribute("aria-busy", "true");
         second.append(span("state busy", "Working…"));
-      } else if (open && !running) second.append(span("state", "Ended"));
+      } else if (open && (task || !running)) second.append(span("state", status));
       el.append(avatar, text);
     }
 

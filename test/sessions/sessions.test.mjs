@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-const { EMPTY, COLORS, ROTATION, add, split, close, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore } = createRequire(import.meta.url)("../../src/sessions/sessions.js");
+const { EMPTY, COLORS, ROTATION, add, split, adopt, close, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore } = createRequire(import.meta.url)("../../src/sessions/sessions.js");
 const { leaves, shape, DEPTH } = createRequire(import.meta.url)("../../src/shared/layout.js");
 
 test("the colors are eight named hues; new sessions take turns among all of them", () => {
@@ -346,4 +346,17 @@ test("restore keeps a saved tree that fits, and lays out an older split side by 
   assert.deepEqual(ids(kept), ["s3", "s1", "s2", "s4"]); // the list follows the tree
   const wrong = restore({ sessions, active: "s1", next: 5, layouts: { a: { axis: "row", ratio: 0.5, a: "s1", b: "s9" } } });
   assert.deepEqual(wrong.layouts.a, old.layouts.a);
+});
+
+test("the agents a session opens stack beside it, and stand alone when it is gone", () => {
+  const child = { parent: "s1", agent: "claude", state: "working" };
+  let state = add(add(EMPTY, "Claude Code"), "Claude Code"); // s2 is active
+  for (const id of ["agent-a", "agent-b"]) state = adopt(state, id, "Claude Code", child);
+  assert.deepEqual(state.sessions.map((s) => s.id), ["s1", "agent-a", "agent-b", "s2"]);
+  assert.equal(state.active, "s2");
+  const tree = state.layouts.s1;
+  assert.deepEqual([tree.axis, tree.a, tree.b.axis, tree.b.a, tree.b.b], ["row", "s1", "column", "agent-a", "agent-b"]);
+  const alone = adopt(state, "agent-c", "Claude Code", { ...child, parent: "s9" });
+  assert.equal(alone.sessions.at(-1).group, "agent-c");
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(alone))), JSON.parse(JSON.stringify(alone)));
 });

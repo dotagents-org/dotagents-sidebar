@@ -459,7 +459,32 @@ class SidebarView {
         this.exited(msg.id, msg.exitCode);
         if (this.terminals.get(msg.id)?.exited) this.post({ type: "stopped", id: msg.id });
         break;
+      case "child":
+        this.child(msg.id, msg.child);
+        break;
+      case "closed": // a child, by the agent that opened it
+        if (!this.session(msg.id)?.parent) break;
+        this.terminals.delete(msg.id);
+        this.update(sessions.close(this.state, msg.id));
+        this.refreshHistory();
+        break;
     }
+  }
+
+  // A session an agent opened with `dotagents agent` (the core's docs/host-protocol.md): the host runs it
+  // already, and the view shows it like any other. No child: it was restarted here, or in another window
+  // of this workspace, and is the person's from then on
+  child(id, child) {
+    const session = this.session(id);
+    if (!child) return session?.parent && this.update(sessions.remember(this.state, id, { parent: undefined, task: undefined }));
+    const { conversation, state: task } = child;
+    if (!session) this.update(sessions.adopt(this.state, id, agentOf({ provider: child.agent }).name, child));
+    else this.update(sessions.remember(this.state, id, { parent: child.parent, task, ...(conversation ? { conversation, guessed: false } : {}) }));
+    const terminal = this.terminal(id);
+    if (terminal.started && !terminal.exited) return;
+    Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
+    this.update(sessions.remember(this.state, id, { startedAt: terminal.startedAt }));
+    this.post({ type: "clear", id });
   }
 
   // The host stopped (killed, or the machine is low on memory): the agents stopped with it
@@ -502,6 +527,18 @@ class SidebarView {
     const orphans = this.context.workspaceState.get("orphans");
     const closed = new Set(Array.isArray(orphans) ? orphans : []);
     if (answer && closed.size) this.context.workspaceState.update("orphans", undefined); // kept for a host that answers
+    // The children closed, or opened, by their agents while the window was away
+    let state = this.state;
+    if (answer) for (const { id } of this.state.sessions.filter((s) => s.parent && !running[s.id])) state = sessions.close(state, id);
+    for (const [id, s] of Object.entries(running)) {
+      if (closed.has(id) || !s.child) continue;
+      if (!this.session(id)) state = sessions.adopt(state, id, agentOf({ provider: s.child.agent }).name, s.child);
+      else state = sessions.remember(state, id, { task: s.child.state, ...(s.child.conversation ? { conversation: s.child.conversation } : {}) });
+    }
+    if (state !== this.state) {
+      this.state = state;
+      this.context.workspaceState.update("sessions", state);
+    }
     for (const [id, s] of Object.entries(running)) {
       if (!this.session(id)) {
         if (closed.has(id)) this.send({ type: "kill", id });
@@ -527,7 +564,7 @@ class SidebarView {
     // Told by the hook: confirmed, also when it is the conversation a guess had found
     if (told && (told.conversation !== this.session(id).conversation || this.session(id).guessed !== false)) this.update(sessions.remember(this.state, id, { conversation: told.conversation, guessed: false }));
     if (this.hookFile(id)) sessionHook.forget(this.hookFile(id));
-    this.update(sessions.remember(this.state, id, { launch: crypto.randomBytes(4).toString("hex") }));
+    this.update(sessions.remember(this.state, id, { launch: crypto.randomBytes(4).toString("hex"), parent: undefined, task: undefined }));
     if (agent.id === "codex" && !fresh) this.dropClaimedGuesses(); // never resume another session's conversation
     // A Codex conversation only guessed from the rollouts is never resumed on its own: Codex's own
     // list of the folder's conversations asks which one, and its hook then tells the view
@@ -615,7 +652,8 @@ class SidebarView {
       file,
       args,
       cwd: this.session(id).resumeCwd || cwd(),
-      env: environment,
+      // So that `dotagents agent`, run in it, opens the agent beside it
+      env: { ...environment, DOTAGENTS_HOST_OWNER: hostOwner(this.windowId()), DOTAGENTS_HOST_SESSION: id },
       cols: terminal.size.cols,
       rows: terminal.size.rows,
       scrollback: terminalSettings().scrollback,

@@ -107,3 +107,19 @@ test("an open session's row takes the keyboard: Enter and Space open it, other k
   for (const key of ["Enter", " ", "a"]) row.keydown({ key, preventDefault() {} });
   assert.deepEqual(opened, ["s1", "s1"]);
 });
+
+test("a child's row says how its task is going while it runs", () => {
+  const list = element();
+  const context = vm.createContext({ document: { createElement: element, body: element() }, window: element(), agentRecent, setInterval() {}, clearInterval() {}, setTimeout() {} });
+  vm.runInContext(fs.readFileSync(new URL("../../webview/terminals/list.js", import.meta.url), "utf8"), context);
+  const session = { id: "agent-a", group: "s1", title: "Review", parent: "s1", task: "working" };
+  const view = vm.runInContext("agentList", context).create({ element: list, state: () => ({ sessions: [session], active: null }), colors: {}, kind: () => ({ name: "Codex" }), label: (s) => s.title, post() {} });
+  const label = () => list.children[1].children[0]["aria-label"];
+  view.running("agent-a", true);
+  assert.match(label(), /Working…$/);
+  session.task = "done";
+  view.running("agent-a", true);
+  assert.match(label(), /Done$/);
+  view.running("agent-a", false);
+  assert.match(label(), /Ended$/);
+});
