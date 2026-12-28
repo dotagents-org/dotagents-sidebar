@@ -12,9 +12,12 @@ const os = require("node:os");
 const path = require("node:path");
 const { API_VERSION, STARTING, createServerClient, readServer, refusal, startCommand } = require("./server-client.js");
 
-// The same folder as dotagents' stateDir.
+// The same folder as dotagents' stateDir: ~/.dotagents, or where earlier versions kept it while the state is
+// still there (dotagents install moves it).
 function stateDir(env = process.env, home = os.homedir()) {
-  return env.DOTAGENTS_STATE_DIR || path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "dotagents");
+  const earlier = path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "dotagents");
+  const inUse = ["workspaces.json", "accounts.json", "profiles.json"].some((name) => fs.existsSync(path.join(earlier, name)));
+  return env.DOTAGENTS_STATE_DIR || (inUse ? earlier : path.join(home, ".dotagents"));
 }
 
 // dotagents is set up on this side when it has profiles: then the accounts tab shows.

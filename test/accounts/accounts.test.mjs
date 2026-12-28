@@ -20,7 +20,15 @@ const data = {
 
 test("the accounts show where dotagents has profiles, and the server is found where dotagents start leaves it", () => {
   assert.equal(accounts.stateDir({ DOTAGENTS_STATE_DIR: "/state" }, "/home/me"), "/state");
-  assert.equal(accounts.stateDir({}, "/home/me"), path.join("/home/me", ".config", "dotagents"));
+  assert.equal(accounts.stateDir({}, "/home/me"), path.join("/home/me", ".dotagents"));
+  // Where earlier versions kept it, until install moves it
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "dotagents-sidebar-home-"));
+  const earlier = path.join(home, ".config", "dotagents");
+  fs.mkdirSync(path.join(earlier, "logs"), { recursive: true });
+  assert.equal(accounts.stateDir({}, home), path.join(home, ".dotagents"));
+  fs.writeFileSync(path.join(earlier, "profiles.json"), "{}");
+  assert.equal(accounts.stateDir({}, home), earlier);
+  fs.rmSync(home, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dotagents-sidebar-accounts-"));
   try {
     assert.equal(accounts.hasAccounts(dir), false);
