@@ -35,6 +35,10 @@ function view(kind, { picks = [], config = {}, storage, folder = true, workspace
       createOutputChannel: () => ({ appendLine() {}, dispose() { disposed++; } }),
       showInformationMessage: (text) => told.push(text),
       showWarningMessage: (text) => warned.push(text),
+      showInputBox: async (options) => {
+        asked.push({ options });
+        return picks.shift();
+      },
       // Each list answers with the item whose label the test gave, in order (undefined: Escape); a
       // function stands for what happens while the list is open, and returns the label
       showQuickPick: async (items, options) => {
@@ -63,7 +67,7 @@ function view(kind, { picks = [], config = {}, storage, folder = true, workspace
   view.state = sessions.add(view.state, kind === "terminal" ? "Terminal" : "Claude Code", kind);
   view.view = { webview: { postMessage: (msg) => messages.push(msg) } };
   const realHostClient = view.hostClient;
-  view.hostClient = { send: async (msg) => messages.push(msg), snapshot: async () => ({}), close() {} };
+  view.hostClient = { send: async (msg) => messages.push(msg), snapshot: async () => ({}), waitForStop: async () => {}, close() {} };
   return { view, realHostClient, messages, ran, asked, clipboard, told, warned, global, vscode, extension, disposed: () => disposed };
 }
 
@@ -298,6 +302,53 @@ test("a session ID the clipboard refuses says so", async () => {
   vscode.env.clipboard.writeText = async () => { throw new Error("denied"); };
   await sidebar.copySessionId({ webviewSection: "recent", conversation: "recent" });
   assert.deepEqual(warned, ["Could not copy the session ID."]);
+});
+
+test("Rename Session asks the agent to name its conversation, and the name shows once it has", async () => {
+  const { view: sidebar, messages, asked, warned } = view(undefined, { picks: ["  fix\n the\x1b login ", undefined, "  "] });
+  const { id } = sidebar.state.sessions[0];
+  Object.assign(sidebar.terminal(id), { started: true });
+  sidebar.state = sessions.remember(sessions.rename(sidebar.state, id, "an old label"), id, { title: "its topic" });
+  await sidebar.rename(id);
+  assert.equal(asked[0].options.value, "an old label");
+  assert.deepEqual(messages, [{ type: "rename", id, name: "fix the login" }], "in one line, with no control characters");
+  assert.equal(sidebar.session(id).name, "an old label", "nothing changes before the agent has it");
+  sidebar.onMessage({ type: "renamed", id, name: "fix the login", result: "renamed" });
+  assert.deepEqual([sidebar.session(id).name, sidebar.session(id).title], ["Claude Code", "fix the login"]);
+  messages.length = 0;
+  await sidebar.rename(id); // Escape
+  assert.equal(asked[1].options.value, "fix the login");
+  assert.deepEqual(messages, []);
+  sidebar.state = sessions.rename(sidebar.state, id, "an old label");
+  await sidebar.rename(id); // blank: the agent suggests one
+  assert.deepEqual(messages, [{ type: "rename", id, name: "" }]);
+  sidebar.onMessage({ type: "renamed", id, name: "", result: "renamed" });
+  assert.deepEqual([sidebar.session(id).name, sidebar.session(id).title], ["Claude Code", "fix the login"], "the title stays until the agent's comes");
+  assert.deepEqual(warned, []);
+});
+
+test("a rename the agent can't take changes nothing and says why", async () => {
+  const { view: sidebar, messages, warned } = view(undefined, { picks: ["a", "b"] });
+  const { id } = sidebar.state.sessions[0];
+  const before = sidebar.state;
+  await sidebar.rename(id); // not started
+  Object.assign(sidebar.terminal(id), { started: true, exited: true });
+  await sidebar.rename(id);
+  sidebar.onMessage({ type: "renamed", id, name: "a", result: "busy" });
+  sidebar.onMessage({ type: "renamed", id, name: "a", result: "unsent" });
+  sidebar.onMessage({ type: "renamed", id: "gone", name: "a", result: "renamed" });
+  assert.equal(sidebar.state, before);
+  assert.deepEqual(messages, []);
+  assert.deepEqual(warned.map((w) => /isn't running|has to be empty|didn't take/.exec(w)?.[0]), ["isn't running", "isn't running", "has to be empty", "didn't take"]);
+});
+
+test("a terminal's name is kept in the view", async () => {
+  const { view: sidebar, messages } = view("terminal", { picks: ["server", " "] });
+  const { id } = sidebar.state.sessions[0];
+  await sidebar.rename(id);
+  await sidebar.rename(id); // blank: ignored
+  assert.equal(sidebar.session(id).name, "server");
+  assert.equal(messages.some((m) => m.type === "rename"), false);
 });
 
 test("a Copy the clipboard refuses says so and leaves the selection", async () => {
@@ -583,12 +634,12 @@ test("a Codex conversation saved before the hook counts as a guess: Codex's list
     sidebar.dispose();
   }));
 
-test("a reload asks the host for as many lines of history as VS Code's own terminals keep", async () => {
+test("a reload asks the host for all the history, whatever VS Code's own terminals keep", async () => {
   const made = view(undefined, { config: { "terminal.integrated.persistentSessionScrollback": 256 } });
   let asked;
-  made.view.hostClient.snapshot = async (lines) => ((asked = lines), {});
+  made.view.hostClient.snapshot = async (...limit) => ((asked = limit), {});
   await made.view.replay();
-  assert.equal(asked, 256);
+  assert.deepEqual(asked, []);
 });
 
 test("a window with sessions greets the host as it starts, before its view is shown; one without them doesn't", () => {
@@ -667,6 +718,22 @@ test("Sessions starts open and keeps a boolean choice per workspace", async () =
   assert.equal(await reload(), true);
 });
 
+
+test("closing a session reads Recent again once its process ended, so it can be resumed at once", async () => {
+  const { view: sidebar } = view();
+  const stopped = Promise.withResolvers();
+  const asked = [];
+  sidebar.hostClient.waitForStop = (id) => (asked.push(id), stopped.promise);
+  let reads = 0;
+  sidebar.refreshHistory = async () => { reads++; };
+  const id = sidebar.state.active;
+  const closing = sidebar.close(id);
+  assert.deepEqual(asked, [id]);
+  assert.equal(reads, 1);
+  stopped.resolve();
+  await closing;
+  assert.equal(reads, 2);
+});
 
 test("a replay leaves another window's sessions on the same folder alone, and stops one this window closed while the host was away", async () => {
   const workspace = new Map();

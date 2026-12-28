@@ -225,6 +225,22 @@ const PAGE_MESSAGES = {
   title(msg) {
     if (this.session(msg.id).title !== msg.title) this.update(sessions.remember(this.state, msg.id, { title: String(msg.title).slice(0, 200) }));
   },
+  renamed(msg) {
+    // the answer to the rename an agent's session was asked for
+    const session = this.session(msg.id);
+    if (!session) return;
+    const agent = agentOf(session).name;
+    if (msg.result === "renamed") {
+      // The agent has the name now, and its title shows it: a name kept only here gives way
+      // (with no name given, whatever the agent picks comes with its title)
+      const next = sessions.rename(this.state, msg.id, agent);
+      this.update(msg.name ? sessions.remember(next, msg.id, { title: String(msg.name).slice(0, 200) }) : next);
+    } else if (msg.result === "busy") {
+      vscode.window.showWarningMessage(`Not renamed: ${agent}'s prompt has to be empty. Send or clear what is in it, or answer its question, and rename again.`);
+    } else {
+      vscode.window.showWarningMessage(`Not renamed: ${agent} didn't take the command. It may still be in its prompt.`);
+    }
+  },
   cwd(msg) {
     // the folder a terminal session's shell reported
     if (this.session(msg.id).kind === "terminal" && typeof msg.cwd === "string" && msg.cwd.length <= 1024 && this.session(msg.id).cwd !== msg.cwd) {
@@ -470,8 +486,8 @@ class SidebarView {
       this.context.workspaceState.update("sessions", this.state);
     }
     this.watchCodex(); // a Codex session found no conversation before the window reloaded
-    // As much history as VS Code's own terminals bring back after a reload
-    const answer = await this.hostClient.snapshot(vscode.workspace.getConfiguration("terminal.integrated").get("persistentSessionScrollback"));
+    // With all the history the host keeps of each screen
+    const answer = await this.hostClient.snapshot();
     const running = answer || {}; // none reached: nothing runs that the page could show
     const screens = {};
     const sizes = {}; // what size each screen was drawn at (a host from before this field has none)
@@ -744,8 +760,10 @@ class SidebarView {
     vscode.commands.executeCommand("dotagentsSidebar.view.focus");
   }
 
+  // Resolves once its process ended, with Recent read again: read before that, it still says running
   close(id = this.state.active) {
     if (!this.session(id)) return;
+    const stopped = this.hostClient.waitForStop(id);
     // Out of reach, the host keeps it running: the next replay stops it
     this.hostClient.send({ type: "kill", id }).catch(() => {
       const orphans = this.context.workspaceState.get("orphans");
@@ -762,6 +780,7 @@ class SidebarView {
     for (const name of names) if (name === `${id}.json` || name.startsWith(`${id}-`)) sessionHook.forget(path.join(this.hookFolder, name));
     this.update(sessions.close(this.state, id));
     this.refreshHistory();
+    return stopped.then(() => this.refreshHistory());
   }
 
   // Codex tells nothing of its conversation, so the sessions still without one look for it in the
@@ -826,8 +845,17 @@ class SidebarView {
   async rename(id = this.state.active) {
     const session = this.session(id);
     if (!session) return;
-    const name = await vscode.window.showInputBox({ prompt: "Session name", value: session.name });
-    if (name !== undefined && this.session(id)) this.update(sessions.rename(this.state, id, name));
+    // An agent's session shows the conversation's title, unless it has a name kept only here
+    const terminal = session.kind === "terminal";
+    const value = terminal || session.name !== agentOf(session).name ? session.name : session.title || "";
+    const answer = await vscode.window.showInputBox({ prompt: terminal ? "Session name" : `Session name (empty: ${agentOf(session).name} suggests one)`, value });
+    const name = answer?.replace(/[\s\p{Cc}]+/gu, " ").trim();
+    if (name === undefined || !this.session(id)) return; // Escape
+    if (terminal) return this.update(sessions.rename(this.state, id, name));
+    // The agent names its conversation (webview/terminals/view.js), and "renamed" comes back
+    const { started, exited } = this.terminal(id);
+    if (started && !exited) this.post({ type: "rename", id, name });
+    else vscode.window.showWarningMessage(`Not renamed: ${agentOf(session).name} isn't running in this session. Restart it and rename again.`);
   }
 
   async recolor(id = this.state.active) {
@@ -940,6 +968,7 @@ ${accounts ? `<div class="drawer-scrim"></div><section id="drawer" aria-label="A
 <script nonce="${nonce}" src="${uri("webview", "terminals", "links.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "cwd.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "title.js")}"></script>
+<script nonce="${nonce}" src="${uri("webview", "terminals", "prompt.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "canvas-font.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "recent.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "colors.js")}"></script>

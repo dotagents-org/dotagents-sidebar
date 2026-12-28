@@ -368,6 +368,22 @@
     settle = setTimeout(layoutAll, 100);
   }
 
+  // Gives the conversation its name in the agent itself, with the /rename both have. The command is
+  // pasted, which a question that opens meanwhile ignores, and Enter goes only once the prompt
+  // shows it whole. Says how it went: "renamed", "busy" (nothing was typed) or "unsent"
+  async function renameConversation(term, id, name) {
+    if (!term?.modes.bracketedPasteMode || !agentPrompt.empty(term.buffer.active)) return "busy";
+    const command = `/rename ${name}`.trim(); // with no name, the agent suggests one
+    term.paste(command);
+    for (let i = 0; i < 40; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      if (!agentPrompt.holds(term.buffer.active, command)) continue;
+      vscode.postMessage({ type: "input", id, data: "\r" });
+      return "renamed";
+    }
+    return "unsent";
+  }
+
   // What a session runs: the agent, or a terminal
   function kind(session) {
     return session.kind === "terminal" ? settings.terminal : agents[session.provider === "codex" ? "codex" : "claude"];
@@ -859,6 +875,10 @@
     },
     paste(msg) {
       terminals.get(msg.id)?.term.paste(msg.text);
+    },
+    async rename(msg) {
+      const result = await renameConversation(terminals.get(msg.id)?.term, msg.id, msg.name);
+      vscode.postMessage({ type: "renamed", id: msg.id, name: msg.name, result });
     },
     copiedDone(msg) {
       // Copied: the selection goes, as after Ctrl+C, when it is still the one that was copied

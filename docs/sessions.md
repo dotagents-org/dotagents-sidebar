@@ -46,6 +46,8 @@ The view uses `terminal.integrated.fontFamily`, `fontSize`, `lineHeight`, `lette
 
 Right-click a session for *Rename*, *Change Color* (the terminal panel's eight colors, or none), *Restart* and *Close*.
 
+*Rename* names the conversation in the agent itself, with its `/rename`, so the name is also in `claude --resume`, `codex resume` and `dotagents sessions`. It works while the agent works, but needs an empty prompt: with a draft in it, or a question open, the view types nothing and says so. Left empty, the agent finds the name: Claude Code takes one from the conversation, and Codex opens its own box with a suggestion. A terminal's name is kept only in the view.
+
 ## Terminal profiles
 
 *Claude Code* and *Codex* entries in the terminal panel's `⌄` menu open them in a regular terminal, with the same command and environment as the view.
@@ -60,7 +62,7 @@ Right-click a session for *Rename*, *Change Color* (the terminal panel's eight c
 | `dotagents-sidebar: Split Session...` | title strip's amber button, pane and session menus | Asks the side, then Claude Code, Codex or Terminal, and opens it beside the session |
 | `dotagents-sidebar: Restart Session` | title strip's green button, pane and session menus | A new process in the same conversation |
 | `dotagents-sidebar: Close Session` | title strip's red button, pane and session menus | Stops the agent and closes the session |
-| `dotagents-sidebar: Rename Session...` | pane and session menus | Names the session; the title shows it |
+| `dotagents-sidebar: Rename Session...` | pane and session menus | Names the conversation in the agent (`/rename`), or the terminal in the view |
 | `dotagents-sidebar: Change Session Color...` | pane and session menus | One of the terminal panel's colors, or none |
 | `dotagents-sidebar: Copy Session ID` | pane, session and recent menus | Copies the conversation's id, for `claude --resume <id>` or `codex resume <id>`; not in a terminal session |
 | Copy, Paste | pane menu | Copies the pane's selection, or pastes into it |

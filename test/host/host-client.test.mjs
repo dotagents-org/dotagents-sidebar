@@ -102,12 +102,12 @@ test("two sends at once share one connection to the host", async () => {
   assert.deepEqual(host.got.filter((m) => m.type === "input").map((m) => m.id), ["a", "b"]);
 });
 
-test("snapshot asks for the end of the history, returns the host's sessions, and its reply is not passed to onMessage", async () => {
+test("snapshot asks for all the history, returns the host's sessions, and its reply is not passed to onMessage", async () => {
   const state = tmp();
   const host = await standIn(state, { sessions: { s1: { screen: "x", running: true } } });
   const { client, got } = make(state);
-  assert.deepEqual(Object.keys(await client.snapshot(100)), ["s1"]);
-  assert.deepEqual(host.got.at(-1), { type: "snapshot", scrollback: 100 });
+  assert.deepEqual(Object.keys(await client.snapshot()), ["s1"]);
+  assert.deepEqual(host.got.at(-1), { type: "snapshot" });
   assert.equal(got.some((m) => m.type === "snapshot"), false);
 });
 
