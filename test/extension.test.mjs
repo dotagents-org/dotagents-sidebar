@@ -11,6 +11,11 @@ const { AGENTS, command, conversationArgs, env, terminalCommand } = require("../
 const sessionHook = require("../src/sessions/session-hook.js");
 const { sessionAction } = require("../src/sessions/actions.js");
 
+// Never this machine's accounts: a state folder of the tests' own, with no account chosen
+const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "dotagents-sidebar-state-"));
+process.env.DOTAGENTS_STATE_DIR = stateDir;
+process.on("exit", () => fs.rmSync(stateDir, { recursive: true, force: true }));
+
 // Load the real view with VS Code and logging replaced; keep its class private in production.
 function view(kind, { picks = [], config = {}, storage, folder = true, workspace = new Map() } = {}) {
   const messages = [];
@@ -103,6 +108,26 @@ for (const kind of [undefined, "terminal"]) {
     sidebar.dispose();
   });
 }
+
+test("an agent starts in the current account's folder, chosen again at each start; a terminal doesn't", async (t) => {
+  const file = path.join(stateDir, "current.json");
+  t.after(() => fs.rmSync(file));
+  const choose = (folder) => fs.writeFileSync(file, JSON.stringify({ version: 1, claude: { profile: "x", env: { CLAUDE_CONFIG_DIR: folder } } }));
+  const started = async (kind) => {
+    const { view: sidebar, messages } = view(kind);
+    const id = sidebar.state.active;
+    sidebar.terminal(id).size = { cols: 80, rows: 24 };
+    sidebar.start(id);
+    await Promise.resolve();
+    sidebar.dispose();
+    return messages.find((m) => m.type === "create").env.CLAUDE_CONFIG_DIR;
+  };
+  choose("/home/me/.claude-personal");
+  assert.equal(await started(), "/home/me/.claude-personal");
+  assert.equal(await started("terminal"), process.env.CLAUDE_CONFIG_DIR);
+  choose("/home/me/.claude-other");
+  assert.equal(await started(), "/home/me/.claude-other");
+});
 
 test("the host client greets dotagents' host as the workspace, and passes the host's messages and loss to the view", () => {
   const made = view();

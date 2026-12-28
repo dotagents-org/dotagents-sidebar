@@ -16,6 +16,7 @@ const colors = require("./shared/colors.js");
 const sessionHook = require("./sessions/session-hook.js");
 
 const { startAccounts, stateDir } = require("./accounts/accounts.js");
+const { accountEnv } = require("./accounts/current.js");
 const SKIP_SHELL = require("./skip-shell.json");
 const { contributes } = require("../package.json");
 
@@ -547,7 +548,7 @@ class SidebarView {
     Object.assign(terminal, { started: true, exited: false, resume, startedAt });
     const hook = this.hook(id, agent);
     const { file, args } = command(process.platform, agent, [...hook.args, ...(guessed ? ["resume"] : conversationArgs(agent, conversation, resume))]);
-    this.createProcess(id, terminal, file, args, hook.env);
+    this.createProcess(id, terminal, file, args, { ...accountEnv(env(process.env), agent.id, stateDir()), ...hook.env });
   }
 
   // An id for a window with no folder, kept in its own state across reloads
@@ -606,7 +607,7 @@ class SidebarView {
     this.createProcess(id, terminal, file, args);
   }
 
-  createProcess(id, terminal, file, args, extraEnv = {}) {
+  createProcess(id, terminal, file, args, environment = env(process.env)) {
     this.post({ type: "clear", id });
     this.send({
       type: "create",
@@ -614,7 +615,7 @@ class SidebarView {
       file,
       args,
       cwd: this.session(id).resumeCwd || cwd(),
-      env: { ...env(process.env), ...extraEnv },
+      env: environment,
       cols: terminal.size.cols,
       rows: terminal.size.rows,
       scrollback: terminalSettings().scrollback,

@@ -129,12 +129,12 @@ function pickItems(data) {
       profile: p.name,
       provider: id,
       description: [PROVIDERS[id].title, usageText(p)].filter(Boolean).join("  "),
-      detail: sides.length ? `in the slot on ${sides.join(" and ")}` : p.avatar === "error" ? "no login here" : "",
+      detail: sides.length ? `current on ${sides.join(" and ")}` : p.avatar === "error" ? "no login here" : "",
     };
   });
 }
 
-// The status bar's current account may be in just one slot. Switching targets every side.
+// The status bar's current account may be so on just one side. Switching targets every side.
 function inEverySlot(data, { provider, profile }) {
   const sides = data?.sides || [];
   const slots = data?.slots?.[provider];
@@ -225,9 +225,9 @@ function startAccounts(vscode, context) {
     if (!pick || inEverySlot(data, pick)) return;
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `dotagents: switching to ${pick.profile}` }, async () => {
       const result = await act("switch", { profile: pick.profile, provider: pick.provider });
-      const next = result.next || ""; // only when a slot changed
+      const next = result.next || ""; // only when the account changed
       if (result.ok) vscode.window.showInformationMessage(`dotagents: ${result.detail || `now ${pick.profile}`}${next ? `. ${next}` : ""}`);
-      // A switch can change this side's slot and then fail on the other: the next step still holds here
+      // A switch can change this side's account and then fail on the other: the next step still holds here
       else vscode.window.showErrorMessage(`dotagents: ${result.detail || "the switch failed"}${result.next ? `. ${result.next}` : ""}`);
     });
   }

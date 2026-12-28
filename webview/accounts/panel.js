@@ -1,5 +1,5 @@
 // The accounts tab's panel: draws the usage JSON of `dotagents start` (every profile, the account
-// in each side's slot), which the extension (src/accounts/accounts.js) posts, and asks it for the actions.
+// current on each side), which the extension (src/accounts/accounts.js) posts, and asks it for the actions.
 "use strict";
 
 (() => {
@@ -80,7 +80,7 @@
     shown = { root, data, act, providers };
     const redraw = () => render(shown.root, shown.data, shown);
     const now = Date.now();
-    // The slots per provider (apiVersion 3): { claude: { WSL: "work" }, chatgpt: { ... } }.
+    // Each side's current account, per provider (slots, apiVersion 3): { claude: { WSL: "work" }, chatgpt: { ... } }.
     const slotsOf = (p) => (data.slots && data.slots[p.provider || "claude"]) || {};
     const sides = data.sides || [];
     // key: which button shows the action under way; one action at a time.
