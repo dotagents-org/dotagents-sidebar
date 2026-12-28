@@ -67,8 +67,8 @@ test("deleting confirms, closes the selected session first and reports the core 
   assert.equal(calls[0][1].modal, true);
   assert.match(calls[0][0], /forever/);
   assert.deepEqual(calls.slice(1), [
-    ["local"], "s1", ["POST", "/api/sessions/delete", { id: "local", agent: "claude", side: "WSL" }, { timeout: 150_000 }],
-    ["The session was closed, but the conversation is still running. Try Delete Session again from Recent after it stops."], [], "refresh",
+    ["local"], "s1", ["POST", "/api/sessions/delete", { id: "local", agent: "claude", side: "WSL", confirmed: true }, { timeout: 150_000 }],
+    ["The session was closed, but its conversation was not deleted: still running. Try Delete Session again from Recent."], [], "refresh",
   ]);
 });
 

@@ -331,11 +331,17 @@ class SidebarView {
     if (this.accounts) this.context.subscriptions.push(this.accounts.subscription);
   }
 
-  // A click can arrive before the next listing. A read started before deletion is stale too.
+  // The row leaves the page now, not seconds later with the next listing. A read started before the
+  // deletion is stale too.
   forgetConversation({ id, agent, side }) {
     const keep = (row) => row.id !== id || row.provider !== agent || (side && row.side !== side);
     this.historyRequest++;
     this.history = this.history.filter(keep);
+    this.postHistory(this.history);
+  }
+
+  postHistory(rows) {
+    this.post({ type: "history", rows: rows?.map(({ cwd, started, ...row }) => row), open: this.context.workspaceState.get("recentOpen", false) });
   }
 
   async refreshHistory() {
@@ -351,7 +357,7 @@ class SidebarView {
       if (request !== this.historyRequest) return;
       const rows = records && history.excludePending(records, codexSessions.pending(this.state.sessions));
       this.history = rows || [];
-      this.post({ type: "history", rows: rows?.map(({ cwd, started, ...row }) => row), open: this.context.workspaceState.get("recentOpen", false) });
+      this.postHistory(rows);
     } catch {
       if (request !== this.historyRequest) return;
       this.post({ type: "history", rows: [], failed: true, open: this.context.workspaceState.get("recentOpen", false) });
