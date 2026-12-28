@@ -62,6 +62,7 @@ cd dotagents-sidebar
 npm install
 npm test # node:test, test/*.test.mjs
 npm run package # writes dotagents-sidebar.vsix
+npm run install-build # from WSL: builds the next 0.1.0-dev.N and installs it on WSL and Windows (-- --dry-run says which)
 ```
 
 To debug, open the folder in VS Code and press <kbd>F5</kbd> to start an Extension Development Host. The tests cover what the extension decides without VS Code (sessions, the agent, keys, the accounts' status bar and the switch list, the manifest against the code); the rest is checked by hand in VS Code. CI runs the tests and packages the `.vsix` on every push.
