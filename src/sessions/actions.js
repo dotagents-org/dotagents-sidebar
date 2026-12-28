@@ -52,7 +52,7 @@ async function sessionAction(vscode, view, action, menu) {
   if (action === "delete") {
     const yes = await window.showWarningMessage(
       `Delete this ${agent} conversation on ${side || "this machine"} forever?`,
-      { modal: true, detail: `${id}\nThis closes the session if open and permanently deletes the conversation. This cannot be undone.` },
+      { modal: true, detail: `${id}\n${menu.webviewSection === "session" ? "This closes the session and permanently deletes the conversation." : "This permanently deletes the conversation. If it is open in another window or terminal, close it there first."} This cannot be undone.` },
       "Delete Session"
     );
     if (yes !== "Delete Session" || view.working.has(id)) return;
@@ -67,11 +67,11 @@ async function sessionAction(vscode, view, action, menu) {
   try {
     const closing = action === "delete" && menu.webviewSection === "session";
     if (closing) await view.close(menu.sessionId);
-    const body = action === "archive" ? { ...selected, under: folder.fsPath } : selected;
+    const body = action === "archive" ? { ...selected, under: folder.fsPath } : { ...selected, confirmed: true };
     const { ok, status, json } = await api.client.call("POST", `/api/sessions/${action}`, body, { timeout: 150_000 });
     const reason = json ? refusal(json) : "No response from dotagents.";
     if (closing && status === 409) {
-      window.showWarningMessage("The session was closed, but the conversation is still running. Try Delete Session again from Recent after it stops.");
+      window.showWarningMessage(`The session was closed, but its conversation was not deleted: ${reason || json.detail}. Try Delete Session again from Recent.`);
     } else if (!ok || reason || !json.ok) window.showWarningMessage(reason || json.detail || `Could not ${action} the session.`);
     else if (action === "archive") {
       window.showInformationMessage(`Session archived to ${json.path}`, "Open File").then((choice) => {
