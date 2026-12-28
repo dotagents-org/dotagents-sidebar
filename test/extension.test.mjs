@@ -783,6 +783,9 @@ test("an agent opened by a session shows beside it, running, and the session you
   assert.equal(sidebar.session("agent-a").task, "error");
   assert.equal(sidebar.terminal("agent-a").exited, true);
   assert.equal(messages.filter((m) => m.type === "clear").length, 1);
+  // Opened again for the next message, in the pane it has
+  sidebar.onHost({ type: "child", id: "agent-a", child: CHILD, opened: true });
+  assert.deepEqual([messages.at(-2).type, messages.at(-1)], ["clear", { type: "resize", id: "agent-a", cols: 90, rows: 30 }]);
   sidebar.onHost({ type: "closed", id: "agent-a" });
   assert.deepEqual(sidebar.state.sessions.map((s) => s.id), ["s1"]);
   sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, state: "error" } });
@@ -819,6 +822,15 @@ test("after a reload the children are the ones the host runs", async () => {
   sidebar.hostClient.snapshot = async () => ({});
   await sidebar.replay();
   assert.deepEqual(sidebar.state.sessions.map((s) => [s.id, s.parent, s.task]), [["s1", undefined, undefined], ["agent-new", undefined, undefined]]);
+});
+
+test("when the host stops, the children are sessions to resume, and a reload keeps them", async () => {
+  const { view: sidebar } = view();
+  sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, conversation: "abc" }, opened: true });
+  sidebar.onHostLost();
+  sidebar.hostClient.snapshot = async () => ({ s1: { running: true, screen: "" } }); // only the one resumed
+  await sidebar.replay();
+  assert.deepEqual(sidebar.state.sessions.map((s) => [s.id, s.parent, s.task]), [["s1", undefined, undefined], ["agent-a", undefined, undefined]]);
 });
 
 // The real view and the real actions, against a core that keeps its conversations in a list

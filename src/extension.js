@@ -486,6 +486,7 @@ class SidebarView {
     Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
     this.update(sessions.remember(this.state, id, { startedAt: terminal.startedAt }));
     this.post({ type: "clear", id });
+    if (session) this.send({ type: "resize", id, ...terminal.size }); // its pane is there and says its size only when it changes
   }
 
   // The host stopped (killed, or the machine is low on memory): the agents stopped with it
@@ -496,6 +497,8 @@ class SidebarView {
       this.post({ type: "stopped", id });
       this.post({ type: "output", id, data: notice("The agents' host stopped. Press Enter to resume the session.") });
     }
+    // Nothing directs the agents a session opened any more: they are sessions to resume, like it
+    for (const { id } of this.state.sessions.filter((s) => s.parent)) this.update(sessions.remember(this.state, id, { parent: undefined, task: undefined }));
   }
 
   onMessage(msg) {
