@@ -77,19 +77,20 @@ test("the title strip's buttons run only the commands it draws", () => {
   assert.deepEqual(ran, [["dotagentsSidebar.new.codex"], ["dotagentsSidebar.split"], ["dotagentsSidebar.restart"]]);
 });
 
-test("the panel takes the empty editor area's place only once the last file closes, in view and with the setting on", async (t) => {
+test("the panel takes the empty editor area's place only once the last file closes, in view and with the setting on", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const after = ({ on = true, visible = true, closed = [{}], left = [] }) => {
+  const after = ({ on = true, visible = true, closed = [{}], left = [], disposed = false }) => {
     const { view: sidebar, vscode, ran } = view(undefined, { config: { "dotagentsSidebar.maximizePanelWithoutFiles": on } });
     sidebar.view.visible = visible;
     vscode.window.tabGroups = { all: [{ tabs: [] }, { tabs: left }] };
     sidebar.onTabs({ closed });
     sidebar.onTabs({ closed });
+    if (disposed) sidebar.dispose();
     t.mock.timers.tick(100);
     return ran;
   };
   assert.deepEqual(after({}), [["workbench.action.toggleMaximizedPanel"]]);
-  for (const kept of [{ on: false }, { visible: false }, { closed: [] }, { left: [{}] }]) assert.deepEqual(after(kept), []);
+  for (const kept of [{ on: false }, { visible: false }, { closed: [] }, { left: [{}] }, { disposed: true }]) assert.deepEqual(after(kept), []);
 });
 
 test("a message of an unknown type, or named like an inherited key, is ignored", () => {

@@ -415,8 +415,9 @@ class SidebarView {
   }
 
   // In the panel, take the empty editor area's place once the last file closes. VS Code only has the
-  // toggle, but opening a file always shows the editor area, so here the panel isn't maximized yet;
-  // the wait lets a tab that replaces the closed one open.
+  // toggle and doesn't tell the state, but opening a file shows the editor area, so here the panel
+  // isn't maximized yet. The exception: maximized by hand over an open file, closing that file
+  // brings the empty area back. The wait lets a tab that replaces the closed one open.
   onTabs({ closed }) {
     if (!closed.length || !vscode.workspace.getConfiguration("dotagentsSidebar").get("maximizePanelWithoutFiles")) return;
     clearTimeout(this.emptied);
@@ -940,6 +941,7 @@ class SidebarView {
   // The window is reloading or closing: let go of the host, which keeps the agents running
   dispose() {
     clearInterval(this.watching);
+    clearTimeout(this.emptied);
     // The host first: its channel closes even if anything after this fails
     this.hostClient.close();
     this.log.dispose();
