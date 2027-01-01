@@ -1,6 +1,6 @@
 # Accounts
 
-With [dotagents](https://github.com/dotagents-org/dotagents-core), one person holds several Claude accounts (and, with the Codex support, ChatGPT accounts for Codex) on one machine: each signed in in a folder of its own, `dotagents switch` chooses the one new sessions open in, and `dotagents usage` says how much of each plan is used. The view shows the same, live, and switches.
+The view shows the Claude and ChatGPT accounts [dotagents](https://github.com/dotagents-org/dotagents-core) knows, with how much of each plan is used. One account per provider is the normal case: the ones signed in in `~/.claude` and `~/.codex`. With several, each is signed in in a folder of its own, and the view also switches the one new sessions open in.
 
 ## When it shows
 
