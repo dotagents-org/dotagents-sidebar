@@ -17,7 +17,7 @@ const { API_VERSION, STARTING, createServerClient, readServer, refusal, startCom
 // still there (dotagents install moves it).
 function stateDir(env = process.env, home = os.homedir()) {
   const earlier = path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "dotagents");
-  const inUse = ["workspaces.json", "accounts.json", "profiles.json"].some((name) => fs.existsSync(path.join(earlier, name)));
+  const inUse = ["workspaces.json", "profiles.json"].some((name) => fs.existsSync(path.join(earlier, name)));
   return env.DOTAGENTS_STATE_DIR || (inUse ? earlier : path.join(home, ".dotagents"));
 }
 
