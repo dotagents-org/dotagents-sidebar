@@ -49,6 +49,7 @@ function quote(platform, arg) {
 
 function command(platform, agent, args = []) {
   const rest = args.map((arg) => quote(platform, arg));
+  if (agent.id === "codex") rest.unshift("--no-alt-screen"); // let the terminal keep the history and handle the mouse wheel
   if (platform === "win32") {
     // Only an application (.exe, .cmd): npm puts a codex.ps1 beside codex.cmd, and PowerShell, which
     // would pick the .ps1, refuses it where scripts are blocked
