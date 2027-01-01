@@ -461,7 +461,7 @@ class SidebarView {
   terminal(id) {
     let terminal = this.terminals.get(id);
     if (!terminal) {
-      terminal = { started: false, exited: false, resume: false, startedAt: 0, size: { cols: 80, rows: 24 } };
+      terminal = { started: false, exited: false, startedAt: 0, size: { cols: 80, rows: 24 } };
       this.terminals.set(id, terminal);
     }
     return terminal;
@@ -508,7 +508,7 @@ class SidebarView {
     else this.update(sessions.remember(this.state, id, { parent: child.parent, task, ...(conversation ? { conversation, guessed: false } : {}) }));
     if (!opened) return;
     const terminal = this.terminal(id);
-    Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
+    Object.assign(terminal, { started: true, exited: false, startedAt: Date.now() });
     this.update(sessions.remember(this.state, id, { startedAt: terminal.startedAt }));
     this.post({ type: "clear", id });
     if (session) this.send({ type: "resize", id, ...terminal.size }); // its pane is there and says its size only when it changes
@@ -589,23 +589,23 @@ class SidebarView {
     this.accountsAsked = false;
   }
 
-  start(id, fresh = false) {
+  start(id) {
     const terminal = this.terminal(id);
     if (this.session(id).kind === "terminal") return this.startTerminal(id, terminal);
     // Open the session's conversation again; the first time, a new one with an id of our own
     const agent = agentOf(this.session(id));
-    const told = this.told(id, fresh);
+    const told = this.told(id);
     // Told by the hook: confirmed, also when it is the conversation a guess had found
     if (told && (told.conversation !== this.session(id).conversation || this.session(id).guessed !== false)) this.update(sessions.remember(this.state, id, { conversation: told.conversation, guessed: false }));
     if (this.hookFile(id)) sessionHook.forget(this.hookFile(id));
     this.update(sessions.remember(this.state, id, { launch: crypto.randomBytes(4).toString("hex"), parent: undefined, task: undefined }));
-    if (agent.id === "codex" && !fresh) this.dropClaimedGuesses(); // never resume another session's conversation
+    if (agent.id === "codex") this.dropClaimedGuesses(); // never resume another session's conversation
     // A Codex conversation only guessed from the rollouts is never resumed on its own: Codex's own
     // list of the folder's conversations asks which one, and its hook then tells the view
     // A conversation from before the hook (saved with no guessed at all) counts as a guess too
-    const guessed = agent.id === "codex" && !fresh && this.session(id).guessed !== false && this.session(id).conversation;
+    const guessed = agent.id === "codex" && this.session(id).guessed !== false && this.session(id).conversation;
     if (guessed) this.update(sessions.remember(this.state, id, { conversation: undefined, guessed: false }));
-    let conversation = fresh ? undefined : this.session(id).conversation;
+    let conversation = this.session(id).conversation;
     const resume = !!conversation;
     const startedAt = Date.now();
     if (agent.id === "codex") {
@@ -616,7 +616,7 @@ class SidebarView {
       if (!conversation) conversation = newConversation();
       this.update(sessions.remember(this.state, id, { conversation, startedAt }));
     }
-    Object.assign(terminal, { started: true, exited: false, resume, startedAt });
+    Object.assign(terminal, { started: true, exited: false, startedAt });
     const hook = this.hook(id, agent);
     const { file, args } = command(process.platform, agent, [...hook.args, ...(guessed ? ["resume"] : conversationArgs(agent, conversation, resume))]);
     this.createProcess(id, terminal, file, args, { ...accountEnv(env(process.env), agent.id, stateDir()), ...hook.env });
@@ -640,12 +640,10 @@ class SidebarView {
   }
 
   // The conversation the session's agent said it was in last, which wins over the one the view
-  // remembers: Claude Code moves to another one on /clear or /resume, and Codex picks its own. A
-  // fresh start forgets it
-  told(id, fresh) {
+  // remembers: Claude Code moves to another one on /clear or /resume, and Codex picks its own.
+  told(id) {
     const file = this.hookFile(id);
     if (!file) return undefined;
-    if (fresh) return sessionHook.forget(file);
     return sessionHook.read(file);
   }
 
@@ -672,7 +670,7 @@ class SidebarView {
   }
 
   startTerminal(id, terminal) {
-    Object.assign(terminal, { started: true, exited: false, resume: false, startedAt: Date.now() });
+    Object.assign(terminal, { started: true, exited: false, startedAt: Date.now() });
     this.update(sessions.remember(this.state, id, { cwd: cwd(), startedAt: terminal.startedAt })); // until the shell says where it is
     const { file, args } = terminalCommand(process.platform, process.env);
     this.createProcess(id, terminal, file, args);
@@ -707,8 +705,6 @@ class SidebarView {
     const agent = agentOf(this.session(id));
     // Leaving the agent closes its session, like a shell closes its terminal
     if (exitCode === 0) return this.close(id);
-    // Even a transcript listed in Recent can disappear before the agent opens it.
-    if (terminal.resume && Date.now() - terminal.startedAt < 5000) return this.start(id, true);
     terminal.exited = true;
     // 127 is bash's "command not found"
     const reason =

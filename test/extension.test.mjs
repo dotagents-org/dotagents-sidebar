@@ -521,7 +521,7 @@ test("an agent starts with the session hook and the file it writes to", () =>
     sidebar.dispose();
   }));
 
-test("Claude Code resumes the conversation its hook told last, as after /clear, and a fresh start forgets it", () =>
+test("Claude Code resumes the conversation its hook told last, as after /clear, and retries it after a failed resume", () =>
   withStorage(async (storage) => {
     const { view: sidebar, messages } = view(undefined, { storage });
     const id = sidebar.state.active;
@@ -542,10 +542,13 @@ test("Claude Code resumes the conversation its hook told last, as after /clear, 
     sidebar.restart(id);
     await Promise.resolve();
     assert.equal(sidebar.session(id).conversation, "cleared-1");
-    sidebar.start(id, true);
+    sidebar.exited(id, 1);
     await Promise.resolve();
-    assert.equal(fs.existsSync(sidebar.hookFile(id)), false);
-    assert.notEqual(sidebar.session(id).conversation, "cleared-1");
+    assert.equal(sidebar.terminal(id).exited, true);
+    assert.equal(sidebar.session(id).conversation, "cleared-1");
+    sidebar.onMessage({ type: "input", id, data: "\r" });
+    await Promise.resolve();
+    assert.match(messages.at(-1).args.at(-1), /--resume cleared-1$/);
     sidebar.close(id);
     sidebar.dispose();
   }));

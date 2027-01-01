@@ -72,6 +72,8 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
+- A failed resume keeps the conversation. Press Enter to retry it, even if the agent exited immediately.
+
 - **A session just closed can be resumed from Recent at once.** Recent is read again when the session's process ends, not only as it is closed, when the process was still there and the click answered *This conversation is already running in another window or terminal*. It needs the dotagents that stops counting a session just closed as running.
 - **Codex titles keep their punctuation and braille text.** The sidebar removes only the delimited spinner and recording marker at the start of the title, and compares the remaining project segment as written.
 
