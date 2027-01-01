@@ -53,23 +53,29 @@ const loginProblem = (p) => (p.avatar === "error" ? p.error || `no login here, r
 
 // An account in the status bar, as parts with a tone each, since an item has one color: the
 // provider's mark, with the plan only when the provider has several accounts, then each window's
-// label and percentage, from 70% on in the level's color with ↻ and the time to the reset.
-// [mark]  5h 79% ↻ 3h17m  7d 38%
+// label, its 8-cell bar (used in ━ in the level's color, the rest in ─) and its percentage in the
+// level's color, from 70% on with ↻ and the time to the reset.
+// [mark]  5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%
 function parts(profile, several, now = Date.now()) {
   const mark = `$(${PROVIDERS[providerOf(profile)].icon})`;
-  const out = [{ text: several && plan(profile) ? `${mark} ${plan(profile)}` : mark, tone: "ok" }];
+  const out = [{ text: several && plan(profile) ? `${mark} ${plan(profile)}` : mark, tone: "mark" }];
   if (loginProblem(profile)) return [...out, { text: "sign in", tone: "high" }];
   const windows = mainWindows(profile);
   if (!windows.length) return [...out, { text: "no data", tone: "label" }];
   for (const w of windows) {
     const reset = w.pct >= 70 && w.resetsAt ? ` ↻ ${shortSpan(Date.parse(w.resetsAt) - now)}` : "";
-    out.push({ text: label(w), tone: "label" }, { text: `${w.pct}%${reset}`, tone: level(w.pct) });
+    const used = Math.max(0, Math.min(8, Math.round((w.pct / 100) * 8)));
+    const tone = level(w.pct);
+    out.push({ text: label(w), tone: "label" });
+    if (used) out.push({ text: "━".repeat(used), tone });
+    if (used < 8) out.push({ text: "─".repeat(8 - used), tone: "track" });
+    out.push({ text: `${w.pct}%${reset}`, tone });
   }
   return out;
 }
 
-// The theme's color of each tone, the panel's; "ok" has none and takes the status bar's own.
-const TONES = { label: "descriptionForeground", warn: "charts.orange", high: "charts.red" };
+// The theme's color of each tone, the panel's. The mark has its provider's.
+const TONES = { label: "descriptionForeground", track: "disabledForeground", ok: "charts.green", warn: "charts.orange", high: "charts.red" };
 
 // Names and emails are data: none of their characters is Markdown in the tooltip.
 const plain = (text) => String(text).replace(/[!-/:-@[-`{-~]/g, "\\$&");
@@ -100,7 +106,7 @@ const known = (data) => ({ ...data, profiles: data.profiles.filter((p) => provid
 
 // What the panel needs of the table (it runs in a webview and can't require): each provider's account
 // name, tool and mark.
-const panelProviders = Object.fromEntries(Object.entries(PROVIDERS).map(([id, { title, agent, mark, plans }]) => [id, { title, agent, mark, plans }]));
+const panelProviders = Object.fromEntries(Object.entries(PROVIDERS).map(([id, { title, agent, mark, color, plans }]) => [id, { title, agent, mark, color, plans }]));
 
 // The providers that have a profile, Claude first.
 const providersOf = (data) => Object.keys(PROVIDERS).filter((id) => data.profiles.some((p) => providerOf(p) === id));
@@ -109,9 +115,9 @@ const providersOf = (data) => Object.keys(PROVIDERS).filter((id) => data.profile
 // would override the parts' colors. `view` is forProvider's.
 function statusFor(view, now = Date.now()) {
   const current = view.profiles.find((p) => p.name === view.current?.profile) || view.profiles[0];
-  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "ok" }], title: "dotagents", tooltip: "No profile yet: dotagents profile add <name>" };
-  const { title } = PROVIDERS[providerOf(current)];
-  return { parts: parts(current, view.profiles.length > 1, now), title, tooltip: tooltipFor(title, view.profiles, current, now) };
+  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "mark" }], title: "dotagents", tooltip: "No profile yet: dotagents profile add <name>" };
+  const { title, color } = PROVIDERS[providerOf(current)];
+  return { parts: parts(current, view.profiles.length > 1, now), title, color, tooltip: tooltipFor(title, view.profiles, current, now) };
 }
 
 // Every group of the status bar, one per provider, Claude first: Claude's even with no profile
@@ -182,7 +188,7 @@ function startAccounts(vscode, context) {
   // groups stay together whatever their length.
   const items = [];
   function showGroups(groups) {
-    const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, title: n === 0 ? g.title : "", tooltip: g.tooltip })));
+    const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, title: n === 0 ? g.title : "", color: g.color, tooltip: g.tooltip })));
     while (items.length < list.length) {
       const item = vscode.window.createStatusBarItem(`dotagentsSidebar.account.${items.length}`, vscode.StatusBarAlignment.Right, 100);
       item.name = "Account";
@@ -192,7 +198,7 @@ function startAccounts(vscode, context) {
       const entry = list[n];
       if (!entry) return item.hide();
       item.text = entry.text;
-      item.color = TONES[entry.tone] && new vscode.ThemeColor(TONES[entry.tone]);
+      item.color = entry.tone === "mark" ? entry.color : new vscode.ThemeColor(TONES[entry.tone]);
       item.tooltip = entry.tooltip;
       item.command = "dotagentsSidebar.showAccounts";
       // The mark alone says nothing to a screen reader

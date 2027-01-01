@@ -26,7 +26,7 @@
       { class: "window" },
       el("span", { class: "label" }, label(w)),
       el("span", { class: `bar ${level(w.pct)}` }, el("span", { style: { width: `${Math.max(0, Math.min(100, w.pct))}%` } })),
-      el("span", { class: "pct" }, `${w.pct}%`),
+      el("span", { class: `pct ${level(w.pct)}` }, `${w.pct}%`),
       el("span", { class: "reset muted" }, reset)
     );
   }
@@ -124,12 +124,12 @@
       .map((id) => ({ id, profiles: data.profiles.filter((p) => (p.provider || "claude") === id).sort((a, b) => a.name.localeCompare(b.name)) }))
       .filter((g) => g.profiles.length);
     const blocks = groups.map(({ id, profiles }) => {
-      const { title, mark } = providers[id];
+      const { title, mark, color } = providers[id];
       const alone = profiles.length === 1;
       return el(
         "section",
         { class: "provider", "aria-label": title },
-        el("div", { class: "heading" }, icon([mark]), el("span", {}, title), alone && el("span", { class: "muted" }, planOf(profiles[0]))),
+        el("div", { class: "heading" }, el("span", { class: "mark", style: { color: color || "" } }, icon([mark])), el("span", {}, title), alone && el("span", { class: "muted" }, planOf(profiles[0]))),
         alone ? only(profiles[0]) : el("div", { class: "accounts", role: "group", "aria-label": `${title} account for new sessions` }, ...profiles.map(choice))
       );
     });

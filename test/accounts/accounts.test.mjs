@@ -62,19 +62,25 @@ test("the status bar shows the only account's usage after the provider's mark: n
   const groups = accounts.groupsFor(one, NOW);
   assert.equal(groups.length, 1, "one provider, one group");
   assert.deepEqual(groups[0].parts, [
-    { text: "$(dotagents-claude)", tone: "ok" },
+    { text: "$(dotagents-claude)", tone: "mark" },
     { text: "5h", tone: "label" },
+    { text: "━━━━━━", tone: "warn" },
+    { text: "──", tone: "track" },
     { text: "79% ↻ 3h17m", tone: "warn" },
     { text: "7d", tone: "label" },
+    { text: "━━━", tone: "ok" },
+    { text: "─────", tone: "track" },
     { text: "38%", tone: "ok" },
   ]);
 });
 
 test("a window says its reset from 70 percent and turns red at 90", () => {
   const resetsAt = "2026-11-12T13:00:00Z";
-  const shown = (pct) => withOne({ windows: [{ kind: "session", pct, resetsAt }] }).parts[2];
+  const shown = (pct) => withOne({ windows: [{ kind: "session", pct, resetsAt }] }).parts.at(-1);
   assert.deepEqual(shown(69), { text: "69%", tone: "ok" });
   assert.deepEqual(shown(70), { text: "70% ↻ 1h00m", tone: "warn" });
+  const bar = (pct) => withOne({ windows: [{ kind: "session", pct }] }).parts.slice(2, -1).map((p) => p.text).join("|");
+  assert.deepEqual([bar(0), bar(100), bar(120)], ["────────", "━━━━━━━━", "━━━━━━━━"], "an empty or full bar has one piece");
   assert.deepEqual(shown(90), { text: "90% ↻ 1h00m", tone: "high" });
 });
 
@@ -137,7 +143,7 @@ test("with a ChatGPT account the status bar has a second group, led by the OpenA
   const [claude, codex] = accounts.groupsFor(both, Date.parse("2026-11-12T12:00:00Z"));
   assert.equal(claude.parts[0].text, "$(dotagents-claude)");
   assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
-  assert.equal(codex.parts[2].text, "40%", "the ChatGPT current's usage");
+  assert.equal(codex.parts[4].text, "40%", "the ChatGPT current's usage");
   assert.match(codex.tooltip, /✓ \*\*hopper\*\* Business {2}\n5h 40% {2}\n7d 95%/);
   assert.match(codex.tooltip, /\n\n\*\*dijkstra\*\* Business {2}\nno data/);
   assert.doesNotMatch(codex.tooltip, /personal/, "each group lists its own provider's accounts");

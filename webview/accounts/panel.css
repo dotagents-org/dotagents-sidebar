@@ -1,10 +1,10 @@
 /* The accounts panel: each provider's account with its plan and its usage, and, when a provider has
    several, the choice of the one new sessions open in. Colors and font from the user's VS Code. */
-.panel { --text: var(--vscode-foreground); --muted: var(--vscode-descriptionForeground); --ok: var(--vscode-progressBar-background); --warn: var(--vscode-charts-orange); --high: var(--vscode-charts-red); --edge: 12px; padding: 6px 0 10px; color: var(--text); font: inherit; line-height: 1.35; font-variant-numeric: tabular-nums; container-type: inline-size; }
+.panel { --text: var(--vscode-foreground); --muted: var(--vscode-descriptionForeground); --ok: var(--vscode-charts-green); --warn: var(--vscode-charts-orange); --high: var(--vscode-charts-red); --edge: 12px; padding: 6px 0 10px; color: var(--text); font: inherit; line-height: 1.35; font-variant-numeric: tabular-nums; container-type: inline-size; }
 .panel, .panel * { box-sizing: border-box; }
 .sheet { display: flex; flex-direction: column; }
 .muted { color: var(--muted); }
-.warn { color: var(--warn); } .high { color: var(--high); }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .high { color: var(--high); }
 .panel svg { display: block; flex: none; width: 16px; height: 16px; }
 .panel button { font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer; }
 .panel button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
@@ -36,8 +36,8 @@ div.account > .identity, .account > .status { padding-left: 24px; font-size: 0.9
 .account:enabled:is(:hover, :focus-visible):has(.use) .plan { display: none; }
 .account:enabled:is(:hover, :focus-visible) .use { display: block; }
 
-/* A window: the bar starts where the names do. The bar alone takes the level's color, so the
-   numbers stay readable. */
+/* A window: the bar starts where the names do. The bar and the percentage take the
+   level's color. */
 .window { display: grid; grid-template-columns: max(16px, var(--label, 2ch)) minmax(24px, 1fr) 4ch minmax(13ch, max-content); align-items: center; column-gap: 8px; font-size: 0.9em; }
 .window .label { color: var(--muted); }
 .bar { height: 4px; overflow: hidden; border-radius: 2px; color: var(--ok); background: color-mix(in srgb, var(--vscode-foreground) 19%, var(--vscode-sideBar-background)); }

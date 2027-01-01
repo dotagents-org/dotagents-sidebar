@@ -141,7 +141,7 @@ test("every part of the status bar opens the accounts panel, in the theme's colo
   try {
     await withAccounts({ port: srv.port, token: "t", pid: 1 }, async () => {
       const shown = bar.filter((i) => i.shown);
-      assert.deepEqual(shown.map((i) => [i.text, i.color?.id]), [["$(dotagents-claude)", undefined], ["5h", "descriptionForeground"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["3%", undefined]]);
+      assert.deepEqual(shown.map((i) => [i.text, i.color.id || i.color]), [["$(dotagents-claude)", "#D97757"], ["5h", "descriptionForeground"], ["━━━━━━━━", "charts.red"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["────────", "disabledForeground"], ["3%", "charts.green"]]);
       assert.deepEqual(new Set(shown.map((i) => i.command)), new Set(["dotagentsSidebar.showAccounts"]));
       assert.deepEqual(new Set(shown.map((i) => i.priority)), new Set([100]));
       assert.ok(shown.every((i) => i.tooltip.value.startsWith("**Claude** Pro")));
