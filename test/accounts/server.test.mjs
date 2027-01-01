@@ -20,8 +20,8 @@ const fakeVscode = {
   MarkdownString: class { constructor(value) { this.value = value; } },
   Uri: { joinPath: (...parts) => parts.join("/") },
   window: {
-    createStatusBarItem: (id, side, priority) => {
-      const item = { priority, show() { this.shown = true; }, hide() { this.shown = false; }, dispose() {} };
+    createStatusBarItem: (...args) => {
+      const item = { args, show() { this.shown = true; }, hide() { this.shown = false; }, dispose() {} };
       bar.push(item);
       return item;
     },
@@ -145,7 +145,8 @@ test("only the marks of the status bar answer the mouse, each in a color of its 
       const marks = shown.filter((i) => i.text.startsWith("$("));
       assert.deepEqual(marks.map((i) => [i.command, i.tooltip.value.split(" ")[0], i.accessibilityInformation.label]), [["dotagentsSidebar.showAccounts", "**Claude**", "Claude"], ["dotagentsSidebar.showAccounts", "**ChatGPT**", "ChatGPT"]]);
       assert.ok(shown.filter((i) => !marks.includes(i)).every((i) => i.command === undefined && i.tooltip === undefined));
-      assert.deepEqual(new Set(shown.map((i) => i.priority)), new Set([100]));
+      assert.ok(shown.every((i) => i.args.length === 2 && i.args[1] === 100), "no id, so VS Code's menu has one entry for all");
+      assert.deepEqual(new Set(shown.map((i) => i.name)), new Set(["dotagents accounts"]));
     });
   } finally {
     await srv.close();

@@ -187,13 +187,14 @@ function startAccounts(vscode, context) {
   // click (src/extension.js); with no command, VS Code leaves the rest still under the mouse. All items share one priority: VS Code breaks ties by a hash of the
   // extension id, then by the order the items were added, so no other extension's item can land
   // between them. The items live in one list, added in order and only shown or hidden, so the
-  // groups stay together whatever their length.
+  // groups stay together whatever their length. None has an id of its own: VS Code gives them the
+  // extension's, and its menu of what the status bar shows lists them as one entry, hidden together.
   const items = [];
   function showGroups(groups) {
     const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, first: n === 0, title: g.title, color: g.color, tooltip: g.tooltip })));
     while (items.length < list.length) {
-      const item = vscode.window.createStatusBarItem(`dotagentsSidebar.account.${items.length}`, vscode.StatusBarAlignment.Right, 100);
-      item.name = "Account";
+      const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+      item.name = "dotagents accounts";
       items.push(item);
     }
     items.forEach((item, n) => {
