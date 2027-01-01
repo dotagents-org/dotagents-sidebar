@@ -87,14 +87,14 @@ const plain = (text) => String(text).replace(/[!-/:-@[-`{-~]/g, "\\$&");
 function tooltipFor(title, profiles, current, now) {
   const several = profiles.length > 1;
   const accounts = profiles.map((p) => {
-    const { name = "", email = "" } = p.account || {};
+    const { name = "", email = "", org = "" } = p.account || {};
     const identity = plain([name.split(" ")[0], email].filter(Boolean).join(", ") || p.name);
     const lines = mainWindows(p).map((w) => `${label(w)} ${w.pct}%${w.resetsAt && !w.reset ? `, resets ${span(Date.parse(w.resetsAt) - now)}` : ""}`);
     const problem = loginProblem(p);
     if (problem) lines.unshift(plain(problem));
     else if (!lines.length) lines.push("no data");
     const head = several ? [`${p === current ? "✓ " : ""}**${identity}** ${plain(plan(p))}`] : [`**${title}** ${plain(plan(p))}`, identity];
-    return [...head.map((line) => line.trimEnd()), ...lines].join("  \n");
+    return [...head.map((line) => line.trimEnd()), ...(org ? [plain(org)] : []), ...lines].join("  \n");
   });
   return [...(several ? [`**${title}**`] : []), ...accounts].join("\n\n");
 }

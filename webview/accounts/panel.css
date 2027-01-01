@@ -23,8 +23,8 @@
 
 /* An account: who it is, then its windows. In the button that chooses it, the whole block answers. */
 .account { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 4px var(--edge) 6px; text-align: left; }
-.identity { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-div.account > .identity, .account > .status { padding-left: 24px; font-size: 0.9em; }
+.identity, .org { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+div.account > .identity, .account > .org, .account > .status { padding-left: 24px; font-size: 0.9em; }
 .account .line { display: flex; align-items: center; gap: 8px; }
 .account .check { flex: none; width: 16px; height: 16px; }
 .account.current .identity { font-weight: 600; }

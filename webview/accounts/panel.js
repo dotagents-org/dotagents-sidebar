@@ -85,11 +85,13 @@
     const planOf = (p) => agentUsage.planOf(p, providers[p.provider || "claude"].plans);
     // What an account shows under its identity: its windows, and why it can't be read when it can't.
     const body = (p) => [p.avatar === "error" && el("span", { class: "status high" }, p.error || `no login here, run: dotagents login ${p.name}`), ...p.windows.map((w) => windowRow(w, now))];
+    // The organization, on the accounts that share one.
+    const orgOf = (p) => p.account?.org && el("span", { class: "org muted", title: p.account.org }, p.account.org);
     // The only account of its provider: nothing to choose. The first name, then the email, or the
     // profile's name while dotagents doesn't say whose it is.
     const only = (p) => {
       const { name = "", email = "" } = p.account || {};
-      return el("div", { class: "account" }, el("span", { class: "identity muted", title: [name, email].filter(Boolean).join(", ") }, [name.split(" ")[0], email].filter(Boolean).join(", ") || p.name), ...body(p));
+      return el("div", { class: "account" }, el("span", { class: "identity muted", title: [name, email].filter(Boolean).join(", ") }, [name.split(" ")[0], email].filter(Boolean).join(", ") || p.name), orgOf(p), ...body(p));
     };
     // One of several: the account itself is the button that chooses it, on every side, and a check
     // marks the one in use. The side is said only when each has an account of its own.
@@ -112,6 +114,7 @@
           el("span", { class: "plan muted" }, [planOf(p), here.length > 0 && !everywhere && `on ${here.join(" and ")}`].filter(Boolean).join("  ")),
           !everywhere && el("span", { class: "use muted" }, "Use in new sessions")
         ),
+        orgOf(p),
         ...body(p)
       );
       if (everywhere) row.disabled = true;

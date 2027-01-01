@@ -101,6 +101,7 @@ test("the tooltip has the account's plan, name, email, usage and resets, with no
   const lines = withOne({}).tooltip.replace(/\\/g, "").split(/ *\n+/);
   assert.deepEqual(lines, ["**Claude** Pro", "Ana, ana@example.com", "5h 79%, resets 3h 17m", "7d 38%"]);
   assert.match(withOne({ account: { name: "[x](command:y)", email: "" } }).tooltip, /\\\[x\\\]\\\(command\\:y\\\)/);
+  assert.match(withOne({ account: { name: "Ana", email: "ana@example.com", org: "Example Org" } }).tooltip, /example\\.com {2}\nExample Org {2}\n5h/);
   const several = accounts.groupsFor(data, NOW)[0].tooltip;
   assert.match(several, /✓ \*\*personal\*\*/);
   assert.match(several, /\n\n\*\*work\*\* {2}\n5h 0% {2}\n7d 11%/);

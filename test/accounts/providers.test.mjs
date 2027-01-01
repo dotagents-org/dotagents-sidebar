@@ -105,6 +105,17 @@ test("an account that can't be read says why", () => {
   assert.ok(texts(view).includes("sign in again"));
 });
 
+test("an account's organization shows under it, alone or among several, and only when there is one", () => {
+  const view = panel();
+  const orgs = () => flatten(view.host).filter((n) => n.className === "org muted").map((n) => n.children[0]);
+  const team = profile("work", { account: { name: "Ana", email: "ana@example.com", org: "Example Org" } });
+  const base = { slots: {}, current: {}, sides: ["WSL"] };
+  view.render({ ...base, profiles: [team] });
+  assert.deepEqual(orgs(), ["Example Org"]);
+  view.render({ ...base, profiles: [team, profile("home", { plan: "pro", account: { name: "Ana", email: "ana@example.com" } })] });
+  assert.deepEqual([rows(view).length, orgs()], [2, ["Example Org"]]);
+});
+
 test("the extension and panel share account labels and marks, while sessions keep their agent names", () => {
   const view = panel();
   assert.deepEqual(Object.keys(accounts.panelProviders), Object.keys(providers));
