@@ -123,7 +123,8 @@ test("the extension and panel share account labels and marks, while sessions kee
       slots: {}, current: {}, sides: [],
     };
     assert.equal(accounts.pickItems(data)[1].description, "ChatGPT test");
-    assert.equal(accounts.groupsFor(data)[1].parts[0].text, `$(${providers.chatgpt.icon}) chatgpt`);
+    assert.equal(accounts.groupsFor(data)[1].parts[0].text, `$(${providers.chatgpt.icon})`);
+    assert.match(accounts.groupsFor(data)[1].tooltip, /^\*\*ChatGPT test\*\*/);
     view.render(data);
     const nodes = flatten(view.host);
     assert.ok(nodes.includes("ChatGPT test"));

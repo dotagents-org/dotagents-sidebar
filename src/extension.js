@@ -365,6 +365,13 @@ class SidebarView {
     }
   }
 
+  // The accounts panel, from the status bar. A page not drawn yet opens it with its init
+  showAccounts() {
+    if (this.drawn) this.post({ type: "showAccounts" });
+    else this.accountsAsked = true;
+    vscode.commands.executeCommand("dotagentsSidebar.view.focus");
+  }
+
   async onAccounts(m) {
     const api = this.accounts?.api;
     if (!api) return;
@@ -411,7 +418,9 @@ class SidebarView {
     this.reload();
     view.webview.onDidReceiveMessage((msg) => this.onMessage(msg));
     view.onDidDispose(() => {
-      if (this.view === view) this.view = undefined;
+      if (this.view !== view) return;
+      this.view = undefined;
+      this.drawn = false;
     });
   }
 
@@ -431,6 +440,7 @@ class SidebarView {
   reload() {
     if (!this.view) return;
     const roots = [["media"], ["webview"], ["src", "shared"], ["node_modules"]].map((p) => vscode.Uri.joinPath(this.context.extensionUri, ...p));
+    this.drawn = false; // until its init
     this.view.webview.options = { enableScripts: true, localResourceRoots: roots };
     this.view.webview.html = this.html(this.view.webview);
   }
@@ -571,7 +581,9 @@ class SidebarView {
     }
     const live = Object.keys(running).filter((id) => running[id].running);
     const sessionsOpen = this.context.workspaceState.get("sessionsOpen") !== false;
-    this.post({ type: "init", sessionsOpen, state: this.state, live, screens, sizes, picking: this.picking > 0 }); // a page made anew while a list is open
+    this.post({ type: "init", sessionsOpen, state: this.state, live, screens, sizes, picking: this.picking > 0, accounts: !!this.accountsAsked }); // picking: a page made anew while a list is open
+    this.drawn = true;
+    this.accountsAsked = false;
   }
 
   start(id, fresh = false) {
@@ -1088,6 +1100,7 @@ async function activate(context) {
     vscode.commands.registerCommand("dotagentsSidebar.new", () => view.open(sessions.add)),
     vscode.commands.registerCommand("dotagentsSidebar.new.codex", () => view.open(sessions.add, undefined, "codex")),
     vscode.commands.registerCommand("dotagentsSidebar.newTerminal", () => view.open(sessions.add, "terminal")),
+    vscode.commands.registerCommand("dotagentsSidebar.showAccounts", () => view.showAccounts()),
     // The same Split Session... from the amber button, the palette and the menus
     onSession("split", (id) => view.split(id)),
     onSession("copy", (id) => view.copy(id)),

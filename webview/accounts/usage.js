@@ -9,6 +9,13 @@ const agentUsage = (() => {
     return h < 24 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`;
   };
 
-  return { level, label, span };
+  // The plan as the product names it (plans: the provider's names), with the seat the provider tells
+  // ("Team Standard").
+  const planOf = (p, plans = {}) => {
+    const seat = p.seat ? String(p.seat).replace(new RegExp(`^${p.plan}_`), "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "";
+    return [plans[p.plan] || p.plan, seat].filter(Boolean).join(" ");
+  };
+
+  return { level, label, planOf, span };
 })();
 if (typeof module === "object") module.exports = { ...agentUsage };

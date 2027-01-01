@@ -12,16 +12,19 @@ import { test } from "node:test";
 const require = createRequire(import.meta.url);
 const accounts = require("../../src/accounts/accounts.js");
 
+const bar = []; // the status bar items, in the order they were added
 const fakeVscode = {
-  ColorThemeKind: { Dark: 2, HighContrast: 3 },
+  ThemeColor: class { constructor(id) { this.id = id; } },
   StatusBarAlignment: { Right: 2 },
   ProgressLocation: { Notification: 15 },
-  MarkdownString: class { appendMarkdown() {} },
+  MarkdownString: class { constructor(value) { this.value = value; } },
   Uri: { joinPath: (...parts) => parts.join("/") },
   window: {
-    activeColorTheme: { kind: 1 },
-    onDidChangeActiveColorTheme: () => ({ dispose() {} }),
-    createStatusBarItem: () => ({ show() {}, hide() {}, dispose() {} }),
+    createStatusBarItem: (id, side, priority) => {
+      const item = { priority, show() { this.shown = true; }, hide() { this.shown = false; }, dispose() {} };
+      bar.push(item);
+      return item;
+    },
   },
   commands: { registerCommand: () => ({ dispose() {} }) },
 };
@@ -42,6 +45,7 @@ async function withAccounts(server, fn) {
     return { on() {}, unref() {} };
   };
   const subscriptions = [];
+  bar.length = 0;
   try {
     const api = accounts.startAccounts(fakeVscode, { subscriptions, extensionUri: "ext" });
     await new Promise((r) => setTimeout(r, 100)); // the first refresh
@@ -125,6 +129,23 @@ test("a server that answers 401 or 403 is not this one: it counts as none answer
     await withAccounts({ port: srv.port, token: "wrong", pid: 1 }, async (api, spawned) => {
       assert.deepEqual(await api.act("switch", {}), { ok: false, detail: "Starting the dotagents server..." });
       assert.equal(spawned.length, 1);
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("every part of the status bar opens the accounts panel, in the theme's colors, at one priority", async () => {
+  const windows = [{ kind: "session", pct: 95 }, { kind: "week", pct: 3 }];
+  const srv = await listen(() => [200, { ...usage, profiles: [{ name: "a", provider: "claude", plan: "pro", avatar: "ok", state: "ok", windows }] }]);
+  try {
+    await withAccounts({ port: srv.port, token: "t", pid: 1 }, async () => {
+      const shown = bar.filter((i) => i.shown);
+      assert.deepEqual(shown.map((i) => [i.text, i.color?.id]), [["$(dotagents-claude)", undefined], ["5h", "descriptionForeground"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["3%", undefined]]);
+      assert.deepEqual(new Set(shown.map((i) => i.command)), new Set(["dotagentsSidebar.showAccounts"]));
+      assert.deepEqual(new Set(shown.map((i) => i.priority)), new Set([100]));
+      assert.ok(shown.every((i) => i.tooltip.value.startsWith("**Claude** Pro")));
+      assert.equal(shown[0].accessibilityInformation.label, "Claude", "the mark alone says nothing to a screen reader");
     });
   } finally {
     await srv.close();

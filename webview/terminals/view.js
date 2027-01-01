@@ -805,7 +805,7 @@
       // screen is in: the first render would otherwise resize the agent before it is drawn
       restoring = new Set(Object.keys(msg.screens).filter((id) => msg.screens[id] !== undefined));
       render();
-      showDrawer(!state.sessions.length); // with no session yet, the accounts are open
+      showDrawer(!state.sessions.length || !!msg.accounts, !!msg.accounts); // with no session yet, or asked for before the page was up
       for (const [id, screen] of Object.entries(msg.screens)) {
         const terminal = terminals.get(id);
         if (!terminal) continue;
@@ -823,6 +823,10 @@
           layout(id, terminal);
         });
       }
+    },
+    // A click on the status bar's accounts
+    showAccounts() {
+      showDrawer(true, true);
     },
     working(msg) {
       sessionList.working(msg.ids);

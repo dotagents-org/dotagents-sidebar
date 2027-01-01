@@ -53,40 +53,51 @@ test("an answer in another API version is refused with what to update, and an er
   assert.match(accounts.refusal({ version: 1, profiles: [] }), /run dotagents update/, "a server from before the API had a version");
 });
 
-test("the status bar shows the current account and its windows as in the statusLine, in parts with a tone each", () => {
-  const groups = accounts.groupsFor(data, Date.parse("2026-11-12T12:00:00Z"));
+const NOW = Date.parse("2026-11-12T12:00:00Z");
+// The only account of its provider, as most people have it.
+const one = { ...data, slots: { claude: { WSL: "personal" } }, profiles: [{ ...data.profiles[0], plan: "pro", avatar: "ok", account: { name: "Ana Example", email: "ana@example.com" } }] };
+const withOne = (more) => accounts.groupsFor({ ...one, profiles: [{ ...one.profiles[0], ...more }] }, NOW)[0];
+
+test("the status bar shows the only account's usage after the provider's mark: no name, no plan, no dot", () => {
+  const groups = accounts.groupsFor(one, NOW);
   assert.equal(groups.length, 1, "one provider, one group");
-  const status = groups[0];
-  assert.deepEqual(status.parts, [
-    { text: "$(dotagents-claude) personal", tone: "name" },
-    { text: "$(circle-filled)", tone: "amber" },
+  assert.deepEqual(groups[0].parts, [
+    { text: "$(dotagents-claude)", tone: "ok" },
     { text: "5h", tone: "label" },
-    { text: "━━━━━━", tone: "warn" },
-    { text: "──", tone: "track" },
     { text: "79% ↻ 3h17m", tone: "warn" },
     { text: "7d", tone: "label" },
-    { text: "━━━", tone: "ok" },
-    { text: "─────", tone: "track" },
     { text: "38%", tone: "ok" },
   ]);
-  assert.match(status.tooltip, /\*\*work\*\* \(Windows\)  5h 0%  7d 11%/);
-  assert.doesNotMatch(status.text, /·/, "no middle dot");
 });
 
-test("the status bar shows the state as a dot: its color, and a ring for limit and waiting", () => {
-  const dot = (state) => accounts.groupsFor({ ...data, current: { claude: { profile: "personal", state } } })[0].parts[1];
-  assert.deepEqual(dot("error"), { text: "$(circle-filled)", tone: "red" });
-  assert.deepEqual(dot("limit"), { text: "$(target)", tone: "red" });
-  assert.deepEqual(dot("waiting"), { text: "$(target)", tone: "amber" });
-  assert.deepEqual(dot("ok"), { text: "$(circle-filled)", tone: "green" });
-  assert.deepEqual(dot("asleep"), { text: "$(circle-filled)", tone: "blue" });
+test("a window says its reset from 70 percent and turns red at 90", () => {
+  const resetsAt = "2026-11-12T13:00:00Z";
+  const shown = (pct) => withOne({ windows: [{ kind: "session", pct, resetsAt }] }).parts[2];
+  assert.deepEqual(shown(69), { text: "69%", tone: "ok" });
+  assert.deepEqual(shown(70), { text: "70% ↻ 1h00m", tone: "warn" });
+  assert.deepEqual(shown(90), { text: "90% ↻ 1h00m", tone: "high" });
 });
 
-test("the status bar's colors are the identity's terminal roles, the account's lighter on a dark theme", () => {
-  assert.equal(accounts.toneColor("high", "#D77655", false), "#d50322");
-  assert.equal(accounts.toneColor("track", "#D77655", true), "#454545");
-  assert.equal(accounts.toneColor("name", "#376B80", false), "#376B80");
-  assert.equal(accounts.toneColor("name", "#376B80", true), "#7a9caa");
+test("with several accounts of a provider, the plan of the one in use follows the mark", () => {
+  const [{ parts }] = accounts.groupsFor({ ...data, profiles: data.profiles.map((p) => ({ ...p, plan: p.name === "personal" ? "max" : "pro" })) }, NOW);
+  assert.equal(parts[0].text, "$(dotagents-claude) Max");
+});
+
+test("an account that needs its login says so in place of the numbers, and one with no numbers yet says that", () => {
+  const expired = withOne({ avatar: "error" });
+  assert.deepEqual(expired.parts.slice(1), [{ text: "sign in", tone: "high" }]);
+  assert.match(expired.tooltip, /dotagents login personal/);
+  const empty = withOne({ windows: [] });
+  assert.deepEqual(empty.parts.slice(1), [{ text: "no data", tone: "label" }]);
+});
+
+test("the tooltip has the account's plan, name, email, usage and resets, with nothing read as Markdown", () => {
+  const lines = withOne({}).tooltip.replace(/\\/g, "").split(/ *\n+/);
+  assert.deepEqual(lines, ["**Claude** Pro", "Ana, ana@example.com", "5h 79%, resets 3h 17m", "7d 38%"]);
+  assert.match(withOne({ account: { name: "[x](command:y)", email: "" } }).tooltip, /\\\[x\\\]\\\(command\\:y\\\)/);
+  const several = accounts.groupsFor(data, NOW)[0].tooltip;
+  assert.match(several, /✓ \*\*personal\*\*/);
+  assert.match(several, /\n\n\*\*work\*\* {2}\n5h 0% {2}\n7d 11%/);
 });
 
 test("the switch lists every account with its usage and where it is, the current one marked", () => {
@@ -95,6 +106,8 @@ test("the switch lists every account with its usage and where it is, the current
   assert.equal(items[0].description, "Claude  5h 79%  7d 38%");
   assert.equal(items[1].detail, "current on Windows");
   assert.equal(items[1].profile, "work");
+  const [own] = accounts.pickItems(one);
+  assert.deepEqual([own.label, own.description], ["$(check) ana@example.com", "Claude  Pro  5h 79%  7d 38%"], "the account's own data, when the core says it");
 });
 
 test("dotagents start runs on its own: directly on Linux and macOS, through a hidden Start-Process on Windows", () => {
@@ -122,12 +135,11 @@ const both = {
 
 test("with a ChatGPT account the status bar has a second group, led by the OpenAI mark and reading the codex current", () => {
   const [claude, codex] = accounts.groupsFor(both, Date.parse("2026-11-12T12:00:00Z"));
-  assert.equal(claude.parts[0].text, "$(dotagents-claude) personal");
-  assert.equal(codex.parts[0].text, "$(dotagents-openai) hopper");
-  assert.deepEqual(codex.parts[1], { text: "$(circle-filled)", tone: "blue" }, "the dot is the ChatGPT current's state");
-  assert.equal(codex.color, "#7B61A8");
-  assert.match(codex.tooltip, /\*\*hopper\*\* \(WSL\)  5h 40%  7d 95%/);
-  assert.match(codex.tooltip, /\*\*dijkstra\*\*  no data/);
+  assert.equal(claude.parts[0].text, "$(dotagents-claude)");
+  assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
+  assert.equal(codex.parts[2].text, "40%", "the ChatGPT current's usage");
+  assert.match(codex.tooltip, /✓ \*\*hopper\*\* Business {2}\n5h 40% {2}\n7d 95%/);
+  assert.match(codex.tooltip, /\n\n\*\*dijkstra\*\* Business {2}\nno data/);
   assert.doesNotMatch(codex.tooltip, /personal/, "each group lists its own provider's accounts");
   assert.doesNotMatch(claude.tooltip, /hopper/);
 });
@@ -135,7 +147,7 @@ test("with a ChatGPT account the status bar has a second group, led by the OpenA
 test("a ChatGPT profile without a codex current falls back to the first one, and with none there is no ChatGPT group", () => {
   const { current, ...rest } = both;
   const [, codex] = accounts.groupsFor({ ...rest, current: { claude: current.claude } });
-  assert.equal(codex.parts[0].text, "$(dotagents-openai) hopper");
+  assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
   assert.equal(accounts.groupsFor(data).length, 1);
 });
 
@@ -143,15 +155,15 @@ test("with no Claude profile the first group is the brand, and the ChatGPT one s
   const onlyCodex = { ...both, profiles: both.profiles.filter((p) => p.provider === "chatgpt"), current: { claude: { profile: "dotagents", state: "asleep" }, codex: both.current.codex } };
   const [brand, codex] = accounts.groupsFor(onlyCodex);
   assert.equal(brand.parts[0].text, "$(dotagents-accounts) dotagents");
-  assert.equal(codex.parts[0].text, "$(dotagents-openai) hopper");
+  assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
 });
 
 test("the switch lists both providers' accounts, Claude first, the provider named and each current one marked", () => {
   const items = accounts.pickItems(both);
   assert.deepEqual(items.map((i) => [i.label, i.provider]), [["$(check) personal", "claude"], ["work", "claude"], ["$(check) hopper", "chatgpt"], ["dijkstra", "chatgpt"]]);
-  assert.equal(items[2].description, "ChatGPT  5h 40%  7d 95%");
+  assert.equal(items[2].description, "ChatGPT  Business  5h 40%  7d 95%");
   assert.equal(items[2].detail, "current on WSL");
-  assert.equal(items[3].description, "ChatGPT");
+  assert.equal(items[3].description, "ChatGPT  Business");
   assert.equal(items[3].profile, "dijkstra", "the switch posts the profile, whichever the provider");
 });
 

@@ -19,7 +19,9 @@ Accounts sits at the foot of the session list, a bar like the Sessions and Recen
 
 ## The status bar
 
-One group per provider, side by side: Claude's, and ChatGPT's only when there is a ChatGPT account. Each group shows the current account of its provider (each side's, the worse of the two) as the statusLine shows it: the provider's mark (Claude's, or OpenAI's on a ChatGPT account) and the name in its color, the state as a dot (red: sign in again, or a ring at the limit; amber: 70% or more, or the pace runs out before the reset, or a ring when a Claude Code session waits on you; green: fine; blue: no fresh data), and each window's bar and percentage, with ↻ and the time to the reset from 70% on (`personal ● 5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%`). The tooltip lists its provider's accounts. Click the account name to pick from both providers and switch the chosen account on every side, even if it is already current on one side. All the items share one priority, so no other extension's item lands between them.
+One group per provider, side by side: Claude's, and ChatGPT's only when there is a ChatGPT account. Each group is the provider's mark and the usage of the account in use (each side's, the worse of the two), in the theme's colors: `[mark] 5h 18%  7d 3%`. From 70% on a window turns amber and says the time to its reset (`5h 79% ↻ 3h17m`), and from 90% red. An account that needs its login says *sign in* in place of the numbers. With several accounts of one provider, the plan of the one in use follows the mark.
+
+The tooltip has the plan, the name, the email, the usage and the resets of each of the provider's accounts. A click opens the accounts panel. The command *Switch Account* picks from the accounts of both providers and switches the chosen one on every side, even if it is already current on one side. All the items share one priority, so no other extension's item lands between them.
 
 The marks are glyphs of `media/icons.woff`, which `scripts/vscode-icon.py` writes (the status bar takes icons only from fonts).
 

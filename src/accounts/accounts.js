@@ -1,5 +1,5 @@
 // The accounts of dotagents (Claude and ChatGPT), when it is installed: the current account of each
-// provider and its usage in the status bar, a click to switch, and a summary and panel in the view. Everything
+// provider and its usage in the status bar, the switch command, and a summary and panel in the view. Everything
 // comes from `dotagents start` on the side the window runs on (in WSL for a WSL window), found
 // through <state>/start.json; with none answering, one is started in the background. The rules
 // (states, projections, the switch) live in dotagents; this file only shows them.
@@ -10,6 +10,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { level, label, planOf, span } = require("../../webview/accounts/usage.js");
 const { API_VERSION, STARTING, createServerClient, readServer, refusal, startCommand } = require("./server-client.js");
 
 // The same folder as dotagents' stateDir: ~/.dotagents, or where earlier versions kept it while the state is
@@ -23,12 +24,12 @@ function stateDir(env = process.env, home = os.homedir()) {
 // dotagents is set up on this side when it has profiles: then the accounts tab shows.
 const hasAccounts = (dir) => fs.existsSync(path.join(dir, "profiles.json"));
 
-const label = (w) => (w.kind === "session" ? "5h" : w.kind === "week" ? "7d" : w.model || "model");
+// The windows the status bar and the pick list show; the per-model ones are the panel's.
+const mainWindows = (profile) => profile.windows.filter((w) => w.kind !== "model-week");
 
 // "5h 79%  7d 38%": the session and the week, two spaces apart (no middle dot, as in the CLI).
 function usageText(profile) {
-  return profile.windows
-    .filter((w) => w.kind !== "model-week")
+  return mainWindows(profile)
     .map((w) => `${label(w)} ${w.pct}%`)
     .join("  ");
 }
@@ -41,48 +42,53 @@ function shortSpan(ms) {
   return h < 24 ? `${h}h${String(m % 60).padStart(2, "0")}m` : `${Math.floor(h / 24)}d${h % 24}h`;
 }
 
-// The statusLine of the identity (`dotagents usage --short`), in the status bar, as parts with a
-// tone each, since a status bar item has one color: the name in the account's color, each window's
-// label dimmed, its 8-cell bar (used in ━ in the level's color, the rest in ─ in the track's) and
-// its percentage in the level's color, from 70% on with ↻ and the time to the reset.
-// personal  5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%
-const level = (pct) => (pct >= 90 ? "high" : pct >= 70 ? "warn" : "ok");
-// The state's dot: red needs you, amber asks for attention, green is fine,
-// blue is asleep; a ring (limit, waiting) is the other state of the same color.
-const DOTS = { error: ["circle-filled", "red"], limit: ["target", "red"], waiting: ["target", "amber"], warn: ["circle-filled", "amber"], ok: ["circle-filled", "green"], asleep: ["circle-filled", "blue"] };
 // The provider's mark leads its group in the status bar: the company's, as on the panel's cards.
 const { PROVIDERS } = require("./providers.js");
 // A profile's provider id (claude when the field is missing), or "" for one the table doesn't know.
 const providerOf = (p) => { const id = p.provider || "claude"; return PROVIDERS[id] ? id : ""; };
-function parts(profile, state, now = Date.now()) {
-  const out = [{ text: `$(${PROVIDERS[providerOf(profile)].icon}) ${profile.name}`, tone: "name" }];
-  const dot = DOTS[state];
-  if (dot) out.push({ text: `$(${dot[0]})`, tone: dot[1] });
-  for (const w of profile.windows.filter((w) => w.kind !== "model-week")) {
-    const used = Math.max(0, Math.min(8, Math.round((w.pct / 100) * 8)));
-    const tone = level(w.pct);
+// A profile's product plan ("Pro", "Team Standard").
+const plan = (p) => planOf(p, PROVIDERS[providerOf(p)].plans);
+// Why an account can't be read, in the panel's words; "" when it can.
+const loginProblem = (p) => (p.avatar === "error" ? p.error || `no login here, run: dotagents login ${p.name}` : "");
+
+// An account in the status bar, as parts with a tone each, since an item has one color: the
+// provider's mark, with the plan only when the provider has several accounts, then each window's
+// label and percentage, from 70% on in the level's color with ↻ and the time to the reset.
+// [mark]  5h 79% ↻ 3h17m  7d 38%
+function parts(profile, several, now = Date.now()) {
+  const mark = `$(${PROVIDERS[providerOf(profile)].icon})`;
+  const out = [{ text: several && plan(profile) ? `${mark} ${plan(profile)}` : mark, tone: "ok" }];
+  if (loginProblem(profile)) return [...out, { text: "sign in", tone: "high" }];
+  const windows = mainWindows(profile);
+  if (!windows.length) return [...out, { text: "no data", tone: "label" }];
+  for (const w of windows) {
     const reset = w.pct >= 70 && w.resetsAt ? ` ↻ ${shortSpan(Date.parse(w.resetsAt) - now)}` : "";
-    out.push({ text: label(w), tone: "label" });
-    if (used) out.push({ text: "━".repeat(used), tone });
-    if (used < 8) out.push({ text: "─".repeat(8 - used), tone: "track" });
-    out.push({ text: `${w.pct}%${reset}`, tone });
+    out.push({ text: label(w), tone: "label" }, { text: `${w.pct}%${reset}`, tone: level(w.pct) });
   }
   return out;
 }
 
-// The identity's terminal roles, by the theme's kind; the account's color on a dark theme a third
-// of the way to white, as in the panel, or a dark one (#376B80) fades into it.
-// The dots keep their colors on both themes.
-const DOT_COLORS = { red: "#ee1d36", amber: "#f58a00", green: "#00b84d", blue: "#2f7bf5" };
-const TONES = {
-  light: { label: "#4d4d4d", track: "#c9c9c9", ok: "#107d32", warn: "#a25204", high: "#d50322", ...DOT_COLORS },
-  dark: { label: "#a0a0a0", track: "#454545", ok: "#01ca54", warn: "#fe9911", high: "#fe6367", ...DOT_COLORS },
-};
-function toneColor(tone, account, dark) {
-  if (tone !== "name") return TONES[dark ? "dark" : "light"][tone];
-  if (!dark || !/^#[0-9a-f]{6}$/i.test(account || "")) return account || undefined;
-  const mix = (i) => Math.round(parseInt(account.slice(i, i + 2), 16) + (255 - parseInt(account.slice(i, i + 2), 16)) / 3).toString(16).padStart(2, "0");
-  return `#${mix(1)}${mix(3)}${mix(5)}`;
+// The theme's color of each tone, the panel's; "ok" has none and takes the status bar's own.
+const TONES = { label: "descriptionForeground", warn: "charts.orange", high: "charts.red" };
+
+// Names and emails are data: none of their characters is Markdown in the tooltip.
+const plain = (text) => String(text).replace(/[!-/:-@[-`{-~]/g, "\\$&");
+
+// The tooltip: the panel's data of each of a provider's accounts, the one in use checked when there
+// are several. An account the core doesn't say whose it is goes by the profile's name.
+function tooltipFor(title, profiles, current, now) {
+  const several = profiles.length > 1;
+  const accounts = profiles.map((p) => {
+    const { name = "", email = "" } = p.account || {};
+    const identity = plain([name.split(" ")[0], email].filter(Boolean).join(", ") || p.name);
+    const lines = mainWindows(p).map((w) => `${label(w)} ${w.pct}%${w.resetsAt && !w.reset ? `, resets ${span(Date.parse(w.resetsAt) - now)}` : ""}`);
+    const problem = loginProblem(p);
+    if (problem) lines.unshift(plain(problem));
+    else if (!lines.length) lines.push("no data");
+    const head = several ? [`${p === current ? "✓ " : ""}**${identity}** ${plain(plan(p))}`] : [`**${title}** ${plain(plan(p))}`, identity];
+    return [...head.map((line) => line.trimEnd()), ...lines].join("  \n");
+  });
+  return [...(several ? [`**${title}**`] : []), ...accounts].join("\n\n");
 }
 
 // One provider's part of an API 3 answer, as the functions below take it: its profiles, its slots
@@ -99,19 +105,13 @@ const panelProviders = Object.fromEntries(Object.entries(PROVIDERS).map(([id, { 
 // The providers that have a profile, Claude first.
 const providersOf = (data) => Object.keys(PROVIDERS).filter((id) => data.profiles.some((p) => providerOf(p) === id));
 
-// A provider's group of the status bar: its current account, the state's dot and its usage, in
-// parts. No background: it would override the parts' colors, and the dot already says what needs
-// you. `view` is forProvider's.
+// A provider's group of the status bar: its current account's usage, in parts. No background: it
+// would override the parts' colors. `view` is forProvider's.
 function statusFor(view, now = Date.now()) {
   const current = view.profiles.find((p) => p.name === view.current?.profile) || view.profiles[0];
-  if (!current) return { text: "$(dotagents-accounts) dotagents", parts: [{ text: "$(dotagents-accounts) dotagents", tone: "name" }], tooltip: "No profile yet: dotagents profile add <name>" };
-  const state = view.current?.profile === current.name ? view.current.state : current.avatar;
-  const list = parts(current, state, now);
-  const lines = view.profiles.map((p) => {
-    const sides = Object.keys(view.slots).filter((s) => view.slots[s] === p.name);
-    return `**${p.name}**${sides.length ? ` (${sides.join(", ")})` : ""}  ${usageText(p) || p.state.replace(/-/g, " ")}`;
-  });
-  return { text: list.map((x) => x.text).join(" "), parts: list, color: current.color, tooltip: lines.join("\n\n") };
+  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "ok" }], title: "dotagents", tooltip: "No profile yet: dotagents profile add <name>" };
+  const { title } = PROVIDERS[providerOf(current)];
+  return { parts: parts(current, view.profiles.length > 1, now), title, tooltip: tooltipFor(title, view.profiles, current, now) };
 }
 
 // Every group of the status bar, one per provider, Claude first: Claude's even with no profile
@@ -128,10 +128,10 @@ function pickItems(data) {
     const slots = (data.slots && data.slots[id]) || {};
     const sides = Object.keys(slots).filter((s) => slots[s] === p.name);
     return {
-      label: `${p.name === data.current?.[id]?.profile ? "$(check) " : ""}${p.name}`,
+      label: `${p.name === data.current?.[id]?.profile ? "$(check) " : ""}${p.account?.email || p.name}`,
       profile: p.name,
       provider: id,
-      description: [PROVIDERS[id].title, usageText(p)].filter(Boolean).join("  "),
+      description: [PROVIDERS[id].title, plan(p), usageText(p)].filter(Boolean).join("  "),
       detail: sides.length ? `current on ${sides.join(" and ")}` : p.avatar === "error" ? "no login here" : "",
     };
   });
@@ -175,15 +175,14 @@ function startAccounts(vscode, context) {
   }
 
   // The status bar: one item per part of each provider's group, side by side, since an item has
-  // one color. Only the first of a group (the mark and the account) has the group's tooltip and
-  // switches on a click. All items share one priority: VS Code breaks ties by a hash of the
+  // one color. Each has its group's tooltip, and a click on any opens the accounts panel
+  // (src/extension.js). All items share one priority: VS Code breaks ties by a hash of the
   // extension id, then by the order the items were added, so no other extension's item can land
   // between them. The items live in one list, added in order and only shown or hidden, so the
   // groups stay together whatever their length.
   const items = [];
   function showGroups(groups) {
-    const dark = [vscode.ColorThemeKind.Dark, vscode.ColorThemeKind.HighContrast].includes(vscode.window.activeColorTheme.kind);
-    const list = groups.flatMap((g) => g.parts.map((part, n) => ({ part, color: g.color, first: n === 0, tooltip: g.tooltip })));
+    const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, title: n === 0 ? g.title : "", tooltip: g.tooltip })));
     while (items.length < list.length) {
       const item = vscode.window.createStatusBarItem(`dotagentsSidebar.account.${items.length}`, vscode.StatusBarAlignment.Right, 100);
       item.name = "Account";
@@ -192,14 +191,16 @@ function startAccounts(vscode, context) {
     items.forEach((item, n) => {
       const entry = list[n];
       if (!entry) return item.hide();
-      item.text = entry.part.text;
-      item.color = toneColor(entry.part.tone, entry.color, dark);
-      item.tooltip = entry.first ? entry.tooltip : undefined;
-      item.command = entry.first ? "dotagentsSidebar.switchAccount" : undefined;
+      item.text = entry.text;
+      item.color = TONES[entry.tone] && new vscode.ThemeColor(TONES[entry.tone]);
+      item.tooltip = entry.tooltip;
+      item.command = "dotagentsSidebar.showAccounts";
+      // The mark alone says nothing to a screen reader
+      item.accessibilityInformation = entry.title ? { label: `${entry.title} ${entry.text.replace(/^\$\(\S+\)\s*/, "")}`.trim() } : undefined;
       item.show();
     });
   }
-  const showDown = () => showGroups([{ parts: [{ text: "$(dotagents-accounts) dotagents", tone: "label" }], tooltip: down }]);
+  const showDown = () => showGroups([{ parts: [{ text: "$(dotagents-accounts) dotagents", tone: "label" }], title: "", tooltip: down }]);
 
   async function refresh() {
     try {
@@ -207,13 +208,7 @@ function startAccounts(vscode, context) {
       const why = refusal(json);
       if (!ok || why) throw new Error(why || "no answer");
       data = json;
-      showGroups(
-        groupsFor(data).map((g) => {
-          const tooltip = new vscode.MarkdownString(g.tooltip);
-          tooltip.appendMarkdown("\n\n---\n\nClick to switch account");
-          return { ...g, tooltip };
-        })
-      );
+      showGroups(groupsFor(data).map((g) => ({ ...g, tooltip: new vscode.MarkdownString(g.tooltip) })));
     } catch (err) {
       data = null;
       down = err.message;
@@ -240,7 +235,6 @@ function startAccounts(vscode, context) {
   context.subscriptions.push(
     { dispose: () => items.forEach((i) => i.dispose()) },
     { dispose: () => clearInterval(timer) },
-    vscode.window.onDidChangeActiveColorTheme(() => refresh()),
     vscode.commands.registerCommand("dotagentsSidebar.switchAccount", switchAccount)
   );
   refresh();
@@ -259,4 +253,4 @@ function startAccounts(vscode, context) {
   };
 }
 
-module.exports = { API_VERSION, forProvider, groupsFor, startCommand, stateDir, hasAccounts, readServer, refusal, usageText, statusFor, toneColor, pickItems, inEverySlot, known, panelProviders, startAccounts };
+module.exports = { API_VERSION, forProvider, groupsFor, startCommand, stateDir, hasAccounts, readServer, refusal, usageText, statusFor, pickItems, inEverySlot, known, panelProviders, startAccounts };

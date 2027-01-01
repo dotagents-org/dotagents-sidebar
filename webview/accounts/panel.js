@@ -82,11 +82,7 @@
     const busy = (key) => (pending && pending === key ? " busy" : "");
     // The sides a switch reaches now: the other one only while it is on.
     const reached = sides.filter((s) => !(data.peer && !data.peer.up && data.peer.name === s));
-    // The plan as the product names it, with the seat the provider tells ("Team Standard").
-    const planOf = (p) => {
-      const seat = p.seat ? String(p.seat).replace(new RegExp(`^${p.plan}_`), "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "";
-      return [(providers[p.provider || "claude"].plans || {})[p.plan] || p.plan, seat].filter(Boolean).join(" ");
-    };
+    const planOf = (p) => agentUsage.planOf(p, providers[p.provider || "claude"].plans);
     // What an account shows under its identity: its windows, and why it can't be read when it can't.
     const body = (p) => [p.avatar === "error" && el("span", { class: "status high" }, p.error || `no login here, run: dotagents login ${p.name}`), ...p.windows.map((w) => windowRow(w, now))];
     // The only account of its provider: nothing to choose. The first name, then the email, or the

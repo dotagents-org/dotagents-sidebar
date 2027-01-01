@@ -407,6 +407,18 @@ test("while a list is open, the view is told to leave the focus alone", async ()
   assert.deepEqual(messages.filter((m) => m.type === "picking").at(-1), { type: "picking", on: false });
 });
 
+test("the status bar's click opens the accounts at once in a drawn page, and with its init in one still to come", async () => {
+  const { view: sidebar, messages, ran } = view();
+  sidebar.showAccounts();
+  assert.deepEqual(ran, [["dotagentsSidebar.view.focus"]]);
+  assert.equal(messages.some((m) => m.type === "showAccounts"), false, "no page to tell yet");
+  const init = async () => (await sidebar.replay(), messages.filter((m) => m.type === "init").at(-1).accounts);
+  assert.equal(await init(), true);
+  assert.equal(await init(), false, "asked once");
+  sidebar.showAccounts();
+  assert.equal(messages.filter((m) => m.type === "showAccounts").length, 1);
+});
+
 test("a list opened over another keeps the view leaving the focus alone until the last one closes", async () => {
   let release;
   const { view: sidebar, messages, vscode } = view(undefined);
