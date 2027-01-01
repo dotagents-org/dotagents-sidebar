@@ -142,7 +142,7 @@ test("the sessions another one opened go under it, whatever the order, and are n
   view.render();
   const rows = list.children[1].children;
   assert.deepEqual(rows.map((r) => r.dataset.session), ["s1", "a", "b", "s2", "c"]);
-  assert.deepEqual(rows.map((r) => [...r.added].filter((c) => /child|group/.test(c))), [[], ["child"], ["child", "child-last"], [], []]);
+  assert.deepEqual(rows.map((r) => [...r.added].filter((c) => /child|group|mother/.test(c))), [["mother"], ["child"], ["child", "child-last"], [], []]);
   assert.match(rows[1]["aria-label"], /opened by Mother$/);
   let drags = 0;
   context.window.addEventListener = () => drags++;

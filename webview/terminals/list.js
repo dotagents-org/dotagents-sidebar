@@ -234,7 +234,8 @@ const agentList = (() => {
       if (mother) {
         el.classList.add("child");
         el.classList.toggle("child-last", childrenOf(mother).at(-1) === session);
-      } else if (joinedBefore || joinedAfter) el.classList.add("grouped", !joinedBefore ? "group-first" : !joinedAfter ? "group-last" : "group-middle");
+      } else el.classList.toggle("mother", childrenOf(session).length > 0);
+      if (!mother && (joinedBefore || joinedAfter)) el.classList.add("grouped", !joinedBefore ? "group-first" : !joinedAfter ? "group-last" : "group-middle");
       describe(el, session, records.get(session.conversation), true);
       if (mother) el.setAttribute("aria-label", `${el.getAttribute("aria-label")}, opened by ${label(mother) || kind(mother).name}`);
       // The session's commands, in VS Code's own context menu

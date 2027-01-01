@@ -724,11 +724,21 @@ body.moving .item {
   }
 
   .item.child::before,
-  .item.child::after {
+  .item.child::after,
+  .item.mother .session-avatar::after {
     content: "";
     position: absolute;
     left: 13px;
     background: var(--vscode-tree-indentGuidesStroke, var(--vscode-descriptionForeground));
+  }
+
+  /* Its beginning, in the row of the one that opened it: from under the mark (16 px, in the middle of
+     the 54) to the row's edge. On the mark, since the row's own pseudo-elements draw a split's line */
+  .item.mother .session-avatar::after {
+    left: 7px;
+    top: 18px;
+    width: 1px;
+    height: 17px;
   }
 
   .item.child::before {
