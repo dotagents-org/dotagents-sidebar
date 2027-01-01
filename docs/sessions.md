@@ -15,6 +15,14 @@ With accounts set up in dotagents, a session opens in the current account of its
 
 - **Right click on a pane:** as `dotagentsSidebar.rightClickBehavior` says. By default it does what the integrated terminal does: on Windows it copies the selection, or pastes when there is none. Set it to `menu` to open the pane's menu instead: `Split Session...`, Copy, Paste, and the session's Rename, Color, Restart and Close. **Shift + right click** opens that menu whatever the setting.
 
+## The list
+
+- **List width.** The list is 300px wide, with full rows, beside the terminal. Under 800px of sidebar it leaves the terminal the whole width and drops down from the session's title instead, the full width; choosing a session, a click outside or Escape puts it away.
+- **Section headings.** Click Sessions, Recent or Accounts, or focus the heading and press Enter or Space, to collapse or expand it. Each workspace remembers all three choices. Hover or focus Sessions to start a Claude Code session with **+**, or Accounts to refresh usage.
+- **Session rows.** The title has a line of its own above the time since launch (last activity for recent conversations), and the agent. The icon is the agent's mark in the session's color, as a terminal tab shows it; the account isn't shown. A green dot means running and a gray dot means ended. Switching sessions scrolls the active row into view. Rest the pointer on a row for a card with its full name, agent, state and age.
+- **Recent.** With dotagents set up and a core that lists sessions, expand Recent below the open sessions to resume a Claude Code or Codex conversation in the workspace folder. A local copy opens in its original folder. Clicking a running conversation tells you where it is already open. For a conversation only on the other side, the sidebar tells you where to resume it. The list remembers whether it was open and refreshes when expanded or when a session closes.
+- **Archive and delete.** With dotagents, right-click an open or recent conversation. **Archive Session** writes Markdown in the workspace’s `.artifacts/sessions/` folder and offers to open it. The conversation stays available. **Delete Session** asks for confirmation, closes an open session and permanently removes its conversation on the selected side. Deletion waits up to five seconds for the agent to exit. If it is still running, retry from **Recent** after it stops.
+
 ## Back to the conversation
 
 Each session remembers its agent's conversation. When its agent starts again (after a crash, a restart, the next day), it opens that conversation: `claude --resume`, or `codex resume`.

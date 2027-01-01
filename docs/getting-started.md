@@ -4,7 +4,7 @@
 
 - VS Code **1.106** or newer: the first version with the secondary sidebar's view containers.
 - The agents you want to run, installed where the workspace runs. The view looks for Claude Code (`claude`) and Codex (`codex`) on the `PATH` set by interactive Bash, or by PowerShell on Windows.
-- [dotagents](https://github.com/dotagents-org/dotagents-core#quick-start), on the same side as the window: it runs the sessions, and nothing opens without it. Run `dotagents install` there for [Accounts](accounts.md) to show; profiles are only for a second account.
+- [dotagents](https://github.com/dotagents-org/dotagents-core/blob/main/docs/getting-started.md), on the same side as the window: it runs the sessions, and nothing opens without it. Run `dotagents install` there for [Accounts](accounts.md) to show; profiles are only for a second account.
 
 ## Install
 
