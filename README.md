@@ -5,11 +5,11 @@
   </picture>
 </p>
 
-<p align="center"><b>Claude Code and Codex in VS Code's secondary sidebar.<br>Your Claude and ChatGPT accounts beside it, live, a click away from switching.</b></p>
+<p align="center"><b>Claude Code and Codex in VS Code's secondary sidebar.<br>Terminals that outlive a window reload, run by dotagents.</b></p>
 
 <p align="center">
+  <a href="#architecture">Architecture</a>&nbsp;&nbsp;&nbsp;
   <a href="#features">Features</a>&nbsp;&nbsp;&nbsp;
-  <a href="#how-it-works">How it works</a>&nbsp;&nbsp;&nbsp;
   <a href="#quick-start">Quick start</a>&nbsp;&nbsp;&nbsp;
   <a href="docs/README.md">Documentation</a>&nbsp;&nbsp;&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
@@ -28,7 +28,40 @@
 
 The official Claude Code and Codex extensions put the agent in a chat panel or a terminal tab. This extension gives each one a view of its own in the secondary sidebar, laid out like VS Code's terminal panel: the agent's terminal on the left, the session list on the right. The agents keep working while the window reloads.
 
-The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core), which the extension needs. With accounts set up in it, the view also shows your Claude and ChatGPT accounts: their usage in a drawer that Accounts, at the foot of the session list, opens above it, the current one in the status bar, and the switch.
+The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core), which the extension needs. It also gives the view your Claude and ChatGPT accounts, with their usage, and the workspace's past conversations.
+
+## Architecture
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-it-works-dark.png">
+    <img alt="The webview and the extension run in the VS Code window and talk through postMessage; the extension reaches dotagents host over a socket, which runs claude, codex and shells in ptys, and dotagents start over HTTP, which asks Anthropic and OpenAI for usage" src="assets/readme/how-it-works-light.png" width="840">
+  </picture>
+</p>
+
+VS Code doesn't let an extension put terminals in a sidebar, so the view is a webview that draws its own with [xterm.js](https://xtermjs.org). It is plain JavaScript, with no build step.
+
+| Part | Runs in | Does |
+|---|---|---|
+| `webview/` | the webview | draws the terminals, the splits, the session list and the accounts panel |
+| `src/` | the extension host, where the workspace is (local, WSL, SSH, container) | keeps the sessions, the commands, the keys and the status bar |
+| `dotagents host` | a detached process, one per side of the machine | owns one pty per session and a headless copy of each screen ([protocol](https://github.com/dotagents-org/dotagents-core/blob/main/docs/host-protocol.md)) |
+| `dotagents start` | a detached process, one per side | serves accounts, usage and past conversations on 127.0.0.1 ([API](https://github.com/dotagents-org/dotagents-core/blob/main/docs/start-api.md)) |
+
+The extension finds each process through `host.json` and `start.json` in dotagents' state folder, and starts it when none answers. After a reload it greets the host again and redraws every screen from the copies. With all of a workspace's windows closed, an agent that is working or waiting for an answer goes on, an idle one stops after an hour and a shell after a minute. The host protocol and the API have versions of their own: a side that is behind is refused, with what to update.
+
+### Back to the right conversation
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/resume-dark.png">
+    <img alt="The extension starts the agent with a SessionStart hook; the hook writes the conversation's id to one file per start; a restart reads the id and runs claude --resume or codex resume" src="assets/readme/resume-light.png" width="760">
+  </picture>
+</p>
+
+Each session starts its agent with a `SessionStart` hook on the command line, never in your settings. The hook writes the conversation's id to a file, so a restart follows a `/clear` or `/resume` typed inside the agent. Codex runs the hook only at the first message: a restart right after `/resume`, before you send anything, opens the conversation from before.
+
+More in [Architecture and development](docs/architecture.md).
 
 ## Features
 
@@ -55,32 +88,6 @@ The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core)
 
 - **Remote ready.** It runs where the workspace runs: locally, in WSL, over SSH and in dev containers.
 
-## How it works
-
-VS Code doesn't let an extension put terminals in a sidebar, so the view is a webview that draws its own, with [xterm.js](https://xtermjs.org). The agents don't run in the extension: [dotagents](https://github.com/dotagents-org/dotagents-core) runs them (`dotagents host`, one per side of the machine, started by the extension when none answers) and keeps a copy of each screen, so a reload or an update only reconnects to it. The accounts come from `dotagents start`, dotagents' local API on 127.0.0.1, which the extension starts when none answers.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-it-works-dark.png">
-    <img alt="The webview and the extension run in the VS Code window; the agents run in a detached host process reached over a private socket, and the accounts come from dotagents start over HTTP" src="assets/readme/how-it-works-light.png" width="840">
-  </picture>
-</p>
-
-### Back to the right conversation
-
-Each session starts its agent with a `SessionStart` hook on the command line, never in your settings. The hook writes the conversation's id to a file the extension reads, and a restart resumes that id.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/resume-dark.png">
-    <img alt="A session starts with a hook; SessionStart tells the conversation it is in; the hook writes its id to a file per session; a restart resumes that conversation" src="assets/readme/resume-light.png" width="880">
-  </picture>
-</p>
-
-Codex reports a new conversation only at its first message. A restart right after `/resume` in Codex, before you send anything, opens the conversation from before.
-
-More in [Architecture](docs/architecture.md).
-
 ## Quick start
 
 You need VS Code 1.106 or later, and, on the `PATH` where the workspace runs, [dotagents](https://github.com/dotagents-org/dotagents-core) (it runs the sessions) and [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex/cli).
@@ -89,13 +96,13 @@ You need VS Code 1.106 or later, and, on the `PATH` where the workspace runs, [d
 2. Run **Extensions: Install from VSIX...** (in a remote window, while connected), then **Developer: Reload Window**.
 3. Open the secondary sidebar and pick **dotagents: Sidebar**. The Claude Code or Codex button starts a session.
 
-For the accounts, set up [dotagents](https://github.com/dotagents-org/dotagents-core#quick-start) on the same side and run `dotagents install`; Accounts appears at the foot of the list after the next reload. More in [Getting started](docs/getting-started.md).
+Accounts shows the logins in `~/.claude` and `~/.codex` once `dotagents install` has run on the same side; it appears at the foot of the list after the next reload. More in [Getting started](docs/getting-started.md).
 
 ## Documentation
 
 - [Getting started](docs/getting-started.md): requirements, installing, the first session, updates.
 - [Sessions](docs/sessions.md): sessions and splits, the conversation, keys, commands and settings.
-- [Accounts](docs/accounts.md): the accounts drawer and panel, the status bar, and how the view finds dotagents.
+- [Accounts](docs/accounts.md): the accounts panel, the status bar, and how the view finds dotagents.
 - [Architecture and development](docs/architecture.md): the webview and the host, the files, tests, releases.
 - [Troubleshooting and limits](docs/troubleshooting.md).
 

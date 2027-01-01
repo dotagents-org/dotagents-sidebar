@@ -46,9 +46,9 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/terminals/list.js` | The session list: collapsible sections with per-workspace state, process dots from the host snapshot and lifecycle messages, and dragging rows; the view hands in the state and what a click does |
 | `webview/terminals/hover.js` | The hover card of a session row: shown beside the row after a short rest, closed on leaving, a click, a key or a scroll |
 | `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time for the panel |
-| `webview/accounts/` | The accounts: the full panel (`panel.js`, `panel.css`), in a drawer that Accounts at the foot of the list opens, and its usage formatting (`usage.js`) |
+| `webview/accounts/` | The accounts: the full panel (`panel.js`, `panel.css`), which Accounts at the foot of the list opens, and its usage formatting (`usage.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |
-| `scripts/readme/generate.mjs` | The README's pictures (`assets/readme/`): how the view works, how a session finds its conversation again |
+| `assets/readme/` | The README's diagrams, each one an Excalidraw scene (`<name>.excalidraw`, the source) exported as a light and a dark PNG. Edit the scene in Excalidraw, or through its MCP server, then export it again: `npx -y mcp-excalidraw-server@2.2.1 render assets/readme/<name>.excalidraw --no-background --scale 2 --out assets/readme/<name>-light.png`, and the same with `--dark` for `<name>-dark.png`. |
 | `scripts/vscode-icon.py` | The status bar's marks (accounts, Claude, OpenAI), glyphs of `media/icons.woff` |
 | `scripts/lockup.py` | The README lockup (SVG, then the PNGs the README shows) from the mark and Geist Mono |
 
