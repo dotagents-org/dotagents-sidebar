@@ -145,8 +145,9 @@ test("only the marks of the status bar answer the mouse, each in a color of its 
       const marks = shown.filter((i) => i.text.startsWith("$("));
       assert.deepEqual(marks.map((i) => [i.command, i.tooltip.value.split(" ")[0], i.accessibilityInformation.label]), [["dotagentsSidebar.showAccounts", "**Claude**", "Claude"], ["dotagentsSidebar.showAccounts", "**ChatGPT**", "ChatGPT"]]);
       assert.ok(shown.filter((i) => !marks.includes(i)).every((i) => i.command === undefined && i.tooltip === undefined));
-      assert.ok(shown.every((i) => i.args.length === 2 && i.args[1] === 100), "no id, so VS Code's menu has one entry for all");
-      assert.deepEqual(new Set(shown.map((i) => i.name)), new Set(["dotagents accounts"]));
+      assert.ok(shown.every((i) => i.args.at(-1) === 100));
+      assert.equal(new Set(shown.map((i) => i.args[0])).size, shown.length, "an id each: VS Code numbers the ones without from zero in each extension host");
+      assert.ok(shown.every((i) => typeof i.args[0] === "string" && i.name.startsWith("dotagents: ")));
     });
   } finally {
     await srv.close();

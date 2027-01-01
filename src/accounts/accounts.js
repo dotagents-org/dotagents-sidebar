@@ -51,26 +51,28 @@ const plan = (p) => planOf(p, PROVIDERS[providerOf(p)].plans);
 // Why an account can't be read, in the panel's words; "" when it can.
 const loginProblem = (p) => (p.avatar === "error" ? p.error || `no login here, run: dotagents login ${p.name}` : "");
 
-// An account in the status bar, as parts with a tone each, since an item has one color: the
+// An account in the status bar, as parts with a tone each, since an item has one color, and a name
+// each, for the status bar's own menu, which lists every item: the
 // provider's mark, with the plan only when the provider has several accounts, then each window's
 // label, its 8-cell bar (used in ━ in the level's color, the rest in ─) and its percentage in the
 // level's color, from 70% on with ↻ and the time to the reset.
 // [mark]  5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%
 function parts(profile, several, now = Date.now()) {
-  const mark = `$(${PROVIDERS[providerOf(profile)].icon})`;
-  const out = [{ text: mark, tone: "mark" }];
-  if (several && plan(profile)) out.push({ text: plan(profile), tone: "label" });
-  if (loginProblem(profile)) return [...out, { text: "sign in", tone: "high" }];
+  const { title, icon } = PROVIDERS[providerOf(profile)];
+  const out = [{ text: `$(${icon})`, tone: "mark", name: title }];
+  if (several && plan(profile)) out.push({ text: plan(profile), tone: "label", name: `${title} plan` });
+  if (loginProblem(profile)) return [...out, { text: "sign in", tone: "high", name: `${title} status` }];
   const windows = mainWindows(profile);
-  if (!windows.length) return [...out, { text: "no data", tone: "label" }];
+  if (!windows.length) return [...out, { text: "no data", tone: "label", name: `${title} status` }];
   for (const w of windows) {
     const reset = w.pct >= 70 && w.resetsAt ? ` ↻ ${shortSpan(Date.parse(w.resetsAt) - now)}` : "";
     const used = Math.max(0, Math.min(8, Math.round((w.pct / 100) * 8)));
     const tone = level(w.pct);
-    out.push({ text: label(w), tone: "label" });
-    if (used) out.push({ text: "━".repeat(used), tone });
-    if (used < 8) out.push({ text: "─".repeat(8 - used), tone: "track" });
-    out.push({ text: `${w.pct}%${reset}`, tone });
+    const name = `${title} ${label(w)}`;
+    out.push({ text: label(w), tone: "label", name });
+    if (used) out.push({ text: "━".repeat(used), tone, name: `${name} bar, used` });
+    if (used < 8) out.push({ text: "─".repeat(8 - used), tone: "track", name: `${name} bar, left` });
+    out.push({ text: `${w.pct}%${reset}`, tone, name: `${name} percentage` });
   }
   return out;
 }
@@ -117,7 +119,7 @@ const providersOf = (data) => Object.keys(PROVIDERS).filter((id) => data.profile
 // would override the parts' colors. `view` is forProvider's.
 function statusFor(view, now = Date.now()) {
   const current = view.profiles.find((p) => p.name === view.current?.profile) || view.profiles[0];
-  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "mark" }], title: "dotagents", tooltip: "No profile yet: dotagents profile add <name>" };
+  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "mark", name: "accounts" }], title: "dotagents", tooltip: "No profile yet: dotagents profile add <name>" };
   const { title, color } = PROVIDERS[providerOf(current)];
   return { parts: parts(current, view.profiles.length > 1, now), title, color, tooltip: tooltipFor(title, view.profiles, current, now) };
 }
@@ -187,19 +189,20 @@ function startAccounts(vscode, context) {
   // click (src/extension.js); with no command, VS Code leaves the rest still under the mouse. All items share one priority: VS Code breaks ties by a hash of the
   // extension id, then by the order the items were added, so no other extension's item can land
   // between them. The items live in one list, added in order and only shown or hidden, so the
-  // groups stay together whatever their length. None has an id of its own: VS Code gives them the
-  // extension's, and its menu of what the status bar shows lists them as one entry, hidden together.
+  // groups stay together whatever their length. Each needs an id: without one VS Code numbers
+  // them from zero in each extension host, and in a WSL window, which has two, the first one would
+  // collide with the other side's first and take its place.
   const items = [];
   function showGroups(groups) {
     const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, first: n === 0, title: g.title, color: g.color, tooltip: g.tooltip })));
     while (items.length < list.length) {
-      const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-      item.name = "dotagents accounts";
+      const item = vscode.window.createStatusBarItem(`dotagentsSidebar.account.${items.length}`, vscode.StatusBarAlignment.Right, 100);
       items.push(item);
     }
     items.forEach((item, n) => {
       const entry = list[n];
       if (!entry) return item.hide();
+      item.name = `dotagents: ${entry.name}`;
       item.text = entry.text;
       item.color = entry.tone === "mark" && entry.color ? entry.color : new vscode.ThemeColor(TONES[entry.tone]);
       item.tooltip = entry.first ? entry.tooltip : undefined;
@@ -209,7 +212,7 @@ function startAccounts(vscode, context) {
       item.show();
     });
   }
-  const showDown = () => showGroups([{ parts: [{ text: "$(dotagents-accounts) dotagents", tone: "label" }], title: "dotagents", tooltip: down }]);
+  const showDown = () => showGroups([{ parts: [{ text: "$(dotagents-accounts) dotagents", tone: "label", name: "accounts" }], title: "dotagents", tooltip: down }]);
 
   async function refresh() {
     try {

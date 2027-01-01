@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 // Plain CommonJS, loaded as VS Code loads it: what src/accounts/accounts.js decides without VS Code
 const accounts = createRequire(import.meta.url)("../../src/accounts/accounts.js");
+const drawn = (parts) => parts.map(({ name, ...part }) => part); // without the names of the menu
 
 // One provider, an API 3 answer: what the sidebar showed before Codex.
 const data = {
@@ -61,7 +62,7 @@ const withOne = (more) => accounts.groupsFor({ ...one, profiles: [{ ...one.profi
 test("the status bar shows the only account's usage after the provider's mark: no name, no plan, no dot", () => {
   const groups = accounts.groupsFor(one, NOW);
   assert.equal(groups.length, 1, "one provider, one group");
-  assert.deepEqual(groups[0].parts, [
+  assert.deepEqual(drawn(groups[0].parts), [
     { text: "$(dotagents-claude)", tone: "mark" },
     { text: "5h", tone: "label" },
     { text: "━━━━━━", tone: "warn" },
@@ -74,9 +75,16 @@ test("the status bar shows the only account's usage after the provider's mark: n
   ]);
 });
 
+test("every part has a name of its own for the status bar's menu", () => {
+  const names = accounts.groupsFor(both, NOW).flatMap((g) => g.parts.map((p) => p.name));
+  assert.equal(new Set(names).size, names.length);
+  assert.ok(names.every(Boolean));
+  assert.deepEqual(withOne({}).parts.map((p) => p.name).slice(0, 5), ["Claude", "Claude 5h", "Claude 5h bar, used", "Claude 5h bar, left", "Claude 5h percentage"]);
+});
+
 test("a window says its reset from 70 percent and turns red at 90", () => {
   const resetsAt = "2026-11-12T13:00:00Z";
-  const shown = (pct) => withOne({ windows: [{ kind: "session", pct, resetsAt }] }).parts.at(-1);
+  const shown = (pct) => withOne({ windows: [{ kind: "session", pct, resetsAt }] }).parts.slice(-1).map(({ text, tone }) => ({ text, tone }))[0];
   assert.deepEqual(shown(69), { text: "69%", tone: "ok" });
   assert.deepEqual(shown(70), { text: "70% ↻ 1h00m", tone: "warn" });
   const bar = (pct) => withOne({ windows: [{ kind: "session", pct }] }).parts.slice(2, -1).map((p) => p.text).join("|");
@@ -91,10 +99,10 @@ test("with several accounts of a provider, the plan of the one in use follows th
 
 test("an account that needs its login says so in place of the numbers, and one with no numbers yet says that", () => {
   const expired = withOne({ avatar: "error" });
-  assert.deepEqual(expired.parts.slice(1), [{ text: "sign in", tone: "high" }]);
+  assert.deepEqual(drawn(expired.parts.slice(1)), [{ text: "sign in", tone: "high" }]);
   assert.match(expired.tooltip, /dotagents login personal/);
   const empty = withOne({ windows: [] });
-  assert.deepEqual(empty.parts.slice(1), [{ text: "no data", tone: "label" }]);
+  assert.deepEqual(drawn(empty.parts.slice(1)), [{ text: "no data", tone: "label" }]);
 });
 
 test("the tooltip has the account's plan, name, email, usage and resets, with nothing read as Markdown", () => {
