@@ -1004,7 +1004,7 @@ class SidebarView {
       return { command: name, title, light: String(uri(icon.light)), dark: String(uri(icon.dark)) };
     });
     const panel = (name) => String(webview.asWebviewUri(vscode.Uri.joinPath(this.accounts.api.panelRoot, name)));
-    // The list shares the usage and avatar scripts. The panel itself waits until its drawer opens.
+    // The list shares the usage script. The panel itself waits until its drawer opens.
     const accounts = this.accounts ? { icon: String(uri("media", "accounts.svg")), scripts: [panel("panel.js")], nonce } : null;
     const settings = JSON.stringify({ ...terminalSettings(), agents, terminal, buttons, workspace: workspaceName(), home: os.homedir(), keys: this.keys, accounts }).replace(/</g, "\\u003c");
     return `<!doctype html>
@@ -1038,8 +1038,7 @@ ${accounts ? `<div class="drawer-scrim"></div><section id="drawer" aria-label="A
 <script nonce="${nonce}" src="${uri("src", "shared", "colors.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "drag.js")}"></script>
 <script nonce="${nonce}" src="${uri("src", "shared", "layout.js")}"></script>
-${accounts ? `<script nonce="${nonce}" src="${panel("usage.js")}"></script>
-<script nonce="${nonce}" src="${panel("avatar.js")}"></script>` : ""}
+${accounts ? `<script nonce="${nonce}" src="${panel("usage.js")}"></script>` : ""}
 <script nonce="${nonce}" src="${uri("webview", "terminals", "hover.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "list.js")}"></script>
 <script nonce="${nonce}" src="${uri("webview", "terminals", "view.js")}"></script>

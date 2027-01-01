@@ -73,7 +73,7 @@ test("the status bar shows the current account and its windows as in the statusL
   assert.doesNotMatch(status.text, /·/, "no middle dot");
 });
 
-test("the status bar shows the state as the avatars' dot: its color, and a ring for limit and waiting", () => {
+test("the status bar shows the state as a dot: its color, and a ring for limit and waiting", () => {
   const dot = (state) => accounts.groupsFor({ ...data, current: { claude: { profile: "personal", state } } })[0].parts[1];
   assert.deepEqual(dot("error"), { text: "$(circle-filled)", tone: "red" });
   assert.deepEqual(dot("limit"), { text: "$(target)", tone: "red" });

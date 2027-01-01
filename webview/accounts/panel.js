@@ -20,13 +20,6 @@
   const hhmm = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dayTime = (d) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${hhmm(d)}`;
 
-  // The avatar, live: avatar.js paints it on a canvas every animation frame.
-  function avatar(name, color, state, working) {
-    const canvas = el("canvas", { class: "av", role: "img", "aria-label": `${name}, ${state}${working ? ", working" : ""}` });
-    window.dotagentsAvatar.mount(canvas, { who: name, color, state, working, size: parseFloat(getComputedStyle(root).getPropertyValue("--avatar")) || 56 });
-    return canvas;
-  }
-
   function windowRow(p, w, now) {
     const tone = level(w.pct);
     const reset = w.reset || !w.resetsAt ? (w.kind === "session" ? "no window open" : "reset") : `resets ${span(Date.parse(w.resetsAt) - now)}`;
@@ -123,21 +116,16 @@
         { class: "card" },
         el(
           "div",
-          { class: "who" },
-          avatar(p.name, p.color, p.avatar || "asleep", Boolean(p.working)),
+          { class: "names" },
           el(
             "div",
-            { class: "names" },
-            el(
-              "div",
-              { class: "line" },
-              el("span", { class: "name" }, p.name),
-              planText && el("span", { class: "muted small" }, planText),
-              // Every account has its Desktop app on Windows: Claude Desktop, or the ChatGPT app.
-              el("button", { type: "button", class: "icon", title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name, provider: id }, null) }, icon([provider.mark]))
-            ),
-            status && el("span", { class: `status small ${p.avatar === "error" ? "high" : "muted"}` }, status)
-          )
+            { class: "line" },
+            el("span", { class: "name" }, p.name),
+            planText && el("span", { class: "muted small" }, planText),
+            // Every account has its Desktop app on Windows: Claude Desktop, or the ChatGPT app.
+            el("button", { type: "button", class: "icon", title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name, provider: id }, null) }, icon([provider.mark]))
+          ),
+          status && el("span", { class: `status small ${p.avatar === "error" ? "high" : "muted"}` }, status)
         ),
         ...p.windows.map((w) => windowRow(p, w, now)),
         el("div", { class: "sides" }, where, button)

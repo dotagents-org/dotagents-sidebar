@@ -47,7 +47,7 @@ function shortSpan(ms) {
 // its percentage in the level's color, from 70% on with ↻ and the time to the reset.
 // personal  5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%
 const level = (pct) => (pct >= 90 ? "high" : pct >= 70 ? "warn" : "ok");
-// The state's dot, as on the avatars: red needs you, amber asks for attention, green is fine,
+// The state's dot: red needs you, amber asks for attention, green is fine,
 // blue is asleep; a ring (limit, waiting) is the other state of the same color.
 const DOTS = { error: ["circle-filled", "red"], limit: ["target", "red"], waiting: ["target", "amber"], warn: ["circle-filled", "amber"], ok: ["circle-filled", "green"], asleep: ["circle-filled", "blue"] };
 // The provider's mark leads its group in the status bar: the company's, as on the panel's cards.
@@ -72,7 +72,7 @@ function parts(profile, state, now = Date.now()) {
 
 // The identity's terminal roles, by the theme's kind; the account's color on a dark theme a third
 // of the way to white, as in the panel, or a dark one (#376B80) fades into it.
-// The dots keep the avatars' colors on both themes.
+// The dots keep their colors on both themes.
 const DOT_COLORS = { red: "#ee1d36", amber: "#f58a00", green: "#00b84d", blue: "#2f7bf5" };
 const TONES = {
   light: { label: "#4d4d4d", track: "#c9c9c9", ok: "#107d32", warn: "#a25204", high: "#d50322", ...DOT_COLORS },

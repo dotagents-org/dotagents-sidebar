@@ -49,7 +49,6 @@ The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core)
 
 - **Accounts.** Accounts, at the foot of the session list, opens the panel in a drawer over the terminal; click it again, its ×, the dimmed terminal, Escape inside it, or select a session to put it away.
 - **The accounts panel.** Every account with its plan, its 5-hour, weekly and per-model windows, the projection to the reset, and a switch that chooses, on both sides of the machine, the account new sessions open in; the ones already open stay in theirs until restarted.
-- **Avatars that show the state.** Each account has its own color and shape. The eyes and the corner dot give its state, and it hops while a session works.
 - **The status bar.** One group per provider, with its current account and usage; a click opens the switch.
 
 **Everywhere**
@@ -82,24 +81,6 @@ Codex reports a new conversation only at its first message. A restart right afte
 
 More in [Architecture](docs/architecture.md).
 
-### The accounts
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/avatars-dark.png">
-    <img alt="The avatars at work: dotagents, turing and lovelace" src="assets/readme/avatars-light.png" width="400">
-  </picture>
-</p>
-
-The eyes and the corner dot show each account's state:
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/states-dark.png">
-    <img alt="The avatars' states: ok, working, waiting on you, warn, at the limit, sign in again, asleep" src="assets/readme/states-light.png" width="760">
-  </picture>
-</p>
-
 ## Quick start
 
 You need VS Code 1.106 or later, and, on the `PATH` where the workspace runs, [dotagents](https://github.com/dotagents-org/dotagents-core) (it runs the sessions) and [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex/cli).
@@ -114,7 +95,7 @@ For the accounts, set up [dotagents](https://github.com/dotagents-org/dotagents-
 
 - [Getting started](docs/getting-started.md): requirements, installing, the first session, updates.
 - [Sessions](docs/sessions.md): sessions and splits, the conversation, keys, commands and settings.
-- [Accounts](docs/accounts.md): the accounts drawer and panel, the avatars, the status bar, and how the view finds dotagents.
+- [Accounts](docs/accounts.md): the accounts drawer and panel, the status bar, and how the view finds dotagents.
 - [Architecture and development](docs/architecture.md): the webview and the host, the files, tests, releases.
 - [Troubleshooting and limits](docs/troubleshooting.md).
 

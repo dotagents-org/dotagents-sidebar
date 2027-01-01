@@ -11,7 +11,7 @@ const accounts = require("../../src/accounts/accounts.js");
 const root = path.join(import.meta.dirname, "..", "..");
 const source = (name) => fs.readFileSync(path.join(root, name), "utf8");
 
-// The panel's DOM operations, with avatars left to their own renderer.
+// The panel's DOM operations.
 function panel() {
   const node = () => ({
     children: [], attributes: {}, style: { setProperty() {} },
@@ -25,14 +25,12 @@ function panel() {
   const posted = [];
   let message;
   const context = vm.createContext({
-    window: { dotagentsAvatar: { mount() {} } },
     document: {
       body: { classList: { contains: (name) => name === "vscode-light" } },
       getElementById: (id) => id === "panel" ? host : null,
       createElement: node,
       createElementNS: node,
     },
-    getComputedStyle: () => ({ getPropertyValue: () => "56" }),
     acquireVsCodeApi: () => ({ postMessage: (msg) => posted.push(msg) }),
     addEventListener: (name, listener) => { if (name === "message") message = listener; },
   });
