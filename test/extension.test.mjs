@@ -956,3 +956,14 @@ test("archiving from Recent keeps the row, and a second click while it works ask
   assert.deepEqual(shown(), ["one", "two"]);
   assert.match(told.at(-1), /Session archived to/);
 });
+
+test("a reload restores SGR mouse reports only for Codex screens tracking the mouse", async () => {
+  const { view: sidebar, messages } = view();
+  sidebar.state = sessions.add(sidebar.state, "Codex", undefined, "codex");
+  const id = sidebar.state.active;
+  const screen = "\x1b[?1049h\x1b[?1003h";
+  sidebar.hostClient.snapshot = async () => ({ s1: { running: true, screen }, [id]: { running: true, screen } });
+  await sidebar.replay();
+  assert.deepEqual(messages.at(-1).screens, { s1: screen, [id]: screen + "\x1b[?1006h" });
+  sidebar.dispose();
+});

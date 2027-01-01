@@ -580,6 +580,8 @@ class SidebarView {
       terminal.started = true;
       terminal.exited = !s.running;
       screens[id] = s.screen;
+      // xterm serializes mouse tracking but omits SGR encoding. Without it, wheel reports bypass onData.
+      if (this.session(id).provider === "codex" && /\x1b\[\?100[023]h/.test(s.screen)) screens[id] += "\x1b[?1006h";
       if (s.cols && s.rows) sizes[id] = { cols: s.cols, rows: s.rows };
     }
     const live = Object.keys(running).filter((id) => running[id].running);

@@ -72,7 +72,7 @@ What changed in each release. The format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
-- Codex uses the normal terminal screen so the mouse wheel scrolls through the conversation.
+- Codex keeps its prompt in place while scrolling. Wheel and touchpad input still reaches Codex after a window reload.
 - A failed resume keeps the conversation. Press Enter to retry it, even if the agent exited immediately.
 
 - **A session just closed can be resumed from Recent at once.** Recent is read again when the session's process ends, not only as it is closed, when the process was still there and the click answered *This conversation is already running in another window or terminal*. It needs the dotagents that stops counting a session just closed as running.

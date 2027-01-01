@@ -157,6 +157,7 @@
       allowProposedApi: true,
       // Claude Code writes its conversation to the normal screen, so the history lives in scrollback
       scrollback: settings.scrollback,
+      scrollSensitivity: session.provider === "codex" ? 3 : 1, // xterm scales down small touchpad deltas
       // A right click is the pane's (copy, paste or its menu), not a word selected first, as xterm
       // does by default on macOS
       rightClickSelectsWord: false,
