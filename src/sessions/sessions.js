@@ -78,14 +78,10 @@ function split(state, name, kind, provider, dir = "right", target = state.active
   return { ...state, sessions, active: session.id, next, layouts: setLayout(layoutsOf(state), group, tree) };
 }
 
-// A session an agent opened (dotagents agent), under the id the host gave it: beside the session that asked,
-// the next ones below it, or alone when that one is gone or can't be split again. What is active stays so
+// A session an agent opened (dotagents agent), under the id the host gave it. It starts minimized: in a
+// group of its own, so only its row shows, under the session that asked (webview/terminals/list.js)
 function adopt(state, id, name, { parent, agent, cwd, conversation, state: task }) {
-  const last = state.sessions.findLast((s) => s.parent === parent);
-  const mother = state.sessions.find((s) => s.id === parent);
-  const target = last && last.group === mother?.group ? last : mother;
-  const opened = target && canSplit(state, target.id) ? split(state, name, undefined, agent, last === target ? "down" : "right", target.id, id) : add(state, name, undefined, agent, id);
-  return { ...change(opened, id, { parent, task, conversation, guessed: false, ...(cwd ? { resumeCwd: cwd } : {}) }), active: state.active ?? id };
+  return { ...change(add(state, name, undefined, agent, id), id, { parent, task, conversation, guessed: false, ...(cwd ? { resumeCwd: cwd } : {}) }), active: state.active ?? id };
 }
 
 function close(state, id) {
@@ -98,7 +94,10 @@ function close(state, id) {
   // The focus stays in the split when there is one (the session before, else the one after), else
   // goes to the next session, or the one before when it was the last
   const mate = [sessions[at - 1], sessions[at]].find((s) => s && s.group === group);
-  return { ...state, sessions, layouts, active: (mate || sessions[at] || sessions[at - 1] || { id: null }).id };
+  // A child's goes to the session that asked; no other session's goes to a child, which opens only when asked
+  const others = [...sessions.slice(at), ...sessions.slice(0, at).reverse()];
+  const next = others.find((s) => s.id === state.sessions[at].parent) || others.find((s) => !s.parent) || others[0];
+  return { ...state, sessions, layouts, active: (mate || next || { id: null }).id };
 }
 
 function change(state, id, fields) {
@@ -169,8 +168,25 @@ function recolor(state, id, color) {
   return change(state, id, { color });
 }
 
+// A minimized child opens beside the session that asked, the next ones below it; alone when there is
+// no room for another split
 function activate(state, id) {
-  return state.sessions.some((s) => s.id === id) ? { ...state, active: id } : state;
+  const session = state.sessions.find((s) => s.id === id);
+  if (!session) return state;
+  const mother = state.sessions.find((s) => s.id === session.parent);
+  if (mother && !state.sessions.some((s) => s !== session && s.group === session.group)) {
+    const last = state.sessions.findLast((s) => s.parent === mother.id && s.group === mother.group);
+    const opened = join(state, id, (last || mother).id, last ? "down" : "right");
+    if (opened !== state) return opened;
+  }
+  return { ...state, active: id };
+}
+
+// A child's pane goes and its agent goes on; the session that asked takes the focus
+function minimize(state, id) {
+  const session = state.sessions.find((s) => s.id === id);
+  const mother = session && state.sessions.find((s) => s.id === session.parent);
+  return mother ? { ...unsplit(state, id), active: mother.id } : state;
 }
 
 // The sessions drawn together: the active one's group
@@ -207,4 +223,4 @@ function restore(saved) {
   return { sessions, active, next: saved.next, layouts };
 }
 
-module.exports = { EMPTY, COLORS, ROTATION, add, split, adopt, canSplit, close, remember, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore };
+module.exports = { EMPTY, COLORS, ROTATION, add, split, adopt, canSplit, close, remember, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, minimize, visible, restore };

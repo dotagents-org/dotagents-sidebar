@@ -25,13 +25,18 @@ const agentList = (() => {
       refreshPending = !!drag;
       if (!drag) render();
     }
+    // The sessions opened by another that is open go under it, indented, and are not dragged: it takes them along
+    const motherOf = (session) => session?.parent && state().sessions.find((s) => s.id === session.parent && !s.parent);
+    const childrenOf = (session) => state().sessions.filter((s) => motherOf(s) === session);
+    const roots = () => state().sessions.filter((s) => !motherOf(s));
+
     const unmark = () => {
       for (const el of list.querySelectorAll(".drop-before, .drop-after, .drop-into, .dragging")) {
         el.classList.remove("drop-before", "drop-after", "drop-into", "dragging");
       }
     };
     function track(event, shift) {
-      const { sessions } = state();
+      const sessions = roots();
       drag.shift = shift;
       drag.last = event;
       drag.ghost.style.transform = `translate(${event.clientX - 22}px, ${event.clientY - 14}px)`;
@@ -44,7 +49,8 @@ const agentList = (() => {
         const row = /** @type {HTMLElement | null} */ (hit?.closest(".item, .sessions-head"));
         if (!row || row.closest(".history")) found = agentDrag.planEnd(sessions, drag.id, shift); // below the last session: the end
         else if (row.dataset.session) {
-          target = row.dataset.session;
+          const over = state().sessions.find((s) => s.id === row.dataset.session);
+          target = (motherOf(over) || over)?.id;
           found = agentDrag.plan(sessions, drag.id, target, shift);
         }
       }
@@ -52,7 +58,10 @@ const agentList = (() => {
       const moving = shift ? [drag.id] : agentDrag.moving(sessions, drag.id, target);
       for (const id of moving) list.querySelector(`.item[data-session="${id}"]`)?.classList.add("dragging");
       drag.message = found ? found.message : null;
-      if (found) list.querySelector(`.item[data-session="${found.mark.id}"]`)?.classList.add(`drop-${found.mark.where}`);
+      if (!found) return;
+      const { id, where } = found.mark;
+      const last = where === "after" && childrenOf(sessions.find((s) => s.id === id)).at(-1); // below its children too
+      list.querySelector(`.item[data-session="${last ? last.id : id}"]`)?.classList.add(`drop-${where}`);
     }
     function finish() {
       window.removeEventListener("pointermove", onDragMove);
@@ -136,7 +145,7 @@ const agentList = (() => {
       // A press whose pointerup was lost outside the webview never became a drag: drop it, or it would
       // hold the deferred renders and every later press
       if (drag && !drag.active) finish();
-      if (event.button !== 0 || !row || drag) return;
+      if (event.button !== 0 || !row || drag || motherOf(state().sessions.find((s) => s.id === row.dataset.session))) return;
       drag = { id: row.dataset.session, pointer: event.pointerId, x: event.clientX, y: event.clientY, last: event, active: false, shift: false };
       window.addEventListener("pointermove", onDragMove);
       window.addEventListener("pointerup", onDragEnd);
@@ -209,7 +218,8 @@ const agentList = (() => {
     }
 
     function item(session) {
-      const { sessions, active } = state();
+      const { active } = state();
+      const mother = motherOf(session);
       const el = document.createElement("div");
       el.className = "item";
       el.dataset.session = session.id;
@@ -217,11 +227,16 @@ const agentList = (() => {
       // Sessions that show together are joined by a line, as the terminal panel's tabs join a split:
       // a corner on the first, a branch on those between, a corner on the last. It follows the run of
       // neighbors in the list, so a session moved away from its group stands alone
-      const at = sessions.findIndex((s) => s.id === session.id);
+      const sessions = roots();
+      const at = sessions.indexOf(session);
       const joinedBefore = sessions[at - 1]?.group === session.group;
       const joinedAfter = sessions[at + 1]?.group === session.group;
-      if (joinedBefore || joinedAfter) el.classList.add("grouped", !joinedBefore ? "group-first" : !joinedAfter ? "group-last" : "group-middle");
+      if (mother) {
+        el.classList.add("child");
+        el.classList.toggle("child-last", childrenOf(mother).at(-1) === session);
+      } else if (joinedBefore || joinedAfter) el.classList.add("grouped", !joinedBefore ? "group-first" : !joinedAfter ? "group-last" : "group-middle");
       describe(el, session, records.get(session.conversation), true);
+      if (mother) el.setAttribute("aria-label", `${el.getAttribute("aria-label")}, opened by ${label(mother) || kind(mother).name}`);
       // The session's commands, in VS Code's own context menu
       el.dataset.vscodeContext = JSON.stringify({
         webviewSection: "session",
@@ -332,7 +347,7 @@ const agentList = (() => {
     // Draw the rows for the state as it is now
     function render() {
       sessionsHead.toggle.setAttribute("aria-expanded", String(open.sessions));
-      sessionRows.replaceChildren(...(open.sessions ? state().sessions.map(item) : []));
+      sessionRows.replaceChildren(...(open.sessions ? roots().flatMap((s) => [s, ...childrenOf(s)]).map(item) : []));
       section.hidden = !history;
       if (history) recent();
     }

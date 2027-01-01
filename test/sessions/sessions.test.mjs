@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-const { EMPTY, COLORS, ROTATION, add, split, adopt, close, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, visible, restore } = createRequire(import.meta.url)("../../src/sessions/sessions.js");
+const { EMPTY, COLORS, ROTATION, add, split, adopt, close, drop, dropEnd, join, unsplit, resize, rename, recolor, activate, minimize, visible, restore } = createRequire(import.meta.url)("../../src/sessions/sessions.js");
 const { leaves, shape, DEPTH } = createRequire(import.meta.url)("../../src/shared/layout.js");
 
 test("the colors are eight named hues; new sessions take turns among all of them", () => {
@@ -348,15 +348,41 @@ test("restore keeps a saved tree that fits, and lays out an older split side by 
   assert.deepEqual(wrong.layouts.a, old.layouts.a);
 });
 
-test("the agents a session opens stack beside it, and stand alone when it is gone", () => {
+test("the agents a session opens start minimized, open beside it when asked for, and minimize again", () => {
   const child = { parent: "s1", agent: "claude", state: "working" };
   let state = add(add(EMPTY, "Claude Code"), "Claude Code"); // s2 is active
   for (const id of ["agent-a", "agent-b"]) state = adopt(state, id, "Claude Code", child);
-  assert.deepEqual(state.sessions.map((s) => s.id), ["s1", "agent-a", "agent-b", "s2"]);
-  assert.equal(state.active, "s2");
-  const tree = state.layouts.s1;
+  assert.deepEqual([state.active, visible(activate(state, "s1")).map((s) => s.id)], ["s2", ["s1"]]);
+  assert.deepEqual(state.layouts, {});
+  const open = activate(activate(state, "agent-a"), "agent-b");
+  assert.equal(open.active, "agent-b");
+  assert.deepEqual(visible(open).map((s) => s.id), ["s1", "agent-a", "agent-b"]);
+  const tree = open.layouts.s1;
   assert.deepEqual([tree.axis, tree.a, tree.b.axis, tree.b.a, tree.b.b], ["row", "s1", "column", "agent-a", "agent-b"]);
+  assert.deepEqual(activate(open, "agent-a"), { ...open, active: "agent-a" }, "one already open only takes the focus");
+  const less = minimize(open, "agent-a");
+  assert.equal(less.active, "s1");
+  assert.deepEqual(visible(less).map((s) => s.id), ["s1", "agent-b"]);
+  assert.deepEqual(visible(activate(less, "agent-a")).map((s) => s.id), ["s1", "agent-b", "agent-a"]);
+  assert.equal(minimize(less, "s2"), less, "only a child");
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(less))), JSON.parse(JSON.stringify(less)));
+  // With no session that asked, it opens alone
   const alone = adopt(state, "agent-c", "Claude Code", { ...child, parent: "s9" });
-  assert.equal(alone.sessions.at(-1).group, "agent-c");
-  assert.deepEqual(restore(JSON.parse(JSON.stringify(alone))), JSON.parse(JSON.stringify(alone)));
+  assert.deepEqual(visible(activate(alone, "agent-c")).map((s) => s.id), ["agent-c"]);
+});
+
+test("a child with no room beside the session that asked opens alone, and closes back to it", () => {
+  let state = add(EMPTY, "Claude Code");
+  while (split(state, "Claude Code", undefined, undefined, "left", "s1") !== state) state = split(state, "Claude Code", undefined, undefined, "left", "s1");
+  state = add(state, "Claude Code"); // nearer in the list than the one that asked
+  state = activate(adopt(state, "agent-a", "Claude Code", { parent: "s1", agent: "claude", state: "working" }), "agent-a");
+  assert.deepEqual(visible(state).map((s) => s.id), ["agent-a"]);
+  assert.equal(minimize(state, "agent-a").active, "s1");
+  assert.equal(close(state, "agent-a").active, "s1");
+});
+
+test("closing a session doesn't open a minimized child of another", () => {
+  let state = add(add(EMPTY, "Claude Code"), "Claude Code"); // s2 is active
+  state = adopt(state, "agent-a", "Claude Code", { parent: "s1", agent: "claude", state: "working" });
+  assert.equal(close(state, "s2").active, "s1");
 });

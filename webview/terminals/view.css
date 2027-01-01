@@ -82,6 +82,7 @@ body {
   display: flex;
   gap: 8px;
   --close: #fe6367;
+  --minimize: #4f9cf0;
   --split: #fe9911;
   --restart: #01ca54;
   --sign: #171717;
@@ -90,6 +91,7 @@ body {
 body.vscode-light #header .window,
 body.vscode-high-contrast-light #header .window {
   --close: #d50322;
+  --minimize: #0b62b5;
   --split: #a25204;
   --restart: #107d32;
   --sign: #ffffff;
@@ -117,6 +119,7 @@ body.vscode-high-contrast-light #header .window {
 }
 
 #header .window .close { background: var(--close); }
+#header .window .minimize { background: var(--minimize); }
 #header .window .split { background: var(--split); }
 #header .window .restart { background: var(--restart); }
 
@@ -713,6 +716,35 @@ body.moving .item {
   :is(#list, .ghost) .item {
     padding: 8px 8px 8px 6px;
     box-sizing: border-box;
+  }
+
+  /* A session another one opened: indented, with a line down from that one's mark and a branch to its own */
+  #list .item.child {
+    padding-left: 30px;
+  }
+
+  .item.child::before,
+  .item.child::after {
+    content: "";
+    position: absolute;
+    left: 13px;
+    background: var(--vscode-tree-indentGuidesStroke, var(--vscode-descriptionForeground));
+  }
+
+  .item.child::before {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+  }
+
+  .item.child-last::before {
+    bottom: 50%;
+  }
+
+  .item.child::after {
+    top: 50%;
+    width: 11px;
+    height: 1px;
   }
 
   .session-avatar {

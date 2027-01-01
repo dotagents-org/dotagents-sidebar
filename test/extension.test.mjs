@@ -788,15 +788,21 @@ test("a replay leaves another window's sessions on the same folder alone, and st
 
 const CHILD = { parent: "s1", agent: "codex", state: "working" };
 
-test("an agent opened by a session shows beside it, running, and the session you type in stays the active one", async () => {
+test("an agent opened by a session starts minimized, running, and opens beside it on a click", async () => {
   const { view: sidebar, messages } = view();
   sidebar.onHost({ type: "child", id: "agent-a", child: { ...CHILD, cwd: "/work/project/sub" }, opened: true });
   assert.equal(sidebar.state.active, "s1");
   const [mother, child] = sidebar.state.sessions;
-  assert.deepEqual([child.id, child.group, child.provider, child.task], ["agent-a", mother.group, "codex", "working"]);
+  assert.deepEqual([child.id, child.group, child.provider, child.task], ["agent-a", "agent-a", "codex", "working"]);
   assert.deepEqual(messages.at(-1), { type: "clear", id: "agent-a" }, "its row says it runs");
   sidebar.onHost({ type: "output", id: "agent-a", data: "hi" });
   assert.equal(messages.at(-1).data, "hi");
+  sidebar.onMessage({ type: "activate", id: "agent-a" });
+  assert.deepEqual([sidebar.state.active, sidebar.session("agent-a").group], ["agent-a", mother.group]);
+  sidebar.onMessage({ type: "minimize", id: "agent-a" });
+  assert.equal(sidebar.state.active, "s1");
+  assert.notEqual(sidebar.session("agent-a").group, mother.group);
+  assert.equal(messages.some((m) => m.type === "kill"), false, "it goes on");
   // Its pane says its size, and typing goes to it: the host runs it already, so nothing is started
   sidebar.onMessage({ type: "resize", id: "agent-a", cols: 90, rows: 30 });
   sidebar.onMessage({ type: "input", id: "agent-a", data: "y" });

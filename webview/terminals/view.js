@@ -454,7 +454,7 @@
   // The active session, like a terminal tab: the agent's mark, the workspace
   // (dimmer) and the session's own name, when it has one other than the agent's. The agent's name is
   // the view's title.
-  // At its left, the active session's round buttons (close, split, restart); at its right, new
+  // At its left, the active session's round buttons (close, minimize for a child, split, restart); at its right, new
   // sessions, the buttons that were VS Code's title bar's. An empty view keeps only those.
   function title(session) {
     const text = session ? sessionTitle(session) : document.createElement("span");
@@ -511,10 +511,11 @@
   });
 
   // Round buttons for the active session, in the colors of the identity's levels: red closes it,
-  // amber splits it, green restarts it. Each shows its sign, one shape apiece: a cross, a filled
+  // blue minimizes it (a child only), amber splits it, green restarts it. Each shows its sign, one shape apiece: a cross, a line, a filled
   // pane beside an empty one, an open arrow back to the start
   const SIGNS = {
     close: '<path d="m5 5 6 6m0-6-6 6"/>',
+    minimize: '<path d="M5 8h6"/>',
     split: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 4h4v8H3zm5.5 0H13v8H8.5zM10 5.5v5h1.5v-5z"/>',
     restart: '<path d="M4.2 7.3A3.9 3.9 0 1 1 5 10.6M4 4.1v3.4h3.3"/>',
   };
@@ -534,6 +535,7 @@
     };
     el.append(
       button("close", "Close Session", { type: "close", id: session.id }),
+      ...(state.sessions.some((s) => s.id === session.parent) ? [button("minimize", "Minimize Session", { type: "minimize", id: session.id })] : []),
       button("split", "Split Session...", { type: "command", command: "dotagentsSidebar.split" }),
       button("restart", "Restart Session", { type: "command", command: "dotagentsSidebar.restart" })
     );

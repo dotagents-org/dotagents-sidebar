@@ -183,6 +183,9 @@ const PAGE_MESSAGES = {
   activate(msg) {
     this.update(sessions.activate(this.state, msg.id));
   },
+  minimize(msg) {
+    this.update(sessions.minimize(this.state, msg.id));
+  },
   // What dragging in the list does (src/shared/drag.js says which)
   drop(msg) {
     // a session dropped on another
@@ -494,7 +497,7 @@ class SidebarView {
   }
 
   // A session an agent opened with `dotagents agent` (the core's docs/host-protocol.md): the host runs it
-  // already, and the view shows it like any other. No child: it was restarted here, or in another window
+  // already, and the view shows its row, and its pane once it is asked for. No child: it was restarted here, or in another window
   // of this workspace, and is the person's from then on
   child(id, child, opened) {
     const session = this.session(id);

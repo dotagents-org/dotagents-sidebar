@@ -13,6 +13,7 @@ function element() {
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; },
     setAttribute(key, value) { this[key] = value; },
+    getAttribute(key) { return this[key]; },
     addEventListener(type, fn) { this[type] = fn; },
     querySelector() { return null; },
     querySelectorAll() { return []; },
@@ -122,4 +123,31 @@ test("a child's row says how its task is going while it runs", () => {
   assert.match(label(), /Done$/);
   view.running("agent-a", false);
   assert.match(label(), /Ended$/);
+});
+
+test("the sessions another one opened go under it, whatever the order, and are not dragged", () => {
+  const list = element();
+  const body = element();
+  const classes = (el, added = new Set()) => Object.assign(el, { added, classList: { toggle: (c, on) => on && added.add(c), add: (...c) => c.forEach((x) => added.add(x)), remove() {} } });
+  const context = vm.createContext({ document: { createElement: () => classes(element()), body }, window: element(), agentRecent, setInterval() {}, clearInterval() {}, setTimeout() {} });
+  vm.runInContext(fs.readFileSync(new URL("../../webview/terminals/list.js", import.meta.url), "utf8"), context);
+  const sessions = [
+    { id: "s1", group: "s1", name: "Mother" },
+    { id: "a", group: "s1", name: "First", parent: "s1" }, // open beside it
+    { id: "s2", group: "s2", name: "Other" },
+    { id: "b", group: "b", name: "Second", parent: "s1" }, // minimized
+    { id: "c", group: "c", name: "Left", parent: "gone" },
+  ];
+  const view = vm.runInContext("agentList", context).create({ element: list, state: () => ({ sessions, active: "s1" }), colors: {}, kind: () => ({ name: "Codex" }), label: (s) => s.name, post() {} });
+  view.render();
+  const rows = list.children[1].children;
+  assert.deepEqual(rows.map((r) => r.dataset.session), ["s1", "a", "b", "s2", "c"]);
+  assert.deepEqual(rows.map((r) => [...r.added].filter((c) => /child|group/.test(c))), [[], ["child"], ["child", "child-last"], [], []]);
+  assert.match(rows[1]["aria-label"], /opened by Mother$/);
+  let drags = 0;
+  context.window.addEventListener = () => drags++;
+  list.pointerdown({ button: 0, pointerId: 1, target: { closest: () => rows[1] } });
+  assert.equal(drags, 0);
+  list.pointerdown({ button: 0, pointerId: 1, target: { closest: () => rows[0] } });
+  assert.ok(drags > 0);
 });
