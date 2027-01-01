@@ -58,7 +58,8 @@ const loginProblem = (p) => (p.avatar === "error" ? p.error || `no login here, r
 // [mark]  5h ━━━━━━── 79% ↻ 3h17m  7d ━━━───── 38%
 function parts(profile, several, now = Date.now()) {
   const mark = `$(${PROVIDERS[providerOf(profile)].icon})`;
-  const out = [{ text: several && plan(profile) ? `${mark} ${plan(profile)}` : mark, tone: "mark" }];
+  const out = [{ text: mark, tone: "mark" }];
+  if (several && plan(profile)) out.push({ text: plan(profile), tone: "label" });
   if (loginProblem(profile)) return [...out, { text: "sign in", tone: "high" }];
   const windows = mainWindows(profile);
   if (!windows.length) return [...out, { text: "no data", tone: "label" }];
@@ -74,8 +75,9 @@ function parts(profile, several, now = Date.now()) {
   return out;
 }
 
-// The theme's color of each tone, the panel's. The mark has its provider's.
-const TONES = { label: "descriptionForeground", track: "disabledForeground", ok: "charts.green", warn: "charts.orange", high: "charts.red" };
+// The theme's color of each tone, the panel's. The mark has its provider's, or the bar's own,
+// said outright: VS Code recolors an item with no color under the mouse, and the marks must act alike.
+const TONES = { mark: "statusBar.foreground", label: "descriptionForeground", track: "disabledForeground", ok: "charts.green", warn: "charts.orange", high: "charts.red" };
 
 // Names and emails are data: none of their characters is Markdown in the tooltip.
 const plain = (text) => String(text).replace(/[!-/:-@[-`{-~]/g, "\\$&");
@@ -181,14 +183,14 @@ function startAccounts(vscode, context) {
   }
 
   // The status bar: one item per part of each provider's group, side by side, since an item has
-  // one color. Each has its group's tooltip, and a click on any opens the accounts panel
-  // (src/extension.js). All items share one priority: VS Code breaks ties by a hash of the
+  // one color. Only the first of a group, the mark, has the tooltip and opens the accounts panel on a
+  // click (src/extension.js); with no command, VS Code leaves the rest still under the mouse. All items share one priority: VS Code breaks ties by a hash of the
   // extension id, then by the order the items were added, so no other extension's item can land
   // between them. The items live in one list, added in order and only shown or hidden, so the
   // groups stay together whatever their length.
   const items = [];
   function showGroups(groups) {
-    const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, title: n === 0 ? g.title : "", color: g.color, tooltip: g.tooltip })));
+    const list = groups.flatMap((g) => g.parts.map((part, n) => ({ ...part, first: n === 0, title: g.title, color: g.color, tooltip: g.tooltip })));
     while (items.length < list.length) {
       const item = vscode.window.createStatusBarItem(`dotagentsSidebar.account.${items.length}`, vscode.StatusBarAlignment.Right, 100);
       item.name = "Account";
@@ -198,15 +200,15 @@ function startAccounts(vscode, context) {
       const entry = list[n];
       if (!entry) return item.hide();
       item.text = entry.text;
-      item.color = entry.tone === "mark" ? entry.color : new vscode.ThemeColor(TONES[entry.tone]);
-      item.tooltip = entry.tooltip;
-      item.command = "dotagentsSidebar.showAccounts";
+      item.color = entry.tone === "mark" && entry.color ? entry.color : new vscode.ThemeColor(TONES[entry.tone]);
+      item.tooltip = entry.first ? entry.tooltip : undefined;
+      item.command = entry.first ? "dotagentsSidebar.showAccounts" : undefined;
       // The mark alone says nothing to a screen reader
-      item.accessibilityInformation = entry.title ? { label: `${entry.title} ${entry.text.replace(/^\$\(\S+\)\s*/, "")}`.trim() } : undefined;
+      item.accessibilityInformation = entry.first ? { label: entry.title } : undefined;
       item.show();
     });
   }
-  const showDown = () => showGroups([{ parts: [{ text: "$(dotagents-accounts) dotagents", tone: "label" }], title: "", tooltip: down }]);
+  const showDown = () => showGroups([{ parts: [{ text: "$(dotagents-accounts) dotagents", tone: "label" }], title: "dotagents", tooltip: down }]);
 
   async function refresh() {
     try {

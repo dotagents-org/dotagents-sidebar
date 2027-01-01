@@ -135,17 +135,17 @@ test("a server that answers 401 or 403 is not this one: it counts as none answer
   }
 });
 
-test("every part of the status bar opens the accounts panel, in the theme's colors, at one priority", async () => {
+test("only the marks of the status bar answer the mouse, each in a color of its own; every part has one priority", async () => {
   const windows = [{ kind: "session", pct: 95 }, { kind: "week", pct: 3 }];
-  const srv = await listen(() => [200, { ...usage, profiles: [{ name: "a", provider: "claude", plan: "pro", avatar: "ok", state: "ok", windows }] }]);
+  const srv = await listen(() => [200, { ...usage, profiles: [{ name: "a", provider: "claude", plan: "pro", avatar: "ok", state: "ok", windows }, { name: "b", provider: "chatgpt", plan: "plus", avatar: "ok", state: "ok", windows: [] }] }]);
   try {
     await withAccounts({ port: srv.port, token: "t", pid: 1 }, async () => {
       const shown = bar.filter((i) => i.shown);
-      assert.deepEqual(shown.map((i) => [i.text, i.color.id || i.color]), [["$(dotagents-claude)", "#D97757"], ["5h", "descriptionForeground"], ["━━━━━━━━", "charts.red"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["────────", "disabledForeground"], ["3%", "charts.green"]]);
-      assert.deepEqual(new Set(shown.map((i) => i.command)), new Set(["dotagentsSidebar.showAccounts"]));
+      assert.deepEqual(shown.map((i) => [i.text, i.color.id || i.color]), [["$(dotagents-claude)", "#D97757"], ["5h", "descriptionForeground"], ["━━━━━━━━", "charts.red"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["────────", "disabledForeground"], ["3%", "charts.green"], ["$(dotagents-openai)", "statusBar.foreground"], ["no data", "descriptionForeground"]]);
+      const marks = shown.filter((i) => i.text.startsWith("$("));
+      assert.deepEqual(marks.map((i) => [i.command, i.tooltip.value.split(" ")[0], i.accessibilityInformation.label]), [["dotagentsSidebar.showAccounts", "**Claude**", "Claude"], ["dotagentsSidebar.showAccounts", "**ChatGPT**", "ChatGPT"]]);
+      assert.ok(shown.filter((i) => !marks.includes(i)).every((i) => i.command === undefined && i.tooltip === undefined));
       assert.deepEqual(new Set(shown.map((i) => i.priority)), new Set([100]));
-      assert.ok(shown.every((i) => i.tooltip.value.startsWith("**Claude** Pro")));
-      assert.equal(shown[0].accessibilityInformation.label, "Claude", "the mark alone says nothing to a screen reader");
     });
   } finally {
     await srv.close();

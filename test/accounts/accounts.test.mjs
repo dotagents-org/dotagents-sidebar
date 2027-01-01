@@ -86,7 +86,7 @@ test("a window says its reset from 70 percent and turns red at 90", () => {
 
 test("with several accounts of a provider, the plan of the one in use follows the mark", () => {
   const [{ parts }] = accounts.groupsFor({ ...data, profiles: data.profiles.map((p) => ({ ...p, plan: p.name === "personal" ? "max" : "pro" })) }, NOW);
-  assert.equal(parts[0].text, "$(dotagents-claude) Max");
+  assert.deepEqual(parts.slice(0, 2).map((p) => p.text), ["$(dotagents-claude)", "Max"]);
 });
 
 test("an account that needs its login says so in place of the numbers, and one with no numbers yet says that", () => {
@@ -142,8 +142,8 @@ const both = {
 test("with a ChatGPT account the status bar has a second group, led by the OpenAI mark and reading the codex current", () => {
   const [claude, codex] = accounts.groupsFor(both, Date.parse("2026-11-12T12:00:00Z"));
   assert.equal(claude.parts[0].text, "$(dotagents-claude)");
-  assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
-  assert.equal(codex.parts[4].text, "40%", "the ChatGPT current's usage");
+  assert.equal(codex.parts[0].text, "$(dotagents-openai)");
+  assert.equal(codex.parts[5].text, "40%", "the ChatGPT current's usage");
   assert.match(codex.tooltip, /✓ \*\*hopper\*\* Business {2}\n5h 40% {2}\n7d 95%/);
   assert.match(codex.tooltip, /\n\n\*\*dijkstra\*\* Business {2}\nno data/);
   assert.doesNotMatch(codex.tooltip, /personal/, "each group lists its own provider's accounts");
@@ -153,7 +153,7 @@ test("with a ChatGPT account the status bar has a second group, led by the OpenA
 test("a ChatGPT profile without a codex current falls back to the first one, and with none there is no ChatGPT group", () => {
   const { current, ...rest } = both;
   const [, codex] = accounts.groupsFor({ ...rest, current: { claude: current.claude } });
-  assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
+  assert.equal(codex.parts[0].text, "$(dotagents-openai)");
   assert.equal(accounts.groupsFor(data).length, 1);
 });
 
@@ -161,7 +161,7 @@ test("with no Claude profile the first group is the brand, and the ChatGPT one s
   const onlyCodex = { ...both, profiles: both.profiles.filter((p) => p.provider === "chatgpt"), current: { claude: { profile: "dotagents", state: "asleep" }, codex: both.current.codex } };
   const [brand, codex] = accounts.groupsFor(onlyCodex);
   assert.equal(brand.parts[0].text, "$(dotagents-accounts) dotagents");
-  assert.equal(codex.parts[0].text, "$(dotagents-openai) Business");
+  assert.equal(codex.parts[0].text, "$(dotagents-openai)");
 });
 
 test("the switch lists both providers' accounts, Claude first, the provider named and each current one marked", () => {
