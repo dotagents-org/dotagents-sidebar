@@ -17,32 +17,22 @@
   }
 
   const { level, label, span } = agentUsage;
-  const hhmm = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const dayTime = (d) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${hhmm(d)}`;
 
-  function windowRow(p, w, now) {
-    const tone = level(w.pct);
+  // A window: its label, the bar, the percentage and when it resets.
+  function windowRow(w, now) {
     const reset = w.reset || !w.resetsAt ? (w.kind === "session" ? "no window open" : "reset") : `resets ${span(Date.parse(w.resetsAt) - now)}`;
-    let projection = null;
-    const pr = p.state === "ok" ? w.projection : null;
-    if (pr && pr.from) projection = el("span", { class: "note" }, `projection from ${w.kind === "session" ? hhmm(new Date(pr.from)) : dayTime(new Date(pr.from))}`);
-    else if (pr && pr.runsOutAt) {
-      const when = new Date(pr.runsOutAt);
-      projection = el("span", { class: "note warn" }, `at this pace, runs out ${w.kind === "session" ? hhmm(when) : dayTime(when)}`);
-    } else if (pr) projection = el("span", { class: "note" }, `~${pr.atResetPct}% at reset`);
     return el(
-      "div",
+      "span",
       { class: "window" },
       el("span", { class: "label" }, label(w)),
-      el("span", { class: `bar ${tone}` }, el("span", { style: { width: `${Math.max(0, Math.min(100, w.pct))}%` } })),
+      el("span", { class: `bar ${level(w.pct)}` }, el("span", { style: { width: `${Math.max(0, Math.min(100, w.pct))}%` } })),
       el("span", { class: "pct" }, `${w.pct}%`),
-      el("span", { class: "reset muted" }, reset),
-      projection
+      el("span", { class: "reset muted" }, reset)
     );
   }
 
-  // Icons, drawn in the text's color. The Claude and OpenAI marks are LobeHub's (MIT): an account
-  // and its app show the company's mark; refresh is Lucide's rotate-cw (ISC).
+  // Icons, drawn in the text's color. The Claude and OpenAI marks are LobeHub's (MIT);
+  // refresh is Lucide's rotate-cw and the check of the account in use its check (ISC).
   function icon(paths, stroke) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
@@ -90,72 +80,66 @@
       redraw();
     };
     const busy = (key) => (pending && pending === key ? " busy" : "");
-    const cardOf = (p) => {
+    // The sides a switch reaches now: the other one only while it is on.
+    const reached = sides.filter((s) => !(data.peer && !data.peer.up && data.peer.name === s));
+    // The plan as the product names it, with the seat the provider tells ("Team Standard").
+    const planOf = (p) => {
+      const seat = p.seat ? String(p.seat).replace(new RegExp(`^${p.plan}_`), "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "";
+      return [(providers[p.provider || "claude"].plans || {})[p.plan] || p.plan, seat].filter(Boolean).join(" ");
+    };
+    // What an account shows under its identity: its windows, and why it can't be read when it can't.
+    const body = (p) => [p.avatar === "error" && el("span", { class: "status high" }, p.error || `no login here, run: dotagents login ${p.name}`), ...p.windows.map((w) => windowRow(w, now))];
+    // The only account of its provider: nothing to choose. The first name, then the email, or the
+    // profile's name while dotagents doesn't say whose it is.
+    const only = (p) => {
+      const { name = "", email = "" } = p.account || {};
+      return el("div", { class: "account" }, el("span", { class: "identity muted", title: [name, email].filter(Boolean).join(", ") }, [name.split(" ")[0], email].filter(Boolean).join(", ") || p.name), ...body(p));
+    };
+    // One of several: the account itself is the button that chooses it, on every side, and a check
+    // marks the one in use. The side is said only when each has an account of its own.
+    const choice = (p) => {
       const slots = slotsOf(p);
-      const provider = providers[p.provider || "claude"];
-      const here = sides.filter((s) => slots[s] === p.name);
-      const doing = p.activity ? [p.activity.working && `${p.activity.working} working`, p.activity.waiting && `${p.activity.waiting} waiting on you`].filter(Boolean).join(", ") : "";
-      // The plan as the product names it, with the seat the provider tells ("Team Standard"): on the card, so
-      // two seats of one plan are told apart, also with only one provider (no group header then)
-      const planName = (provider.plans || {})[p.plan] || p.plan || "";
-      const seatName = p.seat ? String(p.seat).replace(new RegExp(`^${p.plan}_`), "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "";
-      const planText = [planName, seatName].filter(Boolean).join(" ");
-      const status = p.avatar === "error" ? p.error || `no login here, run: dotagents login ${p.name}` : doing;
-      // Where the account is, and one switch that puts it on every side (the command's --here,
-      // for one side only, stays in the terminal).
-      const everywhere = sides.length > 0 && here.length === sides.length;
+      const here = reached.filter((s) => slots[s] === p.name);
+      const everywhere = here.length > 0 && here.length === reached.length;
       // A Claude and a ChatGPT profile may share a name: the provider tells them apart
       const id = p.provider || "claude";
       const key = `switch ${id} ${p.name}`;
-      const where = el("span", { class: "muted" }, here.length ? `on ${here.join(" and ")}` : "");
-      const button = el("button", { type: "button", class: `switch${busy(key)}`, title: `${everywhere ? "Using" : "Use"} ${p.name} on ${sides.join(" and ") || "this machine"}` }, everywhere ? "in use" : "switch");
-      if (everywhere) button.disabled = true;
-      else button.addEventListener("click", run("switch", { profile: p.name, provider: id }, key));
-      const card = el(
-        "article",
-        { class: "card" },
+      const shown = p.account?.email || p.name;
+      const row = el(
+        "button",
+        { type: "button", "aria-pressed": String(here.length > 0), class: `account${here.length ? " current" : ""}${busy(key)}`, title: shown },
         el(
-          "div",
-          { class: "names" },
-          el(
-            "div",
-            { class: "line" },
-            el("span", { class: "name" }, p.name),
-            planText && el("span", { class: "muted small" }, planText),
-            // Every account has its Desktop app on Windows: Claude Desktop, or the ChatGPT app.
-            el("button", { type: "button", class: "icon", title: `Open ${p.name}'s ${provider.title} Desktop`, "aria-label": `Open ${p.name}'s ${provider.title} Desktop`, onclick: run("desktop", { profile: p.name, provider: id }, null) }, icon([provider.mark]))
-          ),
-          status && el("span", { class: `status small ${p.avatar === "error" ? "high" : "muted"}` }, status)
+          "span",
+          { class: "line" },
+          el("span", { class: "check" }, here.length > 0 && icon(["M20 6 9 17l-5-5"], true)),
+          el("span", { class: "identity" }, shown),
+          el("span", { class: "plan muted" }, [planOf(p), here.length > 0 && !everywhere && `on ${here.join(" and ")}`].filter(Boolean).join("  ")),
+          !everywhere && el("span", { class: "use muted" }, "Use in new sessions")
         ),
-        ...p.windows.map((w) => windowRow(p, w, now)),
-        el("div", { class: "sides" }, where, button)
+        ...body(p)
       );
-      return card;
+      if (everywhere) row.disabled = true;
+      else row.addEventListener("click", run("switch", { profile: p.name, provider: id }, key));
+      return row;
     };
-    // One group per provider, Claude first; a header names each one only when there are two.
-    const groups = Object.keys(providers).map((id) => ({ id, profiles: data.profiles.filter((p) => (p.provider || "claude") === id) })).filter((g) => g.profiles.length);
-    const cards = data.profiles.map(cardOf);
-    // A group's header says the plan, by the product's name, with its seats ("Team  2 seats",
-    // "Business  2 seats") when every account of the group has the same known plan, else the
-    // count; two spaces, as in the CLI.
-    const summary = (g) => {
-      const plans = new Set(g.profiles.map((p) => p.plan));
-      const n = g.profiles.length;
-      const plan = g.profiles[0].plan;
-      const name = (providers[g.id].plans || {})[plan] || plan;
-      return plans.size === 1 && plan ? `${name}  ${n} seat${n === 1 ? "" : "s"}` : `${n} account${n === 1 ? "" : "s"}`;
-    };
-    const blocks = groups.length > 1
-      ? groups.flatMap((g) => [
-          el("div", { class: "provider" }, icon([providers[g.id].mark]), el("span", {}, providers[g.id].title), el("span", { class: "muted" }, summary(g))),
-          el("div", { class: "cards" }, ...g.profiles.map((p) => cards[data.profiles.indexOf(p)])),
-        ])
-      : [el("div", { class: "cards" }, ...cards)];
+    // One group per provider, Claude first. Its accounts go by name: the core sends the one in use
+    // first, and a row that moved under the mouse after a click would be a trap.
+    const groups = Object.keys(providers)
+      .map((id) => ({ id, profiles: data.profiles.filter((p) => (p.provider || "claude") === id).sort((a, b) => a.name.localeCompare(b.name)) }))
+      .filter((g) => g.profiles.length);
+    const blocks = groups.map(({ id, profiles }) => {
+      const { title, mark } = providers[id];
+      const alone = profiles.length === 1;
+      return el(
+        "section",
+        { class: "provider", "aria-label": title },
+        el("div", { class: "heading" }, icon([mark]), el("span", {}, title), alone && el("span", { class: "muted" }, planOf(profiles[0]))),
+        alone ? only(profiles[0]) : el("div", { class: "accounts", role: "group", "aria-label": `${title} account for new sessions` }, ...profiles.map(choice))
+      );
+    });
     const age = data.generatedAt ? `updated ${span(now - Date.parse(data.generatedAt))} ago` : "";
     // The other side being off is the one thing worth saying on the left: a switch doesn't reach it
     const off = data.peer && !data.peer.up ? `${data.peer.name} off` : "";
-    // The strip and the cards in one block as wide as the cards side by side could be, so the
-    // refresh lines up with the cards' switches.
     const sheet = el(
       "div",
       { class: "sheet" },
@@ -169,10 +153,9 @@
       failure && el("p", { class: "message high" }, failure),
       note && el("p", { class: "message" }, note)
     );
-    // The windows' labels in one column for every card, as wide as the longest (5h, 7d, Fable), as
-    // in the CLI's usage, so the bars of Claude's and ChatGPT's accounts line up.
+    // The windows' labels in one column for every account, as wide as the longest (5h, 7d, Fable),
+    // so the bars of Claude's and ChatGPT's accounts line up.
     sheet.style.setProperty("--label", `${Math.max(2, ...data.profiles.flatMap((p) => p.windows.map((w) => label(w).length)))}ch`);
-    root.parentElement.style.setProperty("--n", String(Math.max(1, ...groups.map((g) => g.profiles.length))));
     root.replaceChildren(sheet);
   }
 

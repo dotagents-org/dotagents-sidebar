@@ -48,7 +48,7 @@ The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core)
 **Your Claude and ChatGPT accounts, with dotagents**
 
 - **Accounts.** Accounts, at the foot of the session list, opens the panel in a drawer over the terminal; click it again, its ×, the dimmed terminal, Escape inside it, or select a session to put it away.
-- **The accounts panel.** Every account with its plan, its 5-hour, weekly and per-model windows, the projection to the reset, and a switch that chooses, on both sides of the machine, the account new sessions open in; the ones already open stay in theirs until restarted.
+- **The accounts panel.** Each provider's account with its plan, name and email, and its 5-hour, weekly and per-model windows. With several accounts of one provider, a check marks the one in use, and a click on another chooses it for new sessions, on both sides of the machine; the sessions already open stay in theirs until restarted.
 - **The status bar.** One group per provider, with its current account and usage; a click opens the switch.
 
 **Everywhere**
