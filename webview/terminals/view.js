@@ -113,8 +113,8 @@
     };
   }
 
-  // The dotagents accounts panel, in a drawer under the panes that Accounts at the foot of the list
-  // opens when configured: its scripts load the first time the drawer opens, into #accounts. A webview gets one acquireVsCodeApi, so the
+  // The dotagents accounts panel, in a drawer of the list that Accounts at its foot opens: its
+  // scripts load the first time the drawer opens, into #accounts. A webview gets one acquireVsCodeApi, so the
   // panel gets this page's, its messages marked as the accounts'; the answers come back as they are
   // (usage, result, down).
   const accounts = settings.accounts;
@@ -413,9 +413,9 @@
   });
 
 
-  // Accounts, at the foot of the list, opens the drawer and closes it; so do the drawer's own close
-  // button and Escape inside it. Opened or closed by the user, the focus goes into the drawer, or
-  // back to where it was opened from.
+  // Accounts, at the foot of the list, opens the drawer right above it and closes it; so does Escape
+  // inside it. Opened or closed by the user, the focus goes into the drawer, or back to where it was
+  // opened from.
   const mark = () => {
     const el = document.createElement("span");
     el.className = "accounts-mark";
@@ -423,17 +423,7 @@
     return el;
   };
   let entry = null;
-  let closeDrawer = null;
   if (accounts) {
-    closeDrawer = document.createElement("button");
-    closeDrawer.type = "button";
-    closeDrawer.title = "Close Accounts";
-    closeDrawer.setAttribute("aria-label", "Close Accounts");
-    closeDrawer.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-    closeDrawer.addEventListener("click", () => showDrawer(false, true));
-    const name = document.createElement("span");
-    name.textContent = "Accounts";
-    drawer.querySelector(".drawer-head").append(mark(), name, closeDrawer);
     entry = document.createElement("button");
     entry.type = "button";
     entry.className = "accounts-entry";
@@ -444,21 +434,18 @@
     entry.append(mark(), text);
     entry.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     entry.addEventListener("click", () => showDrawer(!showAccounts, true));
-    list.append(entry);
-    document.querySelector(".drawer-scrim").addEventListener("click", () => showDrawer(false, true));
+    list.append(drawer, entry);
   }
   function showDrawer(open, user = false) {
-    if (!accounts || open === showAccounts) return;
+    if (!accounts) return;
+    if (open && user) openList(true); // narrow, the list may be away with the drawer open in it
+    if (open === showAccounts) return;
     showAccounts = open;
     drawer.classList.toggle("open", open);
-    document.body.classList.toggle("drawer-open", open);
     entry.setAttribute("aria-expanded", String(open));
-    if (open) {
-      openList(false);
-      loadAccounts();
-    }
+    if (open) loadAccounts();
     if (!user) return;
-    if (open) (drawer.querySelector("button.switch:enabled") || closeDrawer).focus({ preventScroll: true });
+    if (open) drawer.focus({ preventScroll: true });
     else if (narrow.matches) /** @type {HTMLElement | null} */ (header.querySelector(".title"))?.focus({ preventScroll: true });
     else entry.focus();
   }
@@ -505,7 +492,6 @@
     listOpen = open && narrow.matches;
     document.body.classList.toggle("list-open", listOpen);
     panes.inert = listOpen;
-    if (drawer) drawer.inert = listOpen;
     header.querySelector(".title[role=button]")?.setAttribute("aria-expanded", String(listOpen));
   }
   header.addEventListener("click", (event) => {

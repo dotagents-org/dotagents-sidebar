@@ -2,7 +2,7 @@
    several, the choice of the one new sessions open in. Colors and font from the user's VS Code. */
 .panel { --text: var(--vscode-foreground); --muted: var(--vscode-descriptionForeground); --ok: var(--vscode-progressBar-background); --warn: var(--vscode-charts-orange); --high: var(--vscode-charts-red); --edge: 12px; padding: 6px 0 10px; color: var(--text); font: inherit; line-height: 1.35; font-variant-numeric: tabular-nums; container-type: inline-size; }
 .panel, .panel * { box-sizing: border-box; }
-.sheet { width: min(100%, 444px); margin: 0 auto; display: flex; flex-direction: column; }
+.sheet { display: flex; flex-direction: column; }
 .muted { color: var(--muted); }
 .warn { color: var(--warn); } .high { color: var(--high); }
 .panel svg { display: block; flex: none; width: 16px; height: 16px; }

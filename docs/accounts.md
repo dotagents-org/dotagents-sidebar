@@ -8,7 +8,7 @@ Accounts at the foot of the session list, its panel and the status bar appear wh
 
 ## The panel
 
-Accounts sits at the foot of the session list, a bar like the Sessions and Recent headings. It opens the full panel in a drawer that rises over the lower part of the terminal; the terminal dims behind it and keeps its size, so the agent doesn't redraw its screen. Accounts again, the drawer's ×, a click on the dimmed terminal, Escape while the focus is in it, or selecting a session puts it away. In a narrow sidebar, open the list from the session's title first. With no session open, the drawer starts open. The panel shows:
+Accounts sits at the foot of the session list, a bar like the Sessions and Recent headings. It opens the panel right above it, in the list's own column: the terminal stays as it is, and the list scrolls behind. Accounts again, Escape while the focus is in the panel, or selecting a session puts it away. In a narrow sidebar the list, and the panel with it, drops down from the session's title. The panel shows:
 
 - the accounts grouped by provider, Claude first, under the provider's mark (Claude, OpenAI) and name;
 - for the only account of a provider, its plan by the product's name (*Pro*, *Plus*), the first name and the email of the account, as the provider keeps them with the login, and no control;

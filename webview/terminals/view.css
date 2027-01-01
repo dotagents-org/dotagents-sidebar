@@ -412,7 +412,7 @@ body.resizing.column * {
   user-select: none;
 }
 
-#list button {
+#list button:not(:where(.panel *)) {
   width: 100%;
   font: inherit;
   color: inherit;
@@ -422,11 +422,11 @@ body.resizing.column * {
   border-width: 0 0 0 2px;
 }
 
-#list button:hover {
+#list button:not(:where(.panel *)):hover {
   background: var(--vscode-list-hoverBackground);
 }
 
-#list button:focus-visible,
+#list button:not(:where(.panel *)):focus-visible,
 #list .section-head:has(.section-toggle:focus-visible) {
   outline: 2px solid var(--vscode-focusBorder);
   outline-offset: -2px;
@@ -639,7 +639,7 @@ body.resizing.column * {
 
 /* The agent's mark, painted with the session's color (not the accounts panel's icon buttons) */
 .ghost .icon,
-#list .icon,
+#list .icon:not(:where(.panel *)),
 #header .icon {
   flex: none;
   width: 16px;
@@ -818,8 +818,7 @@ body.moving .item {
   }
 }
 
-/* Accounts, at the foot of the list, opens the accounts in a drawer under the panes: the terminal
-   keeps its width and stays in view above it */
+/* Accounts, at the foot of the list, opens the accounts right above it, in the list's own column */
 #list .accounts-entry {
   position: sticky;
   bottom: 0;
@@ -864,103 +863,23 @@ body.moving .item {
   mask: center / contain no-repeat;
 }
 
-/* A sheet that rises over the panes, which keep their size: a terminal resized on every frame would
-   make the agent redraw its screen on each one. The panes dim behind it, and a click there closes it */
+/* The accounts, above their button: as tall as they need, at most the list, whose rows scroll behind */
 #drawer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  height: 60%;
-  display: flex;
+  position: sticky;
+  bottom: var(--bar);
+  order: 2;
+  z-index: 3;
+  display: none;
   flex-direction: column;
-  min-height: 0;
+  box-sizing: border-box;
+  max-height: calc(100% - var(--bar));
   background: var(--vscode-sideBar-background);
   border-top: 1px solid var(--vscode-panel-border);
-  box-shadow: 0 -6px 18px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
-  transform: translateY(calc(100% + 18px));
-  visibility: hidden;
+  user-select: text;
 }
 
 #drawer.open {
-  transform: none;
-  visibility: visible;
-}
-
-.drawer-scrim {
-  position: absolute;
-  inset: var(--strip) 0 0 0;
-  z-index: 9;
-  background: var(--vscode-sideBar-background);
-  opacity: 0;
-  pointer-events: none;
-}
-
-body.drawer-open .drawer-scrim {
-  opacity: 0.55;
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  #drawer {
-    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 180ms;
-  }
-
-  #drawer.open {
-    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s;
-  }
-
-  .drawer-scrim {
-    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
-  }
-}
-
-@media (min-width: 800px) {
-  #drawer {
-    height: 65%;
-  }
-}
-
-#drawer .drawer-head {
-  flex: none;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--bar);
-  padding: 0 6px 0 8px;
-  border-bottom: 1px solid var(--vscode-panel-border);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-#drawer .drawer-head button {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  border-radius: var(--vscode-cornerRadius-medium, 6px);
-  color: inherit;
-  background: none;
-  cursor: pointer;
-}
-
-#drawer .drawer-head button:hover {
-  background: var(--vscode-toolbar-hoverBackground);
-}
-
-#drawer .drawer-head button:focus-visible {
-  outline: 2px solid var(--vscode-focusBorder);
-  outline-offset: -2px;
-}
-
-#drawer .drawer-head svg {
-  width: 16px;
-  height: 16px;
 }
 
 #accounts {
