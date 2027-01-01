@@ -35,6 +35,8 @@ test("the accounts show where dotagents has profiles, and the server is found wh
     assert.equal(accounts.hasAccounts(dir), false);
     fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ version: 1, profiles: [] }));
     assert.equal(accounts.hasAccounts(dir), true);
+    fs.renameSync(path.join(dir, "profiles.json"), path.join(dir, "current.json"));
+    assert.equal(accounts.hasAccounts(dir), true, "the agents' own accounts have no profile");
     assert.equal(accounts.readServer(dir), null);
     fs.writeFileSync(path.join(dir, "start.json"), JSON.stringify({ port: 7337, token: "t", pid: 1 }));
     assert.deepEqual(accounts.readServer(dir), { port: 7337, token: "t", pid: 1 });

@@ -4,7 +4,7 @@ With [dotagents](https://github.com/dotagents-org/dotagents-core), one person ho
 
 ## When it shows
 
-Accounts at the foot of the session list, its panel and the status bar appear when dotagents has profiles on the side of the window: a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `~/.dotagents`). Without it, the view has the sessions only.
+Accounts at the foot of the session list, its panel and the status bar appear when dotagents is installed on the side of the window and knows an account there: a `current.json` (written by `dotagents install` for the accounts signed in in `~/.claude` and `~/.codex`) or a `profiles.json` in dotagents' state folder (`$DOTAGENTS_STATE_DIR`, or `~/.dotagents`). Without it, the view has the sessions only.
 
 ## The panel
 

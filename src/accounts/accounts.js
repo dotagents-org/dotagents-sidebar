@@ -21,8 +21,9 @@ function stateDir(env = process.env, home = os.homedir()) {
   return env.DOTAGENTS_STATE_DIR || (inUse ? earlier : path.join(home, ".dotagents"));
 }
 
-// dotagents is set up on this side when it has profiles: then the accounts tab shows.
-const hasAccounts = (dir) => fs.existsSync(path.join(dir, "profiles.json"));
+// dotagents is set up on this side once it knows an account: one it was told about (profiles.json) or the
+// agents' own, current since install (current.json). Then the accounts tab shows.
+const hasAccounts = (dir) => ["profiles.json", "current.json"].some((name) => fs.existsSync(path.join(dir, name)));
 
 // The windows the status bar and the pick list show; the per-model ones are the panel's.
 const mainWindows = (profile) => profile.windows.filter((w) => w.kind !== "model-week");
@@ -119,7 +120,7 @@ const providersOf = (data) => Object.keys(PROVIDERS).filter((id) => data.profile
 // would override the parts' colors. `view` is forProvider's.
 function statusFor(view, now = Date.now()) {
   const current = view.profiles.find((p) => p.name === view.current?.profile) || view.profiles[0];
-  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "mark", name: "accounts" }], title: "dotagents", tooltip: "No profile yet: dotagents profile add <name>" };
+  if (!current) return { parts: [{ text: "$(dotagents-accounts) dotagents", tone: "mark", name: "accounts" }], title: "dotagents", tooltip: "Not signed in: claude auth login" };
   const { title, color } = PROVIDERS[providerOf(current)];
   return { parts: parts(current, view.profiles.length > 1, now), title, color, tooltip: tooltipFor(title, view.profiles, current, now) };
 }
