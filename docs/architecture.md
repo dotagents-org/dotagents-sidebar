@@ -48,7 +48,6 @@ The extension's own code is in `src/`, by area: `host/`, `sessions/`, `accounts/
 | `webview/accounts/usage.js` | Formats usage levels, window labels and elapsed time for the panel |
 | `webview/accounts/` | The accounts: the full panel (`panel.js`, `panel.css`), which Accounts at the foot of the list opens, and its usage formatting (`usage.js`) |
 | `src/skip-shell.json` | VS Code's default commands that skip the shell, copied from its source |
-| `assets/readme/` | The README's diagrams, each one an Excalidraw scene (`<name>.excalidraw`, the source) exported as a light and a dark PNG. Edit the scene in Excalidraw, or through its MCP server, then export it again: `npx -y mcp-excalidraw-server@2.2.1 render assets/readme/<name>.excalidraw --no-background --scale 2 --out assets/readme/<name>-light.png`, and the same with `--dark` for `<name>-dark.png`. |
 | `scripts/vscode-icon.py` | The status bar's marks (accounts, Claude, OpenAI), glyphs of `media/icons.woff` |
 | `scripts/lockup.py` | The README lockup (SVG, then the PNGs the README shows) from the mark and Geist Mono |
 

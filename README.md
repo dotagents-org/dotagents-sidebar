@@ -15,13 +15,7 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-<p align="center">
-  <img alt="VS Code 1.106 or later" src="https://img.shields.io/badge/vscode-%E2%89%A5%201.106-171717">
-  <img alt="Local, WSL, SSH, containers" src="https://img.shields.io/badge/runs-local%2C%20WSL%2C%20SSH%2C%20containers-171717">
-  <img alt="Claude Code" src="https://img.shields.io/badge/agent-Claude%20Code-171717">
-  <img alt="Codex" src="https://img.shields.io/badge/agent-Codex-171717">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-171717">
-</p>
+<p align="center">VS Code 1.106 or later. Local, WSL, SSH and containers. Claude Code and Codex. MIT license.</p>
 
 > [!NOTE]
 > **An unofficial community project**, not affiliated with or endorsed by Anthropic or OpenAI. It runs Claude Code and Codex.
@@ -31,13 +25,6 @@ The official Claude Code and Codex extensions put the agent in a chat panel or a
 The sessions run in [dotagents](https://github.com/dotagents-org/dotagents-core), which the extension needs. It also gives the view your Claude and ChatGPT accounts, with their usage, and the workspace's past conversations.
 
 ## Architecture
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-it-works-dark.png">
-    <img alt="The webview and the extension run in the VS Code window and talk through postMessage; the extension reaches dotagents host over a socket, which runs claude, codex and shells in ptys, and dotagents start over HTTP, which asks Anthropic and OpenAI for usage" src="assets/readme/how-it-works-light.png" width="840">
-  </picture>
-</p>
 
 VS Code doesn't let an extension put terminals in a sidebar, so the view is a webview that draws its own with [xterm.js](https://xtermjs.org). It is plain JavaScript, with no build step.
 
@@ -52,14 +39,11 @@ The extension finds each process through `host.json` and `start.json` in dotagen
 
 ### Back to the right conversation
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/resume-dark.png">
-    <img alt="The extension starts the agent with a SessionStart hook; the hook writes the conversation's id to one file per start; a restart reads the id and runs claude --resume or codex resume" src="assets/readme/resume-light.png" width="760">
-  </picture>
-</p>
+1. The extension starts the agent with a `SessionStart` hook on the command line, never in your settings.
+2. The hook writes the conversation's id to a file, one per start, and again after a `/clear` or `/resume` typed inside the agent.
+3. A restart reads the id and runs `claude --resume` or `codex resume` with it.
 
-Each session starts its agent with a `SessionStart` hook on the command line, never in your settings. The hook writes the conversation's id to a file, so a restart follows a `/clear` or `/resume` typed inside the agent. Codex runs the hook only at the first message: a restart right after `/resume`, before you send anything, opens the conversation from before.
+Codex runs the hook only at the first message: a restart right after `/resume`, before you send anything, opens the conversation from before.
 
 More in [Architecture and development](docs/architecture.md).
 
