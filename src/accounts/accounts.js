@@ -75,9 +75,9 @@ function parts(profile, several, now = Date.now()) {
   return out;
 }
 
-// The theme's color of each tone, the panel's. The mark has its provider's, or the bar's own,
-// said outright: VS Code recolors an item with no color under the mouse, and the marks must act alike.
-const TONES = { mark: "statusBar.foreground", label: "descriptionForeground", track: "disabledForeground", ok: "charts.green", warn: "charts.orange", high: "charts.red" };
+// The theme's color of each tone, the panel's. The mark has its provider's, or the text's
+// as in the panel, said outright: VS Code recolors an item with no color under the mouse, and the marks must act alike.
+const TONES = { mark: "foreground", label: "descriptionForeground", track: "disabledForeground", ok: "charts.green", warn: "charts.orange", high: "charts.red" };
 
 // Names and emails are data: none of their characters is Markdown in the tooltip.
 const plain = (text) => String(text).replace(/[!-/:-@[-`{-~]/g, "\\$&");

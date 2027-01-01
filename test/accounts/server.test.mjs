@@ -141,7 +141,7 @@ test("only the marks of the status bar answer the mouse, each in a color of its 
   try {
     await withAccounts({ port: srv.port, token: "t", pid: 1 }, async () => {
       const shown = bar.filter((i) => i.shown);
-      assert.deepEqual(shown.map((i) => [i.text, i.color.id || i.color]), [["$(dotagents-claude)", "#D97757"], ["5h", "descriptionForeground"], ["━━━━━━━━", "charts.red"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["────────", "disabledForeground"], ["3%", "charts.green"], ["$(dotagents-openai)", "statusBar.foreground"], ["no data", "descriptionForeground"]]);
+      assert.deepEqual(shown.map((i) => [i.text, i.color.id || i.color]), [["$(dotagents-claude)", "#D97757"], ["5h", "descriptionForeground"], ["━━━━━━━━", "charts.red"], ["95%", "charts.red"], ["7d", "descriptionForeground"], ["────────", "disabledForeground"], ["3%", "charts.green"], ["$(dotagents-openai)", "foreground"], ["no data", "descriptionForeground"]]);
       const marks = shown.filter((i) => i.text.startsWith("$("));
       assert.deepEqual(marks.map((i) => [i.command, i.tooltip.value.split(" ")[0], i.accessibilityInformation.label]), [["dotagentsSidebar.showAccounts", "**Claude**", "Claude"], ["dotagentsSidebar.showAccounts", "**ChatGPT**", "ChatGPT"]]);
       assert.ok(shown.filter((i) => !marks.includes(i)).every((i) => i.command === undefined && i.tooltip === undefined));

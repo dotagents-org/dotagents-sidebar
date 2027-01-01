@@ -1,9 +1,8 @@
 # Writes media/icons.woff, the icon font of the status bar (it takes icons only from fonts):
-#   accounts  U+E001  $(dotagents-accounts)  the face with the presence dot cut into its corner,
-#                     in line, as media/accounts.svg
+#   accounts  U+E001  $(dotagents-accounts)  the two people of media/accounts.svg
 #   claude    U+E002  $(dotagents-claude)    the Claude mark
 #   openai    U+E003  $(dotagents-openai)    the OpenAI mark
-# The two marks are LobeHub's (MIT), read from the paths in webview/accounts/panel.js, so the panel
+# The two marks are LobeHub's (MIT), read from the paths in src/accounts/providers.js, so the panel
 # and the status bar draw the same shape.
 #   uv run --with fonttools --with skia-pathops python scripts/vscode-icon.py
 import pathlib
@@ -11,48 +10,26 @@ import re
 import pathops
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.t2CharStringPen import T2CharStringPen
-from fontTools.svgLib.path import parse_path
-
-K = 0.5523  # a quarter circle as a cubic
-
-
-def rrect(x0, y0, x1, y1, r):
-    p = pathops.Path()
-    p.moveTo(x0 + r, y0)
-    p.lineTo(x1 - r, y0)
-    p.cubicTo(x1 - r + r * K, y0, x1, y0 + r - r * K, x1, y0 + r)
-    p.lineTo(x1, y1 - r)
-    p.cubicTo(x1, y1 - r + r * K, x1 - r + r * K, y1, x1 - r, y1)
-    p.lineTo(x0 + r, y1)
-    p.cubicTo(x0 + r - r * K, y1, x0, y1 - r + r * K, x0, y1 - r)
-    p.lineTo(x0, y0 + r)
-    p.cubicTo(x0, y0 + r - r * K, x0 + r - r * K, y0, x0 + r, y0)
-    p.close()
-    return p
-
-
-def circle(cx, cy, r):
-    return rrect(cx - r, cy - r, cx + r, cy + r, r)
-
-
-def op(a, b, kind):
-    return pathops.op(a, b, kind)
-
-
-# In the 24-unit box of media/accounts.svg, y down.
-ring = op(rrect(1.7, 1.7, 22.3, 22.3, 6.8), rrect(3.3, 3.3, 20.7, 20.7, 5.2), pathops.PathOp.DIFFERENCE)
-ring = op(ring, circle(19, 19, 5), pathops.PathOp.DIFFERENCE)
-shape = ring
-for c in (circle(8.6, 11, 2.1), circle(15.4, 11, 2.1), circle(19, 19, 2.6)):
-    shape = op(shape, c, pathops.PathOp.UNION)
+from fontTools.svgLib.path import SVGPath, parse_path
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def accounts():
+    # The file's lines, as outlines: 1.5 wide with round ends, its 16-unit box scaled to 24.
+    svg = SVGPath(str(ROOT / "media" / "accounts.svg"), transform=(1.5, 0, 0, 1.5, 0, 0))
+    path = pathops.Path()
+    svg.draw(path.getPen())
+    path.stroke(1.5 * 1.5, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    path.convertConicsToQuads(0.01)
+    path.simplify(fix_winding=True)
+    return path
 
 
 def mark(name):
     # A filled path of the 24-unit box, drawn with the even-odd rule: simplify turns it into
     # contours the font's non-zero rule fills the same way.
-    d = re.search(rf'const {name} = "([^"]+)"', (ROOT / "webview" / "accounts" / "panel.js").read_text()).group(1)
+    d = re.search(rf'const {name} = "([^"]+)"', (ROOT / "src" / "accounts" / "providers.js").read_text()).group(1)
     path = pathops.Path()
     parse_path(d, path.getPen())
     path.fillType = pathops.FillType.EVEN_ODD
@@ -98,7 +75,7 @@ def glyph(shape):
 
 
 names = [".notdef", "accounts", "claude", "openai"]
-charstrings = {".notdef": T2CharStringPen(UPM, None).getCharString(), "accounts": glyph(shape), "claude": glyph(mark("CLAUDE")), "openai": glyph(mark("OPENAI"))}
+charstrings = {".notdef": T2CharStringPen(UPM, None).getCharString(), "accounts": glyph(accounts()), "claude": glyph(mark("CLAUDE")), "openai": glyph(mark("OPENAI"))}
 
 fb = FontBuilder(UPM, isTTF=False)
 fb.setupGlyphOrder(names)
