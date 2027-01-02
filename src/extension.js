@@ -484,6 +484,9 @@ class SidebarView {
         this.exited(msg.id, msg.exitCode);
         if (this.terminals.get(msg.id)?.exited) this.post({ type: "stopped", id: msg.id });
         break;
+      case "waiting": // what its agent needs from the person, or null
+        if (this.session(msg.id)) this.post(msg);
+        break;
       case "child":
         this.child(msg.id, msg.child, msg.opened === true);
         break;
@@ -585,8 +588,9 @@ class SidebarView {
       if (s.cols && s.rows) sizes[id] = { cols: s.cols, rows: s.rows };
     }
     const live = Object.keys(running).filter((id) => running[id].running);
+    const waiting = Object.fromEntries(live.flatMap((id) => (running[id].waiting ? [[id, running[id].waiting]] : [])));
     const sessionsOpen = this.context.workspaceState.get("sessionsOpen") !== false;
-    this.post({ type: "init", sessionsOpen, state: this.state, live, screens, sizes, picking: this.picking > 0, accounts: !!this.accountsAsked }); // picking: a page made anew while a list is open
+    this.post({ type: "init", sessionsOpen, state: this.state, live, waiting, screens, sizes, picking: this.picking > 0, accounts: !!this.accountsAsked }); // picking: a page made anew while a list is open
     this.drawn = true;
     this.accountsAsked = false;
   }

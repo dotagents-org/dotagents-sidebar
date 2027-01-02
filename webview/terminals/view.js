@@ -801,11 +801,14 @@
 
   // What the extension sends, by message type. A type with no handler is ignored
   const EXTENSION_MESSAGES = {
+    waiting(msg) {
+      sessionList.waiting(msg.id, msg.kind);
+    },
     stopped(msg) {
       sessionList.running(msg.id, false);
     },
     init(msg) {
-      sessionList.restore(msg.live, msg.sessionsOpen);
+      sessionList.restore(msg.live, msg.sessionsOpen, msg.waiting);
       initialized = true;
       state = msg.state;
       picking = !!msg.picking;

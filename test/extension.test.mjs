@@ -843,6 +843,18 @@ test("a child restarted is a session like any other: it goes on in its conversat
   assert.ok(sidebar.session("agent-a"));
 });
 
+test("the page is told when a session's agent waits for the person, also after a reload", async () => {
+  const { view: sidebar, messages } = view();
+  sidebar.onHost({ type: "waiting", id: "s1", kind: "permission" });
+  assert.deepEqual(messages.at(-1), { type: "waiting", id: "s1", kind: "permission" });
+  const before = messages.length;
+  sidebar.onHost({ type: "waiting", id: "closed-here", kind: "permission" });
+  assert.equal(messages.length, before);
+  sidebar.hostClient.snapshot = async () => ({ s1: { running: true, screen: "", waiting: "question" } });
+  await sidebar.replay();
+  assert.deepEqual(messages.findLast((m) => m.type === "init").waiting, { s1: "question" });
+});
+
 test("after a reload the children are the ones the host runs", async () => {
   const { view: sidebar, messages } = view();
   sidebar.onHost({ type: "child", id: "agent-gone", child: CHILD, opened: true });

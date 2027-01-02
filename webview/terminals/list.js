@@ -156,6 +156,7 @@ const agentList = (() => {
 
     let working = new Set();
     let live = new Set();
+    let waiting = new Map(); // what a session's agent needs from the person, while it does
     let records = new Map();
 
     function span(className, text = "") {
@@ -196,24 +197,25 @@ const agentList = (() => {
       const busy = working.has(open ? session.conversation : record.id);
       // What another agent asked of it, until the person restarts it
       const task = running && { working: "Working…", done: "Done", error: "Failed" }[session.task];
-      const status = busy ? "Working…" : task || (running ? "Running" : "Ended");
+      const asks = open && running && waiting.get(session.id);
+      const status = busy ? "Working…" : asks ? "Waiting for you" : task || (running ? "Running" : "Ended");
       el.setAttribute("aria-label", [name, name !== agent.name && agent.name, remote, status].filter(Boolean).join(", "));
       hover.set(el, () => {
         const who = span("hover-line");
         who.append(span("hover-agent", agent.name));
         const state = span("hover-line hover-muted");
-        state.append(span(busy || running ? "hover-dot running" : "hover-dot"), span("", status));
+        state.append(span(busy || running ? "hover-dot running" : "hover-dot"), span("", asks ? `${status}: ${asks === "auth" ? "sign in" : asks}` : status));
         const lines = [span("hover-title", name), who, state];
         const when = agentRecent.age(time, Date.now());
         if (when) lines.push(span("hover-line hover-muted", `${open ? "Started" : "Last active"} ${when === "now" ? "just now" : `${when} ago`}`));
         if (record?.remote) lines.push(span("hover-line hover-muted", record.remote));
         return lines;
       });
-      // Working, or Ended for an open session whose agent stopped, at the end of the agent's line
+      // Working, what it waits for, or Ended for an open session whose agent stopped, at the end of the agent's line
       if (busy) {
         el.setAttribute("aria-busy", "true");
         second.append(span("state busy", "Working…"));
-      } else if (open && (task || !running)) second.append(span("state", status));
+      } else if (open && (asks || task || !running)) second.append(span("state", status));
       el.append(avatar, text);
     }
 
@@ -355,13 +357,20 @@ const agentList = (() => {
 
     return {
       render,
-      restore(ids, sessionsOpen = true) {
+      restore(ids, sessionsOpen = true, asking = {}) {
+        waiting = new Map(Object.entries(asking));
         open.sessions = sessionsOpen;
         live = new Set(ids);
       },
       running(id, running) {
         if (running) live.add(id);
         else live.delete(id);
+        waiting.delete(id);
+        refresh();
+      },
+      waiting(id, kind) {
+        if (kind) waiting.set(id, kind);
+        else waiting.delete(id);
         refresh();
       },
       working(ids) {

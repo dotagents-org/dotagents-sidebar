@@ -121,8 +121,19 @@ test("a child's row says how its task is going while it runs", () => {
   session.task = "done";
   view.running("agent-a", true);
   assert.match(label(), /Done$/);
+  view.waiting("agent-a", "permission");
+  assert.match(label(), /Waiting for you$/, "before what its task says");
+  view.waiting("agent-a", null);
+  assert.match(label(), /Done$/);
+  view.waiting("agent-a", "question");
   view.running("agent-a", false);
   assert.match(label(), /Ended$/);
+  view.running("agent-a", true);
+  assert.match(label(), /Done$/, "started again, it waits for nobody");
+  delete session.parent, delete session.task;
+  view.restore(["agent-a"], true, { "agent-a": "auth" });
+  view.render();
+  assert.match(label(), /Waiting for you$/, "any session, also after a reload");
 });
 
 test("the sessions another one opened go under it, whatever the order, and are not dragged", () => {
