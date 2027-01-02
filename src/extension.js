@@ -23,8 +23,8 @@ const { contributes } = require("../package.json");
 // The buttons at the right of the title strip, in order, with the icon each command declares
 // (webview/terminals/view.js draws them; the strip replaces VS Code's title bar buttons)
 const TITLE_BUTTONS = ["dotagentsSidebar.new", "dotagentsSidebar.new.codex", "dotagentsSidebar.newTerminal"];
-// The round buttons at its left, for the active session: red closes it (a message of its own), amber
-// splits it, green restarts it
+// The round buttons before them, for the active session: green restarts it, amber splits it, red closes
+// it (a message of its own)
 const SESSION_BUTTONS = ["dotagentsSidebar.split", "dotagentsSidebar.restart"];
 
 // Whose sessions these are, for dotagents' host, which serves every window on this side: the

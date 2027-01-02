@@ -459,8 +459,8 @@
   // The active session, like a terminal tab: the agent's mark, the workspace
   // (dimmer) and the session's own name, when it has one other than the agent's. The agent's name is
   // the view's title.
-  // At its left, the active session's round buttons (close, minimize for a child, split, restart); at its right, new
-  // sessions, the buttons that were VS Code's title bar's. An empty view keeps only those.
+  // At its right, what acts on it, the round buttons (restart, split, minimize for a child, close), and
+  // then new sessions, the buttons that were VS Code's title bar's. An empty view keeps only those.
   function title(session) {
     const text = session ? sessionTitle(session) : document.createElement("span");
     text.classList.add("title");
@@ -481,7 +481,7 @@
         openList(!listOpen);
       });
     }
-    header.replaceChildren(windowButtons(session), text, titleButtons());
+    header.replaceChildren(text, windowButtons(session), titleButtons());
   }
 
   // Under 800px (the 300px list and 500px of terminal) the list leaves the terminal's side and drops
@@ -539,10 +539,10 @@
       return b;
     };
     el.append(
-      button("close", "Close Session", { type: "close", id: session.id }),
-      ...(state.sessions.some((s) => s.id === session.parent) ? [button("minimize", "Minimize Session", { type: "minimize", id: session.id })] : []),
+      button("restart", "Restart Session", { type: "command", command: "dotagentsSidebar.restart" }),
       button("split", "Split Session...", { type: "command", command: "dotagentsSidebar.split" }),
-      button("restart", "Restart Session", { type: "command", command: "dotagentsSidebar.restart" })
+      ...(state.sessions.some((s) => s.id === session.parent) ? [button("minimize", "Minimize Session", { type: "minimize", id: session.id })] : []),
+      button("close", "Close Session", { type: "close", id: session.id })
     );
     return el;
   }

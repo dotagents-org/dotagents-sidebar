@@ -44,12 +44,12 @@ body {
   overflow: hidden !important;
 }
 
-/* The strip over the panes: the window buttons, the active session's title (like a terminal tab)
-   in the middle, the view's buttons. The two sides take the same width, so the title stays centered */
+/* The strip over the panes: the active session's title (like a terminal tab), its round buttons, and
+   after a line the view's buttons */
 #header {
   flex: none;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
@@ -61,6 +61,8 @@ body {
 }
 
 #header .title {
+  justify-self: start;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -130,6 +132,12 @@ body.vscode-high-contrast-light #header .window {
   gap: 2px;
 }
 
+/* The line between the session's buttons and the new ones, so Close isn't taken for one of them */
+#header .window:has(button) + .buttons {
+  padding-left: 8px;
+  border-left: 1px solid var(--vscode-panel-border, var(--vscode-sideBarSectionHeader-border));
+}
+
 #header .buttons button {
   display: flex;
   align-items: center;
@@ -192,7 +200,7 @@ body.vscode-high-contrast-light #header .window {
   overflow: hidden;
 }
 
-/* Narrow, the task takes the strip's second line, and the workspace gives way to it */
+/* Narrow, the task and its buttons take the strip's second line, and the workspace gives way to it */
 @media (max-width: 499px) {
   :root:has(#header .window button) {
     --strip: 57px;
@@ -206,13 +214,21 @@ body.vscode-high-contrast-light #header .window {
   }
 
   #header:has(.window button) .title {
-    grid-area: 2 / 1 / 3 / -1;
+    grid-area: 2 / 1;
     min-height: 22px;
     padding-inline: 4px;
   }
 
+  /* Each round button under a new-session mark, which sits 3px inside its 22px action */
   #header .window {
-    gap: 8px;
+    grid-area: 2 / 2;
+    padding-right: 3px;
+  }
+
+  #header .window:has(button) + .buttons {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-left: 0;
+    border-left: 0;
   }
 }
 
