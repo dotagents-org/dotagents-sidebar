@@ -167,7 +167,6 @@
     attachLinks(term);
     term.open(el);
     term.registerLinkProvider(linkProvider(term, session));
-    attachRenderer(term);
     attachKeys(term, session);
     term.onData((data) => vscode.postMessage({ type: "input", id: session.id, data }));
     attachRightClick(term, el);
@@ -203,9 +202,13 @@
   }
 
   // WebGL by default: it draws block and box characters to fill the cell exactly, where the DOM
-  // renderer leaves hairlines between rows. Falls back to DOM without WebGL
-  function attachRenderer(term) {
+  // renderer leaves hairlines between rows. Falls back to DOM without WebGL. Attached the first time
+  // the pane shows (layout): a context per hidden session makes the view slow to open
+  function attachRenderer(terminal) {
+    if (terminal.rendered) return;
+    terminal.rendered = true;
     if (settings.renderer === "dom") return;
+    const { term } = terminal;
     try {
       const webgl = new WebglAddon.WebglAddon();
       webgl.onContextLoss(() => webgl.dispose());
@@ -313,6 +316,7 @@
   function layout(id, terminal) {
     const { el, term, fit } = terminal;
     if (el.clientWidth === 0 || el.clientHeight === 0) return; // hidden; keep the last size
+    attachRenderer(terminal); // before the fit: the cell's size is the renderer's
     if (restoring.has(id)) return; // its screen is still being written at the host's size (init)
     // Too small to show a terminal (a deep split, a narrow view): the agent keeps its last size.
     // A pane that never reported one reports the terminal's own once, since that first size is
@@ -810,7 +814,9 @@
       restoring = new Set(Object.keys(msg.screens).filter((id) => msg.screens[id] !== undefined));
       render();
       showDrawer(!state.sessions.length || !!msg.accounts, !!msg.accounts); // with no session yet, or asked for before the page was up
-      for (const [id, screen] of Object.entries(msg.screens)) {
+      // The sessions in view first, then the hidden ones
+      const inView = (id) => (terminals.get(id)?.el.clientWidth ? 0 : 1);
+      for (const [id, screen] of Object.entries(msg.screens).sort(([a], [b]) => inView(a) - inView(b))) {
         const terminal = terminals.get(id);
         if (!terminal) continue;
         // The screen is written at the size the host drew it at, then the pane fits it to its own:
